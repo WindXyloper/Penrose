@@ -692,10 +692,14 @@ class PenroseHarness(nn.Module):
     def compute_trajectory_waist_states(self, q_seq: torch.Tensor) -> torch.Tensor:
         """
         同调路径积分相空间链（对应 `洞见.md` 第二道屏障 —— 局部入射极点 + 全局路径积分）：
-        - 将第 tau 拍的局部位置向量 q(tau) (权重 sqrt(2/3)，严格区分紧邻前驱以根除句内同字循环)
-          与从句首 0..tau 的球面路径积分 Gamma(tau) = Normalize(cumsum(q_seq)) (权重 sqrt(1/3)，携带主语前缀以区分同尾不同句)
-          在 GPU 上一次性张量正交合成（0 Python 循环，O(1) 延迟）：
-              Phi(tau) = Normalize( sqrt(2/3) * q(tau) + sqrt(1/3) * Gamma(tau) )
+        - 返回第 tau 拍的「轨迹积分态」 Gamma(tau) = Normalize( cumsum_{0..tau} q )
+          在 GPU 上一次性张量算完（0 Python 循环，O(1) 延迟），作为 q(tau) 的前驱态 q_prev；
+        - 1-Jet 切向速度 dq(tau) = q(tau) - <q(tau), Gamma(tau-1)> Gamma(tau-1) 因此是
+          「当前符号相对整条已走过前缀的偏离方向」，天然携带主语前缀以区分同尾不同句。
+        - 严格不使用 Phi(tau) = sqrt(2/3) q(tau) + sqrt(1/3) Gamma(tau) 混合式：
+          相邻中文波包在 2048 维阿达玛基下近乎正交（<q(tau), q(tau-1)> ~ 0），
+          混合会让 q_prev 退化为紧邻单字，使 dq(tau) -> q(tau) 自身（两处同字分叉的切向余弦 ~1），
+          从而彻底丢失长程前缀判别力（实测 `青鸾…昆仑` 与 `万象归宗…昆仑` 的前缀余弦 0.5937 会塌陷到 ~0.98）。
         """
         q_flat = F.normalize(q_seq.detach().to(self.device).float().reshape(-1, D_BKP), dim=-1)
         if q_flat.size(0) <= 1:
@@ -731,9 +735,15 @@ class PenroseHarness(nn.Module):
         q1_psi, q2_psi = self.pmc_manager._standardize_subqueries(psi, update_center=False)
         q_sphere_psi = F.normalize(torch.stack([q1_psi, q2_psi], dim=2).reshape(1, D_BKP).float(), dim=-1)
 
-        best_cos = SIMPLEX_3_BARYCENTER_PROJ
+        # 切纤维吸附孔径：与训练端微元孔径同源（α*² + β*²·cos(π/6) = (4+√3)/6），
+        # 保证「训练时如何分列 ⇒ 推理时如何命列」严格同构（旧值 1/√3 ≈ 0.577 会把两条不同轨迹并到同一微专家）。
+        key_tangent_aperture = JET_NORMAL_ALPHA_STAR ** 2 + JET_TANGENT_NORM_STAR ** 2 * (0.5 * math.sqrt(3.0))
+        best_cos = key_tangent_aperture
         best_target: Optional[torch.Tensor] = None
         best_ref: Optional[Tuple[str, int]] = None
+        best_any_cos = -2.0
+        best_any_target: Optional[torch.Tensor] = None
+        best_any_ref: Optional[Tuple[str, int]] = None
 
         for pid in reversed(self.pmc_manager.l1_active_pkg_ids):
             mk = self.pmc_manager._mod_key(pid)
@@ -756,18 +766,29 @@ class PenroseHarness(nn.Module):
                 continue
             sims = torch.matmul(q_sphere_psi, u_unit.t()).squeeze(0)
             sims = sims.masked_fill(~has_tangent_flow, -1.0)
-            max_val, max_pos = sims.max(dim=-1)
-            cos_u = float(max_val.item())
-            if cos_u > best_cos:
-                eid = int(act_eids[max_pos].item())
-                best_cos = cos_u
-                best_target = F.normalize(v_perp_all[max_pos].unsqueeze(0), dim=-1)
+            # 切纤维展开：⟨ψ, u_m⟩ = α*² + β*²·cos(Δθ_tan) ⇒ cos_tan = (⟨ψ, u_m⟩ - α*²) / β*²
+            sims_tan = (sims - JET_NORMAL_ALPHA_STAR ** 2) / (JET_TANGENT_NORM_STAR ** 2)
+            max_val_tan, max_pos = sims_tan.max(dim=-1)
+            cos_tan = float(max_val_tan.item())
+            eid = int(act_eids[max_pos].item())
+            cand_target = F.normalize(v_perp_all[max_pos].unsqueeze(0), dim=-1)
+            if cos_tan > best_any_cos:
+                best_any_cos = cos_tan
+                best_any_target = cand_target
+                best_any_ref = (pkg.pkg_id, eid)
+            if cos_tan > best_cos:
+                best_cos = cos_tan
+                best_target = cand_target
                 best_ref = (pkg.pkg_id, eid)
                 if pkg.mount_mode == PMCMountMode.COW_PRIVATE:
                     break
 
         if best_target is not None:
             return best_target.squeeze(0).to(q_pred.dtype), best_ref
+        if best_any_target is not None:
+            # 未达孔径时绝不回退解码离流形 q_pred（那会经逆阿达玛变换解出 `蚄`/`绀么` 一类幻觉字），
+            # 而是吸附到本步全流形切纤维共振最强的合法概念汇点（其 v_perp 一定是真实存量吸引子方向）。
+            return best_any_target.squeeze(0).to(q_pred.dtype), best_any_ref
         return q_out.squeeze(0).to(q_pred.dtype), None
 
     def train_manifold_trajectory(

@@ -1,10 +1,10 @@
 {
-  "sealed_at_utc": "2026-11-28T16:01:10Z",
-  "seal_reason": "exp9.1: Key-layer u_m column addressing + key-coherent dipole + continuous single-phase training",
+  "sealed_at_utc": "2026-11-28T16:42:10Z",
+  "seal_reason": "v1.0.9: 1-Jet tangent-fiber fork aperture (4+sqrt3)/6; symbol-coherence Value split at alpha*^2=2/3; deterministic snap_rate=1.0 Value imprint; on-manifold snap fallback without off-manifold decode",
   "protected_files": {
     "penrose_pmc.py": {
-      "sha256": "46bb543da1c20d3e6a7c0680960407bd53133bf5385badd6e8b4416cce59b8c8",
-      "size_bytes": 69809,
+      "sha256": "da4d011692ea4f4ff2988324b9edb3f0aed25250d2c4e9aadd11bb51d1e14935",
+      "size_bytes": 73469,
       "os_readonly": true
     },
     "penrose_mpu.py": {
@@ -13,8 +13,8 @@
       "os_readonly": true
     },
     "penrose_harness.py": {
-      "sha256": "dc2a68d91b99e4de18a77d3e51791475fea221340819afce841d5bedbf260d92",
-      "size_bytes": 64508,
+      "sha256": "cc7838c288694208e3f6403d3f64a1d66916b046670a62afa4dcb65d4973d616",
+      "size_bytes": 66312,
       "os_readonly": true
     },
     "bkp_manager.py": {

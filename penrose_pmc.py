@@ -659,9 +659,21 @@ class PMCManager(BKPManager):
                 c_star[imp_idx[valid_m]] = sel_c[inv_rep[valid_m]]
 
         # 同行伴生列 Key 层正交寻址（`洞见.md` 能指-所指二象性：u_m 承载表面语言/编码与上游入射语境，v_m 承载内禀因果推力）：
-        # 列匹配与分裂判据严格取 <q_sphere_psi, u_row>，绝不允许拿 v_desired（Value 层）去选列；
-        # 公理孔径 cos(pi/6) = sqrt(3)/2：>= 该角即同一相空间微元（原位更新 Value），< 则为正交新语境（Auto-Mitosis 新列）。
-        key_fork_aperture = 0.5 * math.sqrt(3.0)
+        # 列匹配与分裂判据严格取 <q_sphere_psi, u_row>，绝不允许拿 v_desired（Value 层）去选列。
+        #
+        # 1-Jet 切纤维孔径（嘉当活动标架 / 纤维丛原理）：ψ = α*·q(τ) + β*·d̂q(τ)，q(τ) ⟂ d̂q(τ)，α*² = 2/3、β*² = 1/3。
+        # 行号 r* 已由 u_row 锚定同一位置 q(τ)，因此该行内两个入射轨迹的内积严格等于 α*² + β*²·cos(Δθ_tan)。
+        # 于是公理「切向入射夹角 > π/6 ⇒ 正交新语境」精确等价于
+        #     ⟨q_sphere_psi, u_row⟩ < α*² + β*²·(√3/2) = (4+√3)/6 ≈ 0.9553。
+        # 若直接拿带 2/3 位置共模的 ψ 去比 √3/2，切向夹角会被压缩约 3 倍（3·Δθ_tan），
+        # 使「同字不同语境」（如 `微专家→的` 与 `每一个微专家→都`）被错误合并进同一微专家页。
+        key_fork_aperture = JET_NORMAL_ALPHA_STAR ** 2 + JET_TANGENT_NORM_STAR ** 2 * (0.5 * math.sqrt(3.0))
+        # 符号级 Value 干涉孔径（零参数字节能量共享判据）：全息波包 ⟨q_A, q_B⟩ 精确等于两者共享字节能量占比，
+        # α*² = 2/3 即「至少共享 2/3 字节能量」才判为同一符号（`什` ⊂ `什么` 的 ⟨,⟩ = 1/√2 ≈ 0.707 仍属同符前缀精化），
+        # 低于此值（`的` vs `都` = 0、`山` vs `石` = 0）说明同一 Key 微元下存在正交出射符号，必须 Auto-Mitosis 分列。
+        symbol_coherence_aperture = JET_NORMAL_ALPHA_STAR ** 2
+        # 偶极成词双锥（跨行判据：u_old 与上一步 q_sphere_psi 分属不同位置微元，1-Jet 仿射还原不成立），保持公理孔径 cos(pi/6)。
+        dipole_cone_aperture = 0.5 * math.sqrt(3.0)
         key_absorbed = torch.ones(N, dtype=torch.bool, device=dev)
         for r_v in torch.unique(r_star[~need_imprint]):
             act_cols = torch.nonzero(act_2d[r_v], as_tuple=False).squeeze(-1)
@@ -716,8 +728,8 @@ class PMCManager(BKPManager):
             dipole_mask = (
                 in_stream_prev
                 & (~is_empty_u[inv_prev])
-                & (cos_step > key_fork_aperture)
-                & (cos_u_step > key_fork_aperture)
+                & (cos_step > dipole_cone_aperture)
+                & (cos_u_step > dipole_cone_aperture)
             )
             if bool(dipole_mask.any()):
                 locked_dipole_indices = torch.nonzero(dipole_mask, as_tuple=False).squeeze(-1).tolist()
@@ -728,7 +740,16 @@ class PMCManager(BKPManager):
         tok_to_first_key_cos = F.cosine_similarity(
             q_sphere_psi, q_sphere_psi[first_occ[inverse_indices]], dim=-1
         )
-        intra_fork_mask = (hit_counts[inverse_indices] > 1) & (tok_to_first_key_cos < key_fork_aperture)
+        # 同一页内只存一个 (u_m, v_m)：批内命中同一页的两个样本若「切向入射」或「出射符号」超出公理孔径，
+        # 一律严禁算术平均合写——两个正交单位波包的算术平均经逆阿达玛变换会解码出 `蚄` 一类混频幻觉字。
+        # 出射符号相干度量严格取目标波包内积 ⟨q_next_A, q_next_B⟩ = 共享字节能量占比（零参数、零词表）。
+        tok_to_first_symbol_cos = F.cosine_similarity(
+            q_t, q_t[first_occ[inverse_indices]], dim=-1
+        )
+        intra_fork_mask = (hit_counts[inverse_indices] > 1) & (
+            (tok_to_first_key_cos < key_fork_aperture)
+            | (tok_to_first_symbol_cos < symbol_coherence_aperture)
+        )
         if bool(intra_fork_mask.any()):
             has_intra_u = torch.zeros(u_cnt, dtype=torch.bool, device=dev)
             has_intra_u.index_fill_(0, inverse_indices[intra_fork_mask], True)
@@ -743,7 +764,22 @@ class PMCManager(BKPManager):
         key_fork_u = torch.zeros(u_cnt, dtype=torch.bool, device=dev)
         if bool((~key_absorbed).any()):
             key_fork_u.index_fill_(0, inverse_indices[~key_absorbed], True)
-        existing_mitosis_u = enable_auto_mitosis & (~is_empty_u) & key_fork_u
+
+        # Value 层符号相干判据（同一 Key 微元下的多义干涉分裂）：把存量页 v_old 与本次目标 v_desired 都投影到
+        # 该微专家位置法向之外，得到真正决定「下一个吐字符号」的切向推力 v_perp；若两者共享字节能量 < α*² = 2/3，
+        # 说明同一 Key 微元下存在两个正交出射符号（`微专家→的` vs `微专家→都`、`昆仑→山` vs `昆仑→石`），必须分列；
+        # 若 ≥ 2/3 则属同一符号的前缀精化（`什` → `什么`），允许原位更新 Value。
+        u_old_unit = F.normalize(u_old.float(), dim=-1)
+        v_old_perp = v_old - (v_old * u_old_unit).sum(dim=-1, keepdim=True) * u_old_unit
+        v_new_perp = v_des_bar - (v_des_bar * u_old_unit).sum(dim=-1, keepdim=True) * u_old_unit
+        old_has_flow = v_old_perp.norm(dim=-1) > 1e-5
+        new_has_flow = v_new_perp.norm(dim=-1) > 1e-5
+        symbol_cos = F.cosine_similarity(v_old_perp, v_new_perp, dim=-1)
+        value_conflict_u = (
+            (~is_empty_u) & old_has_flow & new_has_flow & (symbol_cos < symbol_coherence_aperture)
+        )
+
+        existing_mitosis_u = enable_auto_mitosis & (~is_empty_u) & (key_fork_u | value_conflict_u)
         direct_update_u = ~existing_mitosis_u
         res_dict = self._apply_batched_kaczmarz_and_mitosis(
             pkg, unique_eids, inverse_indices, hit_counts, q_sphere_psi, v_desired, r_star,
@@ -803,6 +839,11 @@ class PMCManager(BKPManager):
             res_parallel = (res_v * v_unit).sum(dim=-1, keepdim=True) * v_unit
             res_perp = res_v - res_parallel
             v_kacz = v_old_d + float(snap_rate) * (res_parallel + (1.0 - gamma_js) * res_perp)
+            if float(snap_rate) >= 1.0 - 1e-9:
+                # 确定性流形压印（snap_rate == 1.0，公理级原位重投影）：
+                # 目标波包整体锁死为最新凝聚态本身。保留 James-Stein 残差会把旧单字（`什`）与
+                # 复合词（`什么`）按 29.3% : 70.7% 混频，逆阿达玛变换后首字节 0xE4→0xE7 跳变成 `绀么`。
+                v_kacz = v_des_d
 
             step_frac = (float(snap_rate) * torch.rsqrt(h_m.clamp_min(1.0))).clamp(max=1.0).unsqueeze(-1)
             u_unit_old = F.normalize(u_old_d, dim=-1)
