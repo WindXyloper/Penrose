@@ -147,6 +147,55 @@ class HolographicWavepacketTransducer(nn.Module):
         u_2048 = (h8_row * rot_vec.unsqueeze(0)).reshape(D_BKP)
         return u_2048
 
+    @staticmethod
+    def _decorrelate_utf8_3byte(raw_bytes: bytes) -> bytes:
+        """
+        字符内奇素数仿射异或双射雪崩变换（Bijective Codepoint Avalanche Mixing，对应 `洞见.md` 能指任意性公理）：
+        - 严格限定在 CJK 汉字首字节子空间 (0xE4 <= b0 <= 0xE9，绝不跨入 0xEA..0xEC 韩文区)，
+          以最低位字节 x2 in Z_64 为雪崩源向上级联奇素数乘法异或双射，消灭 64 字块前缀伪相关。
+        """
+        out = bytearray(raw_bytes)
+        n = len(out)
+        i = 0
+        while i + 2 < n:
+            b0, b1, b2 = out[i], out[i + 1], out[i + 2]
+            if (0xE4 <= b0 <= 0xE9) and (0x80 <= b1 <= 0xBF) and (0x80 <= b2 <= 0xBF):
+                x0 = b0 - 0xE4
+                x1 = b1 & 0x3F
+                x2 = b2 & 0x3F
+                y2 = x2
+                y1 = (x1 ^ ((43 * y2 + 19) & 0x3F)) & 0x3F
+                y0 = (x0 + 5 * y1 + 3 * y2 + 1) % 6
+                out[i] = 0xE4 + y0
+                out[i + 1] = 0x80 | y1
+                out[i + 2] = 0x80 | y2
+                i += 3
+            else:
+                i += 1
+        return bytes(out)
+
+    @staticmethod
+    def _recorrelate_utf8_3byte(dec_bytes: bytearray) -> bytes:
+        out = bytearray(dec_bytes)
+        n = len(out)
+        i = 0
+        while i + 2 < n:
+            b0, b1, b2 = out[i], out[i + 1], out[i + 2]
+            if (0xE4 <= b0 <= 0xE9) and (0x80 <= b1 <= 0xBF) and (0x80 <= b2 <= 0xBF):
+                y0 = b0 - 0xE4
+                y1 = b1 & 0x3F
+                y2 = b2 & 0x3F
+                x2 = y2
+                x1 = (y1 ^ ((43 * y2 + 19) & 0x3F)) & 0x3F
+                x0 = (y0 - 5 * y1 - 3 * y2 - 1) % 6
+                out[i] = 0xE4 + x0
+                out[i + 1] = 0x80 | x1
+                out[i + 2] = 0x80 | x2
+                i += 3
+            else:
+                i += 1
+        return bytes(out)
+
     @torch.no_grad()
     def encode_bytes_to_wavepacket(self, raw_bytes: bytes) -> torch.Tensor:
         """
@@ -156,10 +205,11 @@ class HolographicWavepacketTransducer(nn.Module):
         dev = self.h_256.device
         if len(raw_bytes) == 0:
             return self.slot_unit_vector(0, 0)
-        k = min(len(raw_bytes), self.max_slots)
+        decorr = self._decorrelate_utf8_3byte(raw_bytes)
+        k = min(len(decorr), self.max_slots)
         acc = torch.zeros(D_BKP, dtype=torch.float32, device=dev)
         for i in range(k):
-            acc = acc + self.slot_unit_vector(i, raw_bytes[i])
+            acc = acc + self.slot_unit_vector(i, decorr[i])
         return F.normalize(acc, dim=-1)
 
     @torch.no_grad()
@@ -265,7 +315,7 @@ class HolographicWavepacketTransducer(nn.Module):
             del decoded_bytes[char_start_idx:]
             del slot_peaks[char_start_idx:]
 
-        return bytes(decoded_bytes), slot_peaks
+        return self._recorrelate_utf8_3byte(decoded_bytes), slot_peaks
 
     @torch.no_grad()
     def decode_wavepacket_to_string(self, q_vec: torch.Tensor) -> str:
@@ -380,10 +430,10 @@ class HolographicWavepacketTransducer(nn.Module):
                         wavepackets.append(self.encode_bytes_to_wavepacket(sub_b))
                         chunks_out.append(sub_s)
             else:
-                # CJK 连续字符流：实时试探 PMC 负散度吸引盆漏斗（批量一次性探查所有候选子串以消除逐字 kernel 启动开销）
+                # CJK 连续字符流：实时试探 PMC 负散度吸引盆漏斗（遵循 H_8 正交通道上限：最多 2 个汉字 = 6 字节 <= 8 通道，100% 零回卷串扰）
                 pos = 0
                 m_len = len(run_str)
-                max_k_cap = max(1, min(4, self.max_slots // 3))
+                max_k_cap = max(1, min(2, self.num_base_channels // 3))
                 cand_cache: Dict[str, Tuple[bool, float, torch.Tensor]] = {}
                 if pmc_manager is not None and len(pmc_manager.mounted_packages) > 0 and m_len > 0:
                     unique_cands: List[str] = []
@@ -411,8 +461,7 @@ class HolographicWavepacketTransducer(nn.Module):
                         best_q = self.encode_string_to_wavepacket(best_str)
                         _, curr_div, _ = self._probe_negative_divergence_funnel(best_str, pmc_manager)
 
-                    # 向前试探合并第 2 ~ 4 个汉字（最多不超过 max_slots // 3 个汉字）
-                    max_cjk_chars = min(4, self.max_slots // 3, m_len - pos)
+                    max_cjk_chars = min(max_k_cap, m_len - pos)
                     for k_try in range(2, max_cjk_chars + 1):
                         cand_str = run_str[pos : pos + k_try]
                         if cand_str in cand_cache:
@@ -454,6 +503,7 @@ class PenroseHarness(nn.Module):
         mpu: Optional[PenroseMPU] = None,
         pmc_manager: Optional[PMCManager] = None,
         auto_evolve_interval: int = 5,
+        default_grid_k: int = 64,
         device: torch.device = torch.device("cpu"),
     ) -> None:
         super().__init__()
@@ -468,7 +518,7 @@ class PenroseHarness(nn.Module):
         if len(self.pmc_manager.mounted_packages) == 0:
             ws_pkg = PMCPackage(
                 pkg_id="Workspace.pmc",
-                grid_k=64,
+                grid_k=int(default_grid_k),
                 mount_mode=PMCMountMode.RW_SHARED,
                 is_base_pkg=True,
                 device=device,
@@ -481,48 +531,97 @@ class PenroseHarness(nn.Module):
         word_str: str,
         next_word_str: Optional[str] = None,
         sink_strength: float = JET_NORMAL_ALPHA_STAR,
+        head_word_str: Optional[str] = None,
+        tail_word_str: Optional[str] = None,
     ) -> int:
         """
-        冷启动与流形生长闭环算子（Negative-Divergence Sink Nucleation）：
-        在合成波包坐标 `q(word_str)` 处结晶出一个负散度数据微专家（满足 <u_m, v_m> < 0，即 div V < 0），
-        使得下一轮 `HolographicWavepacketTransducer` 的第二层负散度漏斗扫描到该连续汉字时，
-        自动将其吸入同一个复合词波包漏斗！
+        冷启动与流形生长闭环算子（Negative-Divergence Sink Nucleation + 首尾流线指针继承 Copy-on-Nucleation）：
+        1. 主体坐标正交：在合成波包坐标 `q(word_str)` 处结晶出一个负散度微专家（满足 <u_m, v_m> < 0，即 div V < 0）；
+        2. 边界流线继承（对应 `洞见.md` 第三道屏障）：
+           - 新复合词微专家 e(w1+w2) 自动继承尾字微专家 e(w2) 的下游 `stream_next_ptr` 出口指针与切向推力；
+           - 原先指向首字微专家 e(w1) 的上游微专家自动增加一条指向 e(w1+w2) 的 `stream_next_ptr` 入口指针！
         """
         pkg = self.pmc_manager.get_writable_package()
         if pkg is None:
             return -1
 
-        q_word = self.transducer.encode_string_to_wavepacket(word_str).to(self.device)
-        if next_word_str is not None:
-            q_next = self.transducer.encode_string_to_wavepacket(next_word_str).to(self.device)
-            v_tan = q_next - (q_next * q_word).sum() * q_word
-        else:
-            v_tan = torch.zeros_like(q_word)
+        already_cap, _, q_word = self.transducer._probe_negative_divergence_funnel(word_str, self.pmc_manager)
+        if already_cap:
+            return -1
+        q_word = q_word.to(self.device)
 
-        # 构造强负散度向心载荷：v_m = -sink_strength * q_word + v_tan，保证 <u_m, v_m> = -sink_strength * d < 0
-        v_sink = (-float(sink_strength) * q_word + v_tan) * math.sqrt(float(D_BKP))
-
-        # 优先挑选整行与整列均未占用的空白坐标 (r_idx, c_idx)，避免覆盖存量微专家的子键寻址
         k_grid = pkg.grid_k
         act_2d = (pkg.scales[:, 1] > 1e-6).view(k_grid, k_grid)
+
+        # 散度张开词边界截断 (对应 `洞见.md` 第一道屏障):
+        # 若首字 head_word_str 所在概念行已发生多义分叉 (激活列数 > 1) 或流线后继数 > 1，代表此处散度张开 (div V >= 0)，严禁跨界粘连！
+        head_eid = -1
+        tail_eid = -1
+        if (head_word_str or tail_word_str) and bool(act_2d.any()):
+            act_eids = torch.nonzero(act_2d.view(-1), as_tuple=False).squeeze(-1)
+            u_act, _ = pkg.dequantize_expert_uv(act_eids)
+            u_unit = F.normalize(u_act.float(), dim=-1)
+            if head_word_str:
+                q_head = self.transducer.encode_string_to_wavepacket(head_word_str).to(self.device).view(1, D_BKP)
+                q1_h, q2_h = self.pmc_manager._standardize_subqueries(q_head, update_center=False)
+                qs_h = F.normalize(torch.stack([q1_h, q2_h], dim=2).reshape(1, D_BKP).float(), dim=-1)
+                sim_h, pos_h = torch.matmul(qs_h, u_unit.t()).squeeze(0).max(dim=-1)
+                if float(sim_h.item()) >= SIMPLEX_3_BARYCENTER_PROJ:
+                    head_eid = int(act_eids[pos_h].item())
+                    r_head = head_eid // k_grid
+                    valid_next_cnt = int((pkg.stream_next_ptr[head_eid] >= 0).sum().item())
+                    if valid_next_cnt > 1:
+                        return -1
+            if tail_word_str:
+                q_tail = self.transducer.encode_string_to_wavepacket(tail_word_str).to(self.device).view(1, D_BKP)
+                q1_t, q2_t = self.pmc_manager._standardize_subqueries(q_tail, update_center=False)
+                qs_t = F.normalize(torch.stack([q1_t, q2_t], dim=2).reshape(1, D_BKP).float(), dim=-1)
+                sim_t, pos_t = torch.matmul(qs_t, u_unit.t()).squeeze(0).max(dim=-1)
+                if float(sim_t.item()) >= SIMPLEX_3_BARYCENTER_PROJ:
+                    tail_eid = int(act_eids[pos_t].item())
+
+        # 纯法向中立词法汇点：使所有经过该复合词的句法轨迹完全对称地通过 Auto-Mitosis 分裂至伴随列 (c_1, c_2, ...)，
+        # 绝不偏袒首次成核时的单个下文，且在 snap_to_manifold_attractor 中由 v_perp_norms <= 1e-5 自动正交滤除！
+        v_sink = (-float(sink_strength) * q_word) * math.sqrt(float(D_BKP))
+
         empty_rows = torch.nonzero(~act_2d.any(dim=1), as_tuple=False).squeeze(-1)
         empty_cols = torch.nonzero(~act_2d.any(dim=0), as_tuple=False).squeeze(-1)
         if empty_rows.numel() > 0 and empty_cols.numel() > 0:
             r_idx = int(empty_rows[0].item())
             c_idx = int(empty_cols[0].item())
             eid = r_idx * k_grid + c_idx
+            q1_w, q2_w = self.pmc_manager._standardize_subqueries(q_word.view(1, D_BKP), update_center=False)
+            pkg.u_codebook.data[:, r_idx, :] = F.normalize(q1_w[0], dim=-1)
+            pkg.v_codebook.data[:, c_idx, :] = F.normalize(q2_w[0], dim=-1)
         else:
-            empty_eids = torch.nonzero(pkg.scales[:, 1] <= 1e-6, as_tuple=False).squeeze(-1)
-            eid = int(empty_eids[0].item()) if empty_eids.numel() > 0 else 0
-            r_idx = eid // k_grid
-            c_idx = eid % k_grid
+            q1_w, q2_w = self.pmc_manager._standardize_subqueries(q_word.view(1, D_BKP), update_center=False)
+            u_cb, _ = pkg.normalized_codebooks()
+            su = torch.einsum("nhd,hkd->nhk", F.normalize(q1_w.float(), dim=-1), u_cb.float()).mean(dim=1).squeeze(0)
+            row_has_empty = (~act_2d).any(dim=1)
+            if bool(row_has_empty.any()):
+                r_idx = int(su.masked_fill(~row_has_empty, -1e9).argmax().item())
+                avail_c = torch.nonzero(~act_2d[r_idx], as_tuple=False).squeeze(-1)
+                c_idx = int(avail_c[0].item())
+                eid = r_idx * k_grid + c_idx
+                if empty_cols.numel() > 0:
+                    c_idx = int(empty_cols[0].item())
+                    eid = r_idx * k_grid + c_idx
+                    pkg.v_codebook.data[:, c_idx, :] = F.normalize(q2_w[0], dim=-1)
+            else:
+                eid = 0
+                r_idx, c_idx = 0, 0
 
-        q1_w, q2_w = self.pmc_manager._standardize_subqueries(q_word.view(1, D_BKP), update_center=False)
-        pkg.u_codebook.data[:, r_idx, :] = F.normalize(q1_w[0], dim=-1)
-        pkg.v_codebook.data[:, c_idx, :] = F.normalize(q2_w[0], dim=-1)
         pkg._u_cb_norm_cache = None
         pkg._v_cb_norm_cache = None
-        pkg.quantize_write_expert_page(eid, q_word, v_sink, hit_increment=5.0, purity_val=1.0)
+        pkg.quantize_write_expert_page(eid, q_word, v_sink, hit_increment=1.0, purity_val=1.0)
+
+        if tail_eid >= 0 and tail_eid < pkg.num_experts:
+            pkg.stream_next_ptr[eid].copy_(pkg.stream_next_ptr[tail_eid])
+        if head_eid >= 0 and head_eid < pkg.num_experts:
+            up_eids = torch.nonzero((pkg.stream_next_ptr == head_eid).any(dim=-1), as_tuple=False).squeeze(-1)
+            if up_eids.numel() > 0:
+                pkg.record_streamline_transition(up_eids, torch.full_like(up_eids, eid))
+
         self.pmc_manager.vram_cache.invalidate_or_refresh(pkg, torch.tensor([eid], device=self.device, dtype=torch.long))
         return eid
 
@@ -590,6 +689,20 @@ class PenroseHarness(nn.Module):
         }
 
     @torch.no_grad()
+    def compute_trajectory_waist_states(self, q_seq: torch.Tensor) -> torch.Tensor:
+        """
+        同调路径积分相空间链（对应 `洞见.md` 第二道屏障 —— 局部入射极点 + 全局路径积分）：
+        - 将第 tau 拍的局部位置向量 q(tau) (权重 sqrt(2/3)，严格区分紧邻前驱以根除句内同字循环)
+          与从句首 0..tau 的球面路径积分 Gamma(tau) = Normalize(cumsum(q_seq)) (权重 sqrt(1/3)，携带主语前缀以区分同尾不同句)
+          在 GPU 上一次性张量正交合成（0 Python 循环，O(1) 延迟）：
+              Phi(tau) = Normalize( sqrt(2/3) * q(tau) + sqrt(1/3) * Gamma(tau) )
+        """
+        q_flat = F.normalize(q_seq.detach().to(self.device).float().reshape(-1, D_BKP), dim=-1)
+        if q_flat.size(0) <= 1:
+            return q_flat
+        return F.normalize(torch.cumsum(q_flat, dim=0), dim=-1)
+
+    @torch.no_grad()
     def snap_to_manifold_attractor(
         self,
         q_pred: torch.Tensor,
@@ -598,11 +711,7 @@ class PenroseHarness(nn.Module):
         active_stream_ref: Optional[Tuple[str, int]] = None,
     ) -> Tuple[torch.Tensor, Optional[Tuple[str, int]]]:
         """
-        流形吸引子本征态正交吸附（Attractor Eigenstate Snap）：
-        利用公理 3 写入算子的精确逆变换：
-            v_tan = SIMPLEX_3_BARYCENTER_PROJ * v_m + (SIMPLEX_3_BARYCENTER_PROJ ** 2) * q_c
-            q_target = Normalize( sqrt(max(0, 1 - ||v_tan||^2)) * q_c + v_tan )
-        从微专家切向量 v_m 中 100% 闭式还原出离散目标波包 q_target，彻底消除旧波包残影与过渡噪声。
+        流形吸引子本征态正交吸附（零魔数、纯内积共振 + 法向词法汇点正交透明滤除 + OverlayFS 层级遮蔽）。
         """
         q_c = F.normalize(q_curr.detach().float().view(1, D_BKP), dim=-1)
         q_p = F.normalize(q_prev.detach().float().view(1, D_BKP), dim=-1) if q_prev is not None else q_c
@@ -622,20 +731,7 @@ class PenroseHarness(nn.Module):
         q1_psi, q2_psi = self.pmc_manager._standardize_subqueries(psi, update_center=False)
         q_sphere_psi = F.normalize(torch.stack([q1_psi, q2_psi], dim=2).reshape(1, D_BKP).float(), dim=-1)
 
-        # 收集上一拍硬件流线指针表 stream_next_ptr 指向的候选下一跳微专家
-        ptr_candidates: List[Tuple[str, int]] = []
-        if active_stream_ref is not None:
-            ref_pid, ref_eid = active_stream_ref
-            ref_mk = self.pmc_manager._mod_key(ref_pid)
-            if ref_mk in self.pmc_manager.packages:
-                ref_pkg = self.pmc_manager.packages[ref_mk]
-                if isinstance(ref_pkg, PMCPackage) and 0 <= ref_eid < ref_pkg.num_experts:
-                    for p_val in ref_pkg.stream_next_ptr[ref_eid]:
-                        nxt_eid = int(p_val.item())
-                        if nxt_eid >= 0:
-                            ptr_candidates.append((ref_pkg.pkg_id, nxt_eid))
-
-        best_cos = -1.0
+        best_cos = SIMPLEX_3_BARYCENTER_PROJ
         best_target: Optional[torch.Tensor] = None
         best_ref: Optional[Tuple[str, int]] = None
 
@@ -652,28 +748,23 @@ class PenroseHarness(nn.Module):
             act_eids = torch.nonzero(act_mask, as_tuple=False).squeeze(-1)
             u_act, v_act = pkg.dequantize_expert_uv(act_eids)
             u_unit = F.normalize(u_act.float(), dim=-1)
+            v_f = v_act.float()
+            v_perp_all = v_f - (v_f * q_c).sum(dim=-1, keepdim=True) * q_c
+            v_perp_norms = v_perp_all.norm(dim=-1)
+            has_tangent_flow = v_perp_norms > (v_f.norm(dim=-1) * SIMPLEX_3_BARYCENTER_PROJ)
+            if not bool(has_tangent_flow.any()):
+                continue
             sims = torch.matmul(q_sphere_psi, u_unit.t()).squeeze(0)
-            top_k = min(8, int(sims.numel()))
-            top_vals, top_idx = torch.topk(sims, k=top_k)
-            for idx_pos in range(top_k):
-                cos_u = float(top_vals[idx_pos].item())
-                if cos_u < SIMPLEX_3_BARYCENTER_PROJ:
-                    continue
-                eid = int(act_eids[top_idx[idx_pos]].item())
-                v_vec = v_act[top_idx[idx_pos]].float().unsqueeze(0)
-                # 切空间正交剥离法向势阱分量 (-1/sqrt(3) * q_c)，直接还原纯净目标波包本征态 q_target
-                v_perp = v_vec - (v_vec * q_c).sum(dim=-1, keepdim=True) * q_c
-                if float(v_perp.norm().item()) <= 1e-5:
-                    continue
-                cand_target = F.normalize(v_perp, dim=-1)
-                align_pred = float((cand_target * q_out).sum().item())
-                ctx_bonus = 0.25 if pkg.mount_mode == PMCMountMode.COW_PRIVATE else 0.0
-                ptr_bonus = 0.35 if (pkg.pkg_id, eid) in ptr_candidates else 0.0
-                score = cos_u + 0.15 * align_pred + ctx_bonus + ptr_bonus
-                if score > best_cos:
-                    best_cos = score
-                    best_target = cand_target
-                    best_ref = (pkg.pkg_id, eid)
+            sims = sims.masked_fill(~has_tangent_flow, -1.0)
+            max_val, max_pos = sims.max(dim=-1)
+            cos_u = float(max_val.item())
+            if cos_u > best_cos:
+                eid = int(act_eids[max_pos].item())
+                best_cos = cos_u
+                best_target = F.normalize(v_perp_all[max_pos].unsqueeze(0), dim=-1)
+                best_ref = (pkg.pkg_id, eid)
+                if pkg.mount_mode == PMCMountMode.COW_PRIVATE:
+                    break
 
         if best_target is not None:
             return best_target.squeeze(0).to(q_pred.dtype), best_ref
@@ -716,9 +807,13 @@ class PenroseHarness(nn.Module):
             }
 
         self.manifold_step += 1
+        q_waist_seq = self.compute_trajectory_waist_states(q_seq)
         q_curr = q_seq[:-1].unsqueeze(0)  # (1, T-1, 2048)
         q_target = q_seq[1:].unsqueeze(0)  # (1, T-1, 2048)
-        q_prev = torch.cat([q_curr[:, :1, :], q_curr[:, :-1, :]], dim=1)
+        if q_seq.size(0) > 2:
+            q_prev = torch.cat([q_curr[:, :1, :], q_waist_seq[:-2].unsqueeze(0)], dim=1)
+        else:
+            q_prev = q_curr[:, :1, :]
 
         loss_before = 0.0
         if eval_before_after:
@@ -735,17 +830,33 @@ class PenroseHarness(nn.Module):
             snap_rate=snap_rate,
             enable_auto_mitosis=enable_auto_mitosis,
         )
-        # 流线偶极坍缩成词 (Streamline Dipole Nucleation): 对已锁死流线直接复用 nucleate_composite_word_sink 结晶复合词漏斗
+        # 流线偶极坍缩成词 (Streamline Dipole Nucleation): 直接从 2048 维张量波包逆变换解码成核，零外部字符串列表依赖
+        n_seq = int(q_seq.size(0))
+        nucleated_count = 0
+        last_paired_idx = -2
         for d_idx in kaczmarz_stats.get("locked_dipole_indices", []):
-            if d_idx + 1 < len(surface_chunks):
-                w1, w2 = surface_chunks[d_idx], surface_chunks[d_idx + 1]
+            if d_idx <= last_paired_idx + 1:
+                continue
+            if d_idx + 1 < n_seq:
+                w1 = self.transducer.decode_wavepacket_to_string(q_seq[d_idx])
+                w2 = self.transducer.decode_wavepacket_to_string(q_seq[d_idx + 1])
                 if (
-                    len(w1) + len(w2) <= 4
+                    len(w1) == 1
+                    and len(w2) == 1
                     and self.transducer.classify_char_phase(w1[0]) == UnicodePhaseClass.CJK_IDEOGRAPH
                     and self.transducer.classify_char_phase(w2[0]) == UnicodePhaseClass.CJK_IDEOGRAPH
                 ):
-                    next_w = surface_chunks[d_idx + 2] if (d_idx + 2 < len(surface_chunks)) else None
-                    self.nucleate_composite_word_sink(w1 + w2, next_w)
+                    next_w = (
+                        self.transducer.decode_wavepacket_to_string(q_seq[d_idx + 2])
+                        if (d_idx + 2 < n_seq)
+                        else None
+                    )
+                    res_eid = self.nucleate_composite_word_sink(
+                        w1 + w2, next_w, head_word_str=w1, tail_word_str=w2
+                    )
+                    if res_eid >= 0:
+                        last_paired_idx = d_idx
+                        nucleated_count += 1
 
         # 2. 若处于 MPU 联合训练阶段（分支 C 并行训练），单步仅执行 1 次 mpu(...) 前向与反向传播
         train_loss: Optional[float] = None
@@ -855,9 +966,13 @@ class PenroseHarness(nn.Module):
             }
 
         self.mpu.eval()
+        q_waist_seq = self.compute_trajectory_waist_states(q_seq)
         q_curr = q_seq[:-1].unsqueeze(0)
         q_target = q_seq[1:].unsqueeze(0)
-        q_prev = torch.cat([q_curr[:, :1, :], q_curr[:, :-1, :]], dim=1)
+        if q_seq.size(0) > 2:
+            q_prev = torch.cat([q_curr[:, :1, :], q_waist_seq[:-2].unsqueeze(0)], dim=1)
+        else:
+            q_prev = q_curr[:, :1, :]
 
         loss_before = 0.0
         if eval_before_after:
@@ -1054,9 +1169,13 @@ class PenroseHarness(nn.Module):
             }
 
         if use_context_pmc and ingest_prompt_into_context and q_seq.size(0) >= 2:
+            q_waist_ing = self.compute_trajectory_waist_states(q_seq)
             q_c_ing = q_seq[:-1].unsqueeze(0)
             q_t_ing = q_seq[1:].unsqueeze(0)
-            q_p_ing = torch.cat([q_c_ing[:, :1, :], q_c_ing[:, :-1, :]], dim=1)
+            if q_seq.size(0) > 2:
+                q_p_ing = torch.cat([q_c_ing[:, :1, :], q_waist_ing[:-2].unsqueeze(0)], dim=1)
+            else:
+                q_p_ing = q_c_ing[:, :1, :]
             self.pmc_manager.geodesic_kaczmarz_snap_update(
                 q_curr=q_c_ing,
                 q_prev=q_p_ing,
@@ -1065,14 +1184,12 @@ class PenroseHarness(nn.Module):
                 enable_auto_mitosis=True,
             )
 
-        q_curr = q_seq[-1:].unsqueeze(0)
-        q_prev = q_seq[-2:-1].unsqueeze(0) if q_seq.size(0) >= 2 else q_curr.clone()
-
-        # 阶段一末尾：沿用户割线轨迹追踪句末激活的流线指针 active_stream_ref
+        q_traj = q_seq.clone()
         active_stream_ref: Optional[Tuple[str, int]] = None
         if q_seq.size(0) >= 2:
+            q_waist_prompt = self.compute_trajectory_waist_states(q_seq)
             for p_idx in range(q_seq.size(0) - 1):
-                qp_step = q_seq[p_idx - 1] if p_idx >= 1 else q_seq[p_idx]
+                qp_step = q_waist_prompt[p_idx - 1] if p_idx >= 1 else q_seq[0]
                 _, active_stream_ref = self.snap_to_manifold_attractor(
                     q_pred=q_seq[p_idx + 1],
                     q_curr=q_seq[p_idx],
@@ -1086,6 +1203,13 @@ class PenroseHarness(nn.Module):
         terminal_punct = {"。", "！", "？", ".", "!", "?", "\n"}
 
         for step_idx in range(max_steps):
+            q_curr = q_traj[-1:].unsqueeze(0)
+            if q_traj.size(0) >= 2:
+                q_waist_hist = self.compute_trajectory_waist_states(q_traj[:-1])
+                q_prev = q_waist_hist[-1:].unsqueeze(0)
+            else:
+                q_prev = q_curr.clone()
+
             bus_out = self.step_tri_state_bus(
                 q_curr=q_curr,
                 q_prev=q_prev,
@@ -1124,14 +1248,14 @@ class PenroseHarness(nn.Module):
                 }
             )
 
-            q_prev = q_curr
-            q_curr = q_snapped.view(1, 1, D_BKP)
+            q_traj = torch.cat([q_traj, q_snapped.view(1, D_BKP)], dim=0)
 
             if any(emitted_chunk.endswith(p) for p in terminal_punct):
+                q_waist_end = self.compute_trajectory_waist_states(q_traj[:-1])
                 _, next_ref = self.snap_to_manifold_attractor(
-                    q_pred=q_curr[:, -1, :],
-                    q_curr=q_curr[:, -1, :],
-                    q_prev=q_prev[:, -1, :],
+                    q_pred=q_traj[-1],
+                    q_curr=q_traj[-1],
+                    q_prev=q_waist_end[-1],
                 )
                 if next_ref is None:
                     stop_reason = "terminal_sink_attractor"

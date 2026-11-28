@@ -658,15 +658,20 @@ class PMCManager(BKPManager):
                 r_star[imp_idx[valid_m]] = sel_r[inv_rep[valid_m]]
                 c_star[imp_idx[valid_m]] = sel_c[inv_rep[valid_m]]
 
-        # 若命中的已激活行存在 Auto-Mitosis 分裂出的伴随列，对焦切向推力同向 (cos >= 1/sqrt(2)) 的分支列
+        # 同行伴生列 Key 层正交寻址（`洞见.md` 能指-所指二象性：u_m 承载表面语言/编码与上游入射语境，v_m 承载内禀因果推力）：
+        # 列匹配与分裂判据严格取 <q_sphere_psi, u_row>，绝不允许拿 v_desired（Value 层）去选列；
+        # 公理孔径 cos(pi/6) = sqrt(3)/2：>= 该角即同一相空间微元（原位更新 Value），< 则为正交新语境（Auto-Mitosis 新列）。
+        key_fork_aperture = 0.5 * math.sqrt(3.0)
+        key_absorbed = torch.ones(N, dtype=torch.bool, device=dev)
         for r_v in torch.unique(r_star[~need_imprint]):
             act_cols = torch.nonzero(act_2d[r_v], as_tuple=False).squeeze(-1)
             if act_cols.numel() > 0:
-                _, v_row = pkg.dequantize_expert_uv(r_v * k_grid + act_cols)
+                u_row, _ = pkg.dequantize_expert_uv(r_v * k_grid + act_cols)
                 rmask = (~need_imprint) & (r_star == r_v)
-                cos_mat = torch.matmul(F.normalize(v_desired[rmask], dim=-1), F.normalize(v_row, dim=-1).t())
+                cos_mat = torch.matmul(q_sphere_psi[rmask], F.normalize(u_row.float(), dim=-1).t())
                 best_cos, best_pos = cos_mat.max(dim=-1)
-                c_star[rmask] = torch.where(best_cos >= SIMPLEX_2_GEODESIC_PROJ, act_cols[best_pos], act_cols[0])
+                c_star[rmask] = act_cols[best_pos]
+                key_absorbed[rmask] = best_cos >= key_fork_aperture
 
         eids = r_star * k_grid + c_star
 
@@ -705,15 +710,25 @@ class PMCManager(BKPManager):
         if N > 1 and bool(in_stream_prev.any()):
             inv_prev = inverse_indices[:-1]
             cos_step = F.cosine_similarity(v_old[inv_prev], v_desired[:-1], dim=-1)
-            dipole_mask = in_stream_prev & (~is_empty_u[inv_prev]) & (cos_step > 0.5 * math.sqrt(3.0))
+            # Key 层（能指相空间）相干锁定：偶极必须在「入射 Key 微元」与「出射推力」双锥内同时锁死 (cos > cos(pi/6))，
+            # 否则上游入射方向发散（如 `"1"->"条"` 与 `"2"->"条"` 的内积仅 2/3）即代表此处 div V >= 0，严禁跨词边界粘连成词。
+            cos_u_step = F.cosine_similarity(u_old[inv_prev], q_sphere_psi[:-1], dim=-1)
+            dipole_mask = (
+                in_stream_prev
+                & (~is_empty_u[inv_prev])
+                & (cos_step > key_fork_aperture)
+                & (cos_u_step > key_fork_aperture)
+            )
             if bool(dipole_mask.any()):
                 locked_dipole_indices = torch.nonzero(dipole_mask, as_tuple=False).squeeze(-1).tolist()
 
         first_occ = torch.zeros(u_cnt, dtype=torch.long, device=dev)
         rev_idx = torch.arange(N - 1, -1, -1, device=dev, dtype=torch.long)
         first_occ.index_copy_(0, inverse_indices[rev_idx], rev_idx)
-        tok_to_first_cos = F.cosine_similarity(v_desired, v_desired[first_occ[inverse_indices]], dim=-1)
-        intra_fork_mask = (hit_counts[inverse_indices] > 1) & (tok_to_first_cos < SIMPLEX_2_GEODESIC_PROJ)
+        tok_to_first_key_cos = F.cosine_similarity(
+            q_sphere_psi, q_sphere_psi[first_occ[inverse_indices]], dim=-1
+        )
+        intra_fork_mask = (hit_counts[inverse_indices] > 1) & (tok_to_first_key_cos < key_fork_aperture)
         if bool(intra_fork_mask.any()):
             has_intra_u = torch.zeros(u_cnt, dtype=torch.bool, device=dev)
             has_intra_u.index_fill_(0, inverse_indices[intra_fork_mask], True)
@@ -723,7 +738,12 @@ class PMCManager(BKPManager):
             # 主格点仅保留 first_occ 样本（其余句内分叉样本由 _apply_batched_mitosis_spawns 写入新列并计数）
             hit_counts = torch.where(has_intra_u, torch.ones_like(hit_counts), hit_counts)
 
-        existing_mitosis_u = enable_auto_mitosis & (~is_empty_u) & (cos_v_u < SIMPLEX_2_GEODESIC_PROJ)
+        # Key 层正交分叉判据（`洞见2.md` 微专家正交公理）：只有「同一行内输入相空间 Key 与存量微专家 Key 全部夹角 > pi/6」
+        # 才允许 Auto-Mitosis 分裂出新伴生列；Key 已命中 (<= pi/6) 时无论下游 Value 如何随复合词凝聚而精化，一律原位更新！
+        key_fork_u = torch.zeros(u_cnt, dtype=torch.bool, device=dev)
+        if bool((~key_absorbed).any()):
+            key_fork_u.index_fill_(0, inverse_indices[~key_absorbed], True)
+        existing_mitosis_u = enable_auto_mitosis & (~is_empty_u) & key_fork_u
         direct_update_u = ~existing_mitosis_u
         res_dict = self._apply_batched_kaczmarz_and_mitosis(
             pkg, unique_eids, inverse_indices, hit_counts, q_sphere_psi, v_desired, r_star,
@@ -877,6 +897,7 @@ class PMCManager(BKPManager):
             col_unused_1d = empty_mask_2d.all(dim=0).clone()
             target_eids = torch.empty(mitosis_count, dtype=torch.long, device=dev)
             target_cols = torch.empty(mitosis_count, dtype=torch.long, device=dev)
+            target_cols_fresh = torch.zeros(mitosis_count, dtype=torch.bool, device=dev)
             bday_row_limit = max(4, int(math.isqrt(pkg.grid_k)))
             for m_i in range(mitosis_count):
                 r_i = m_rows[m_i]
@@ -884,6 +905,7 @@ class PMCManager(BKPManager):
                 if avail_c.numel() > 0:
                     unused_avail = avail_c[col_unused_1d[avail_c]]
                     c_sel = unused_avail[0] if unused_avail.numel() > 0 else avail_c[0]
+                    target_cols_fresh[m_i] = bool(col_unused_1d[c_sel].item())
                     empty_mask_2d[r_i, c_sel] = False
                     col_unused_1d[c_sel] = False
                     target_cols[m_i] = c_sel
@@ -895,7 +917,10 @@ class PMCManager(BKPManager):
                     any_emp = torch.nonzero(empty_mask_2d.view(-1), as_tuple=False).squeeze(-1)
                     t_eid = any_emp[0] if any_emp.numel() > 0 else (r_i * pkg.grid_k)
                     empty_mask_2d.view(-1)[t_eid] = False
-                    target_cols[m_i] = t_eid % pkg.grid_k
+                    c_fb = int(t_eid % pkg.grid_k)
+                    target_cols_fresh[m_i] = bool(col_unused_1d[c_fb].item())
+                    col_unused_1d[c_fb] = False
+                    target_cols[m_i] = c_fb
                     target_eids[m_i] = t_eid
 
             m_u_scaled = F.normalize(m_psi, dim=-1) * math.sqrt(float(D_BKP))
@@ -904,8 +929,11 @@ class PMCManager(BKPManager):
             pkg.purity_r[target_eids] = 1.0
             m_psi_h = F.normalize(m_psi.view(-1, BKP_NUM_HEADS, 2, BKP_SUBKEY_DIM), dim=-1)
             # 有丝分裂复用已命中的行子键 m_rows（保持同行存量微专家的行寻址零漂移），仅将新分配的伴随空列 target_cols 对齐到分支右半子键
-            pkg.v_codebook.data[:, target_cols, :] = PMCPackage.rodrigues_geodesic_rotation(
-                pkg.v_codebook.data[:, target_cols, :], m_psi_h[:, :, 1, :].permute(1, 0, 2), step_fraction=1.0
+            # 仅对全局全新空列写入列码本；已被其他行共用的列码本严禁覆盖（否则破坏其他行微专家的 v 解量化寻址）
+            fresh_cols = target_cols[target_cols_fresh]
+            fresh_tgt = m_psi_h[:, :, 1, :].permute(1, 0, 2)[:, target_cols_fresh, :]
+            pkg.v_codebook.data[:, fresh_cols, :] = PMCPackage.rodrigues_geodesic_rotation(
+                pkg.v_codebook.data[:, fresh_cols, :], fresh_tgt, step_fraction=1.0
             )
             pkg._u_cb_norm_cache = None
             pkg._v_cb_norm_cache = None

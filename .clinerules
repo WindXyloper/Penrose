@@ -22,6 +22,18 @@ You are a master AI coding agent running on a LOCAL Windows machine (`F:\Penrose
 11. **Occam's Razor & Framework Reuse First**:
     - Whenever implementing a new feature or bridging a cold-start/architectural gap, **never** write a brand-new long-winded algorithm or Python loop from scratch.
     - **Always** inspect the existing codebase (`BKPPackage`, `BKPManager`, `PMCPackage`, `PMCManager`, `PenroseHarness`) first and prioritize reusing or composing existing methods, reservoirs (`_low_hit_q1_reservoir`), and closed-form operators (`gumbel_aperture_threshold`, `nucleate_composite_word_sink`, `spawn_specialist_package_from_queries`, etc.) with minimal, vectorized code (~10 lines).
+12. **Core Source Read-Only Seal & Automated Anti-Cheat Gate (`audit_integrity_gate.py` + `.core_lock.json`)**:
+    - All core source files (`penrose_pmc.py`, `penrose_mpu.py`, `penrose_harness.py`, `bkp_manager.py`, `train_penrose_v1.py`, `bicamera_kernel_draft.py`, `remote_bridge.py`, `audit_integrity_gate.py`) are locked as OS Read-Only (`~stat.S_IWRITE`) and cryptographically sealed in `.core_lock.json` via SHA-256.
+    - **Never** run `--unlock` or strip OS read-only attributes without explicit user permission in the current conversation. `remote_bridge.py` (`push`/`exec`/`launch`) and `.git/hooks/pre-commit` automatically enforce `audit_integrity_gate.py`.
+    - **Never** run concurrent or back-to-back foreground terminal commands while a previous command is still finishing; always inspect `workspace\bridge_last.log` via `read_files` to prevent VS Code terminal host crashes.
+13. **Plan-Mode-Only Source Changes & Zero Act-Mode Trial-and-Error (User-Mandated Iron Law)**:
+    - **Every** code change must be fully discussed and approved in **Plan Mode** first; **Act Mode is a pure executor** that applies the approved diff verbatim.
+    - **Forbidden in Act Mode**: reading experiment output and then editing code within the same turn ("edit-diagnose-edit" loops), improvising hyperparameters/magic numbers, or "quickly tweaking" a weight/threshold to make an assertion pass.
+    - If a remote run deviates from expectation: **stop, report the raw evidence, end the turn**, and wait for the user to switch back to Plan Mode.
+    - Penrose axioms: **no count/frequency effect and no temporal-order effect** may ever influence inference routing or branch selection. `activation_counts` must never be multiplied into, added to, or used as a tie-breaker for any geometric routing score, and `hit_increment` must always be exactly `1.0` (one geometric observation = one activation). Both laws are enforced mechanically by `audit_integrity_gate.py::verify_no_hyperparam_bias` on every `push`/`exec`/`launch`/`commit`.
+    - `.clinerules` itself belongs to the sealed core set (`.core_lock.json` + OS read-only), so these laws cannot be silently rewritten by the agent.
+
+
 
 # remote_bridge.py — COMMAND REFERENCE (ground truth)
 Global: every invocation tees stdout/stderr into `F:\Penrose\workspace\bridge_last.log`. VS Code shell integration frequently reports `Command completion could not be observed` / `exit code 1` even when the command succeeded — **do not re-run it**; check `workspace\bridge_last.log` once instead.

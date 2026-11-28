@@ -32,6 +32,7 @@ workspace/*
 !workspace/experiment_log/
 workspace/experiment_log/*
 !workspace/experiment_log/penrose_v1_genesis_verification/
+!workspace/experiment_log/generative_manifold_closure_audit/
 !workspace/experiment_log/insight7_manifold_algebra_and_mitosis/
 !workspace/experiment_log/insight8_vector_field_div_curl_stokes/
 !workspace/old_bicamera/

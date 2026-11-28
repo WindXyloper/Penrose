@@ -1,0 +1,51 @@
+{
+  "sealed_at_utc": "2026-11-28T16:01:10Z",
+  "seal_reason": "exp9.1: Key-layer u_m column addressing + key-coherent dipole + continuous single-phase training",
+  "protected_files": {
+    "penrose_pmc.py": {
+      "sha256": "46bb543da1c20d3e6a7c0680960407bd53133bf5385badd6e8b4416cce59b8c8",
+      "size_bytes": 69809,
+      "os_readonly": true
+    },
+    "penrose_mpu.py": {
+      "sha256": "4a2bd563d1b1bc74ffbe121250245c17476131727f0fb1881a74593a645f3443",
+      "size_bytes": 21817,
+      "os_readonly": true
+    },
+    "penrose_harness.py": {
+      "sha256": "dc2a68d91b99e4de18a77d3e51791475fea221340819afce841d5bedbf260d92",
+      "size_bytes": 64508,
+      "os_readonly": true
+    },
+    "bkp_manager.py": {
+      "sha256": "622f094cbe1963705aceb7e03f940c83744f1e267545ef4cfaae45278d28aade",
+      "size_bytes": 193261,
+      "os_readonly": true
+    },
+    "train_penrose_v1.py": {
+      "sha256": "e28941c624c08d386d96055fde639e0967127d6aac582bbafacad4ba0bf91fc9",
+      "size_bytes": 5245,
+      "os_readonly": true
+    },
+    "bicamera_kernel_draft.py": {
+      "sha256": "06b708eceb037e83d94c0f8e858ac5e2bd0340f820d6b32309e8770e03bd9917",
+      "size_bytes": 57652,
+      "os_readonly": true
+    },
+    "remote_bridge.py": {
+      "sha256": "16bb104e8356fa744d2531947afabe9722f687ce86e0854f4fc25f3df72d0124",
+      "size_bytes": 61707,
+      "os_readonly": true
+    },
+    "audit_integrity_gate.py": {
+      "sha256": "53258ab64680d12c32885eee5e8089dc75f4c51fb5921c4070eac8abe90e94f4",
+      "size_bytes": 17585,
+      "os_readonly": true
+    },
+    ".clinerules": {
+      "sha256": "1d9149ab59f6ef6f8a85c0a49d8f7850f2c8c84fc0f538858959c7899f1613b1",
+      "size_bytes": 12909,
+      "os_readonly": true
+    }
+  }
+}
