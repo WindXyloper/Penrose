@@ -107,7 +107,7 @@ class MPUModule1JetIngress(nn.Module):
     - 彻底取代老版 Kernel 第 0 层的 Token Embedding 查表层；
     - 输入当前球面位置向量 q(tau) in S^{2047} 与上一拍位置 q(tau-1) in S^{2047}；
     - 调用公理 5（1-Jet 正交分解）合成为第 0 层 2048 维单位向量 psi^{(0)}(tau)：
-          hat{Delta_q}_perp(tau) = Normalize(q(tau) - <q(tau), q(tau-1)> q(tau))
+          hat{Delta_q}_perp(tau) = Normalize(q(tau-1) - <q(tau), q(tau-1)> q(tau)) ⊥ q(tau)
           psi^{(0)}(tau) = sqrt(2/3) * q(tau) + sqrt(1/3) * hat{Delta_q}_perp(tau) in S^{2047}
     - 同时在合成瞬间触发 PMC 异步流线预取！
     """
@@ -134,7 +134,10 @@ class MPUModule1JetIngress(nn.Module):
             q_p = F.normalize(q_prev.float(), dim=-1)
 
         inner = (q_c * q_p).sum(dim=-1, keepdim=True)
-        dq_perp = q_c - inner * q_c
+        # 公理 5 切空间施密特正交化：把前驱状态 q(tau-1) 正交投影到当前切空间 T_{q(tau)}S^{2047}，
+        # 严格满足 <hat{Delta_q}_perp, q(tau)> ≡ 0。若写成 q_c - inner*q_c，该向量恒平行于 q_c，
+        # 单位化后 dq_unit ≡ q_c 使 psi 退化为纯 0-Jet 位置向量（历史上下文权重恒为 0）。
+        dq_perp = q_p - inner * q_c
         dq_norm = dq_perp.norm(dim=-1, keepdim=True)
         has_motion = (dq_norm > 1e-5).float()
         dq_unit = F.normalize(dq_perp, dim=-1)

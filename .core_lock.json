@@ -1,20 +1,20 @@
 {
-  "sealed_at_utc": "2026-11-28T16:42:10Z",
-  "seal_reason": "v1.0.9: 1-Jet tangent-fiber fork aperture (4+sqrt3)/6; symbol-coherence Value split at alpha*^2=2/3; deterministic snap_rate=1.0 Value imprint; on-manifold snap fallback without off-manifold decode",
+  "sealed_at_utc": "2026-11-28T17:16:05Z",
+  "seal_reason": "v1.0.10: 1-Jet ingress tangent projection fix (dq = q_prev_perp = q_p - <q_c,q_p>q_c) in mpu/pmc/harness + snap_to_manifold_attractor unified in full 1-Jet inner-product domain ((4+sqrt3)/6 exact, 2/3 same-base, no off-manifold fallback)",
   "protected_files": {
     "penrose_pmc.py": {
-      "sha256": "da4d011692ea4f4ff2988324b9edb3f0aed25250d2c4e9aadd11bb51d1e14935",
-      "size_bytes": 73469,
+      "sha256": "a5f0eaf6376932099ab90d5a3d120e5d237a804d4756dd251cdd03915dc960b5",
+      "size_bytes": 73888,
       "os_readonly": true
     },
     "penrose_mpu.py": {
-      "sha256": "4a2bd563d1b1bc74ffbe121250245c17476131727f0fb1881a74593a645f3443",
-      "size_bytes": 21817,
+      "sha256": "6ee21a63781b80b36a6bb971e93781a3ae1c3b4858b3ae87e112281f67c2d950",
+      "size_bytes": 22190,
       "os_readonly": true
     },
     "penrose_harness.py": {
-      "sha256": "cc7838c288694208e3f6403d3f64a1d66916b046670a62afa4dcb65d4973d616",
-      "size_bytes": 66312,
+      "sha256": "85478a2ac916f3655d3b35da4680e50fb8efcac615178504c39bc67bf63f1256",
+      "size_bytes": 67266,
       "os_readonly": true
     },
     "bkp_manager.py": {

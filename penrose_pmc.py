@@ -593,7 +593,9 @@ class PMCManager(BKPManager):
         q_t = F.normalize(q_target.detach().float().reshape(-1, D_BKP), dim=-1)
         N = q_c.size(0)
 
-        dq = q_c - (q_c * q_p).sum(dim=-1, keepdim=True) * q_c
+        # 公理 5 切空间施密特正交化：前驱态 q_p 在当前切空间 T_{q_c}S^{2047} 上的正交投影（<dq, q_c> ≡ 0），
+        # 一经单位化即成为携带上游语境的真实入射切方向（写成 q_c - inner*q_c 会退化为 dq_unit ≡ q_c）。
+        dq = q_p - (q_c * q_p).sum(dim=-1, keepdim=True) * q_c
         dq_norm = dq.norm(dim=-1, keepdim=True)
         has_tangent = (dq_norm > 1e-5).float()
         dq_unit = F.normalize(dq, dim=-1)
@@ -1007,7 +1009,8 @@ class PMCManager(BKPManager):
         q_t = F.normalize(q_target.detach().float().reshape(-1, D_BKP), dim=-1)
         N = q_c.size(0)
 
-        dq = q_c - (q_c * q_p).sum(dim=-1, keepdim=True) * q_c
+        # 公理 5 切空间施密特正交化：前驱态 q_p 在当前切空间 T_{q_c}S^{2047} 上的正交投影（<dq, q_c> ≡ 0）。
+        dq = q_p - (q_c * q_p).sum(dim=-1, keepdim=True) * q_c
         dq_norm = dq.norm(dim=-1, keepdim=True)
         has_tangent = (dq_norm > 1e-5).float()
         dq_unit = F.normalize(dq, dim=-1)
