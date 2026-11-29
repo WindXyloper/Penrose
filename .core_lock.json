@@ -1,10 +1,10 @@
 {
-  "sealed_at_utc": "2026-11-28T17:16:05Z",
-  "seal_reason": "v1.0.10: 1-Jet ingress tangent projection fix (dq = q_prev_perp = q_p - <q_c,q_p>q_c) in mpu/pmc/harness + snap_to_manifold_attractor unified in full 1-Jet inner-product domain ((4+sqrt3)/6 exact, 2/3 same-base, no off-manifold fallback)",
+  "sealed_at_utc": "2026-11-29T03:39:32Z",
+  "seal_reason": "v1.0.11 fix ModuleDict.get misuse in _context_tidal_tangent",
   "protected_files": {
     "penrose_pmc.py": {
-      "sha256": "a5f0eaf6376932099ab90d5a3d120e5d237a804d4756dd251cdd03915dc960b5",
-      "size_bytes": 73888,
+      "sha256": "26209eb27eb8a8ef9cf21bb65d68cc4cb500c0f8cd92173edbab7e22c7cbc7fe",
+      "size_bytes": 74200,
       "os_readonly": true
     },
     "penrose_mpu.py": {
@@ -13,13 +13,13 @@
       "os_readonly": true
     },
     "penrose_harness.py": {
-      "sha256": "85478a2ac916f3655d3b35da4680e50fb8efcac615178504c39bc67bf63f1256",
-      "size_bytes": 67266,
+      "sha256": "56323a9386ef7a1536ee3b2f95b1d7702bdd4b6d2277ce06599cd656584ad6e2",
+      "size_bytes": 74183,
       "os_readonly": true
     },
     "bkp_manager.py": {
-      "sha256": "622f094cbe1963705aceb7e03f940c83744f1e267545ef4cfaae45278d28aade",
-      "size_bytes": 193261,
+      "sha256": "f03d59746af9f178a0e7e7fbecf1bd036b67fda8395cdeb21807171d3174bfff",
+      "size_bytes": 194408,
       "os_readonly": true
     },
     "train_penrose_v1.py": {

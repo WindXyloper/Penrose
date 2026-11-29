@@ -1,0 +1,52 @@
+{
+  "device": "cuda",
+  "consts": {
+    "jet_normal_alpha_star": 0.707106781187,
+    "jet_tangent_norm_star": 0.707106781187,
+    "frame_energy_sum": 1.0,
+    "simplex_2_geodesic_proj": 0.707106781187,
+    "key_fork_aperture": 0.853553390593,
+    "funnel_resonance_aperture": 0.853553390593,
+    "equals_funnel_aperture": true
+  },
+  "jet": {
+    "tangent_orthogonality_err": 4e-09,
+    "dq_distance_from_qc": 1.414214,
+    "legacy_formula_cosine_with_qc": 1.000000119,
+    "same_base_history_psi_cosine": 0.666667
+  },
+  "waist": {
+    "n_step": 8,
+    "chunks": [
+      "甲",
+      "乙",
+      "丙",
+      "。",
+      "丁",
+      "戊",
+      "己",
+      "庚"
+    ],
+    "single_sentence_max_abs_diff_vs_plain_cumsum": 0.0,
+    "arc_reset_positions": [
+      4
+    ],
+    "segmented_head_equals_self_err": 7e-09,
+    "single_sentence_mask_is_none": true,
+    "mask_longer_than_n_step_ok": true
+  },
+  "tidal": {
+    "tidal_tangent_on_empty_context_is_none": true,
+    "context_active_experts": 13,
+    "kaczmarz_updated_pages": 13,
+    "tidal_shape": [
+      1,
+      2048
+    ],
+    "tidal_unit_norm_err": 0.0,
+    "tidal_orthogonality_err": 3.7e-08,
+    "ambient_noise_floor": 0.022097087,
+    "unmounted_drops_tidal": true
+  },
+  "gate": "ALL_OPERATOR_PARTS_PASS"
+}

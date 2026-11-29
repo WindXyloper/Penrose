@@ -19,6 +19,7 @@ from penrose_pmc import (
     BKP_NUM_HEADS,
     JET_NORMAL_ALPHA_STAR,
     JET_TANGENT_NORM_STAR,
+    SIMPLEX_2_GEODESIC_PROJ,
     SIMPLEX_3_BARYCENTER_PROJ,
     AMBIENT_NOISE_FLOOR,
     GUMBEL_SINK_DIV_STAR,
@@ -689,23 +690,65 @@ class PenroseHarness(nn.Module):
         }
 
     @torch.no_grad()
-    def compute_trajectory_waist_states(self, q_seq: torch.Tensor) -> torch.Tensor:
+    def compute_trajectory_waist_states(
+        self,
+        q_seq: torch.Tensor,
+        arc_reset_mask: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
         """
-        同调路径积分相空间链（对应 `洞见.md` 第二道屏障 —— 局部入射极点 + 全局路径积分）：
-        - 返回第 tau 拍的「轨迹积分态」 Gamma(tau) = Normalize( cumsum_{0..tau} q )
+        局部密切单纯形轨迹积分链（`洞见2.md` 定理一：Osculating Simplex + 切锥曲率正交卸载）：
+        - 返回第 tau 拍的「闭合弧段积分态」 Gamma(tau) = Normalize( sum_{k in 当前闭合弧段} q(k) )
           在 GPU 上一次性张量算完（0 Python 循环，O(1) 延迟），作为 q(tau) 的前驱态 q_prev；
+        - 弧段以「负散度汇点 / 句末终止标点」为唯一合法闭合边界（arc_reset_mask[i]=True 表示第 i 拍开启新弧段）：
+          前一段闭合弧段整条卸载至已压印的 0-Jet `Context.pmc`，局部切基准正交重置为新弧段起点，
+          于是跨句语境绝不通过累加渗透到下一句（长程 O(1/sqrt(tau)) 热寂稀释被弧段边界截断）。
         - 1-Jet 切向速度 dq(tau) = Gamma(tau-1) - <q(tau), Gamma(tau-1)> q(tau) 因此是
-          「前驱整条轨迹积分态在当前切空间 T_{q(tau)}S^{2047} 上的正交投影（严格 ⊥ q(tau)）」，
-          天然携带主语前缀以区分同尾不同句。
-        - 严格不使用 Phi(tau) = sqrt(2/3) q(tau) + sqrt(1/3) Gamma(tau) 混合式：
-          相邻中文波包在 2048 维阿达玛基下近乎正交（<q(tau), q(tau-1)> ~ 0），
-          混合会让 q_prev 退化为紧邻单字，使 dq(tau) -> q(tau) 自身（两处同字分叉的切向余弦 ~1），
-          从而彻底丢失长程前缀判别力（实测 `青鸾…昆仑` 与 `万象归宗…昆仑` 的前缀余弦 0.5937 会塌陷到 ~0.98）。
+          「当前闭合弧段积分态在 T_{q(tau)}S^{2047} 上的正交投影（严格 ⊥ q(tau)）」，天然携带本句主语前缀以区分同尾不同句。
+        - 严格不采用「逐步正交破缺即重置」的变体：相邻中文波包在 2048 维阿达玛基下近乎正交
+          (<q(tau), q(tau-1)> ~ 0)，逐步重置会让 q_prev 退化为仅紧邻单字，使 dq(tau) -> q(tau-1)
+          （两处同字分叉的切向余弦 ~1），从而彻底丢失长程前缀判别力
+          （实测 `青鸾…昆仑` 与 `万象归宗…昆仑` 的前缀余弦 0.5937 会塌陷到 ~0.98）。
+          故正交卸载只允许发生在弧段闭合的汇点上，绝不发生在弧段内部的字符步上。
         """
         q_flat = F.normalize(q_seq.detach().to(self.device).float().reshape(-1, D_BKP), dim=-1)
-        if q_flat.size(0) <= 1:
+        n_step = q_flat.size(0)
+        if n_step <= 1:
             return q_flat
-        return F.normalize(torch.cumsum(q_flat, dim=0), dim=-1)
+        cum_all = torch.cumsum(q_flat, dim=0)
+        if arc_reset_mask is None or not bool(arc_reset_mask.any()):
+            return F.normalize(cum_all, dim=-1)
+        # 分段 cumsum 闭式张量化：waist(t) = cum_all(t) - cum_all(seg_start(t) - 1)，零 Python 循环
+        mask = torch.zeros(n_step, dtype=torch.bool, device=self.device)
+        src = arc_reset_mask.detach().to(self.device, torch.bool).reshape(-1)[:n_step]
+        mask[: src.numel()] = src
+        mask[0] = True
+        seg_id = torch.cumsum(mask.long(), dim=0) - 1
+        starts = torch.nonzero(mask, as_tuple=False).squeeze(-1)
+        seg_start = starts[seg_id]
+        prev_idx = (seg_start - 1).clamp(min=0)
+        offset = torch.where(
+            (seg_start > 0).unsqueeze(-1),
+            cum_all[prev_idx],
+            torch.zeros_like(cum_all),
+        )
+        return F.normalize(cum_all - offset, dim=-1)
+
+    @staticmethod
+    def compute_sentence_arc_reset_mask(chunks: List[str], n_step: int) -> Optional[torch.Tensor]:
+        """
+        `洞见2.md` 定理一的弧段闭合边界构造器：句末终止标点（负散度汇点）之后开启新闭合弧段。
+        返回长度 n_step 的布尔掩码（True = 该拍开启新弧段）；单句文本返回 None（与全序列累加严格等价，零回归）。
+        """
+        if n_step <= 1 or not chunks:
+            return None
+        terminal_punct = ("。", "！", "？", ".", "!", "?", "\n")
+        mask = torch.zeros(n_step, dtype=torch.bool)
+        for i in range(1, min(n_step, len(chunks))):
+            if any(str(chunks[i - 1]).endswith(p) for p in terminal_punct):
+                mask[i] = True
+        if not bool(mask.any()):
+            return None
+        return mask
 
     @torch.no_grad()
     def snap_to_manifold_attractor(
@@ -727,6 +770,17 @@ class PenroseHarness(nn.Module):
         dq_norm = dq.norm(dim=-1, keepdim=True)
         has_tan = (dq_norm > 1e-5).float()
         dq_unit = F.normalize(dq, dim=-1)
+        # `洞见2.md` 定理三：句首零初速鞍点简并的宏观潮汐切场破缺（Stark Effect）。
+        # 当局部切向推进严格消失（has_tan == 0，句首 / 相变正交重置后的零初速鞍点）时，1-Jet 切纤维方向
+        # 在几何上完全未定义，此时由当前会话 `Context.pmc` (COW_PRIVATE 包) 的宏观势场质心 q̄_ctx
+        # 在 T_{q_c}S^{2047} 上正交投射出单位潮汐切向量 xi_hat = Normalize(q̄_ctx - <q̄_ctx, q_c> q_c)，
+        # 纯几何打破零初速简并（零符号表、零词性规则）。若会话为空、或该投影淹没在母体超球面热噪底
+        # (AMBIENT_NOISE_FLOOR = 1/sqrt(D)) 以下，则保持原 q_c 纯 0-Jet 态不动。
+        if float(has_tan.item()) < 0.5:
+            tidal = self._context_tidal_tangent(q_c)
+            if tidal is not None:
+                dq_unit = tidal
+                has_tan = torch.ones_like(has_tan)
         psi = F.normalize(
             JET_NORMAL_ALPHA_STAR * q_c
             + has_tan * JET_TANGENT_NORM_STAR * dq_unit
@@ -737,18 +791,21 @@ class PenroseHarness(nn.Module):
         q1_psi, q2_psi = self.pmc_manager._standardize_subqueries(psi, update_center=False)
         q_sphere_psi = F.normalize(torch.stack([q1_psi, q2_psi], dim=2).reshape(1, D_BKP).float(), dim=-1)
 
-        # 判决域严格统一在全空间 1-Jet 内积（⟨ψ, u_m⟩ = α*² + β*²·cos(Δθ_tan)），与训练端
-        # `geodesic_kaczmarz_snap_update::key_fork_aperture` 同源：
-        # 精确命中孔径 = α*² + β*²·(√3/2) = (4+√3)/6 ≈ 0.9553 ⇔ 切向入射夹角 Δθ_tan ≤ π/6。
-        # （旧实现拿切纤维展开后的 cos_tan 去比 0.9553，等价于要求 ⟨ψ, u_m⟩ ≥ 0.985，「训练如何分列 ⇒ 推理如何命列」自同构被破坏。）
-        key_tangent_aperture = JET_NORMAL_ALPHA_STAR ** 2 + JET_TANGENT_NORM_STAR ** 2 * (0.5 * math.sqrt(3.0))
-        # 同基底（同一字符位置）锁死孔径 = α*² = 2/3 ⇔ Δθ_tan ≤ π/2，即「该字在流形上确有定义，只是语境为新组合」；
-        # 跨字符时 ⟨ψ, u_m⟩ ≤ α*²·⟨q_c, q_c'⟩ + β*² < 2/3，故绝不会跨字乱跳（句末 `。` 时该支路自然落空）。
-        base_position_aperture = JET_NORMAL_ALPHA_STAR ** 2
-        best_cos = key_tangent_aperture
+        # 判决域严格统一在全空间 1-Jet 内积（⟨ψ, u_m⟩ = ½ + ½·cos(Δθ_tan)，α* = β* = 1/√2），与训练端
+        # `geodesic_kaczmarz_snap_update::key_fork_aperture` 严格同源：
+        # 精确命中孔径 = α*² + β*²·cos(π/4) = (1 + 1/√2)/2 ≈ 0.85355 ⇔ 切向入射夹角 Δθ_tan ≤ π/4（正交 Voronoi 等分面）。
+        # （旧实现把三维 60° 刚球接吻的 cos(π/6)=√3/2 搬进 2048 维超球面并凑出 (4+√3)/6≈0.9553，与 u_i ⟂ u_j 正交公理错位。）
+        key_tangent_aperture = JET_NORMAL_ALPHA_STAR ** 2 + JET_TANGENT_NORM_STAR ** 2 * SIMPLEX_2_GEODESIC_PROJ
+        # 同基底（同一字符位置）锁定孔径取正交 Voronoi 等分面 cos(π/4) = 1/√2 ≈ 0.7071：
+        # ⟨ψ, u_m⟩ ≥ 1/√2 ⇔ u_m 与 1-Jet 入射态夹角 ≤ 45°，即「该字在流形上确有定义，只是语境为新组合」。
+        # 跨字符时 ⟨ψ, u_m⟩ = ½⟨q_c, u⟩ + ½⟨d̂q, u⟩ 的极值上确界仅约 0.55（母体热噪底 1/√D × 冈贝尔极值 ≈ 0.07），
+        # 远低于 1/√2，故绝不会跨字乱跳（句末 `。` 时该支路自然落空 → terminal_sink_attractor 自然停机）。
+        base_position_aperture = SIMPLEX_2_GEODESIC_PROJ
+        q_pred_unit = F.normalize(q_pred.detach().float().view(1, D_BKP), dim=-1)
+        best_rank = -1e9
         best_target: Optional[torch.Tensor] = None
         best_ref: Optional[Tuple[str, int]] = None
-        best_base_cos = base_position_aperture
+        best_base_rank = -1e9
         best_base_target: Optional[torch.Tensor] = None
         best_base_ref: Optional[Tuple[str, int]] = None
 
@@ -771,31 +828,74 @@ class PenroseHarness(nn.Module):
             has_tangent_flow = v_perp_norms > (v_f.norm(dim=-1) * SIMPLEX_3_BARYCENTER_PROJ)
             if not bool(has_tangent_flow.any()):
                 continue
+            w_unit = F.normalize(v_perp_all, dim=-1)
             sims = torch.matmul(q_sphere_psi, u_unit.t()).squeeze(0)
             sims = sims.masked_fill(~has_tangent_flow, -1.0)
-            max_val, max_pos = sims.max(dim=-1)
-            max_cos = float(max_val.item())
-            eid = int(act_eids[max_pos].item())
-            cand_target = F.normalize(v_perp_all[max_pos].unsqueeze(0), dim=-1)
-            if max_cos >= best_base_cos:
-                best_base_cos = max_cos
-                best_base_target = cand_target
-                best_base_ref = (pkg.pkg_id, eid)
-            if max_cos >= best_cos:
-                best_cos = max_cos
-                best_target = cand_target
-                best_ref = (pkg.pkg_id, eid)
-                if pkg.mount_mode == PMCMountMode.COW_PRIVATE:
-                    break
+            # `洞见2.md` 定理二：MPU ⊕ PMC 双端边值共振（过去锥 ∂_- 与未来锥 ∂_+ 的边值问题）。
+            #   入射端 s_in  = ⟨ψ(τ), u_m⟩          —— 微专家能指 Key 与已走过的因果史相干（训练端同一判决域）
+            #   出射端 s_out = ⟨q_pred(τ+1), ŵ_m⟩   —— MPU 12 层平行移动预测场与微专家所指 Value 推前方向相干
+            # α* = β* = 1/√2 等权 ⇒ 边值共振总分 S = (s_in + s_out)/√2，排序与 s_in + s_out 严格同序。
+            # 铁律：孔径门限只作用在入射端 s_in 上（保证「训练如何分列 ⇒ 推理如何命列」自同构不被破坏）；
+            # 出射端仅用于在已通过孔径的候选之间做流场一致性排序，绝不因 q_pred 噪声放过孔径外的候选
+            # （否则离流形预测会经逆阿达玛变换解出 `蚄` / `绀么` 一类型混频幻觉字）。
+            rank = sims + torch.matmul(q_pred_unit, w_unit.t()).squeeze(0)
+            exact_ok = sims >= key_tangent_aperture
+            if bool(exact_ok.any()):
+                sc = rank.masked_fill(~exact_ok, -1e9)
+                pos = int(sc.argmax().item())
+                if float(rank[pos].item()) > best_rank:
+                    best_rank = float(rank[pos].item())
+                    best_target = F.normalize(v_perp_all[pos].unsqueeze(0), dim=-1)
+                    best_ref = (pkg.pkg_id, int(act_eids[pos].item()))
+            base_ok = sims >= base_position_aperture
+            if bool(base_ok.any()):
+                sc2 = rank.masked_fill(~base_ok, -1e9)
+                pos2 = int(sc2.argmax().item())
+                if float(rank[pos2].item()) > best_base_rank:
+                    best_base_rank = float(rank[pos2].item())
+                    best_base_target = F.normalize(v_perp_all[pos2].unsqueeze(0), dim=-1)
+                    best_base_ref = (pkg.pkg_id, int(act_eids[pos2].item()))
+            if bool(exact_ok.any()) and pkg.mount_mode == PMCMountMode.COW_PRIVATE:
+                break
 
         if best_target is not None:
             return best_target.squeeze(0).to(q_pred.dtype), best_ref
         if best_base_target is not None:
             return best_base_target.squeeze(0).to(q_pred.dtype), best_base_ref
-        # 全流形都不存在 ⟨ψ, u_m⟩ ≥ α*² = 2/3 的同基底吸引子 ⇒ 当前状态位于流形外静止汇点（句末 `。` 等）。
+        # 全流形都不存在 ⟨ψ, u_m⟩ ≥ cos(π/4) 的同基底吸引子 ⇒ 当前状态位于流形外静止汇点（句末 `。` 等）。
         # 返回当前基底 q_c 自身（cos_stay ≡ 1.0），令外层循环精确落入 `vacuum_fixed_point` /
         # `terminal_sink_attractor` 自然停机；绝不回退解码离流形 q_pred（那会经逆阿达玛变换解出 `蚄`/`绀么` 幻觉字）。
         return q_c.squeeze(0).to(q_pred.dtype), None
+
+    @torch.no_grad()
+    def _context_tidal_tangent(self, q_c: torch.Tensor) -> Optional[torch.Tensor]:
+        """
+        `洞见2.md` 定理三：`Context.pmc` 宏观潮汐切场（Stark Effect）闭式构造。
+
+        在零初速鞍点（局部 dq ≡ 0）上，1-Jet 切纤维方向在几何上无定义。此时取当前会话写时复制包
+        (COW_PRIVATE = `Context.pmc`) 内全部活跃微专家 Value 层 v_m 的宏观势场质心
+            q̄_ctx = Normalize( mean_m v_m )
+        并在当前基点切空间正交投射出潮汐切向量：
+            xi_hat = Normalize( q̄_ctx - <q̄_ctx, q_c> q_c )
+        纯几何打破简并，零符号表 / 零词性规则。若投影模长不超过母体超球面热噪底 1/sqrt(D)，返回 None。
+        """
+        for pid in reversed(self.pmc_manager.l1_active_pkg_ids):
+            mk = self.pmc_manager._mod_key(pid)
+            if mk not in self.pmc_manager.packages:
+                continue
+            pkg = self.pmc_manager.packages[mk]
+            if not isinstance(pkg, PMCPackage) or pkg.mount_mode != PMCMountMode.COW_PRIVATE:
+                continue
+            act_eids = torch.nonzero(pkg.scales[:, 1] > 1e-6, as_tuple=False).squeeze(-1)
+            if act_eids.numel() == 0:
+                continue
+            _, v_act = pkg.dequantize_expert_uv(act_eids)
+            q_ctx_bar = F.normalize(v_act.float().mean(dim=0, keepdim=True), dim=-1)
+            xi = q_ctx_bar - (q_ctx_bar * q_c).sum(dim=-1, keepdim=True) * q_c
+            if float(xi.norm().item()) <= AMBIENT_NOISE_FLOOR:
+                continue
+            return F.normalize(xi, dim=-1)
+        return None
 
     def train_manifold_trajectory(
         self,
@@ -1195,8 +1295,9 @@ class PenroseHarness(nn.Module):
                 "stop_reason": "empty_prompt",
             }
 
+        prompt_arc_reset = self.compute_sentence_arc_reset_mask(prompt_chunks, int(q_seq.size(0)))
         if use_context_pmc and ingest_prompt_into_context and q_seq.size(0) >= 2:
-            q_waist_ing = self.compute_trajectory_waist_states(q_seq)
+            q_waist_ing = self.compute_trajectory_waist_states(q_seq, arc_reset_mask=prompt_arc_reset)
             q_c_ing = q_seq[:-1].unsqueeze(0)
             q_t_ing = q_seq[1:].unsqueeze(0)
             if q_seq.size(0) > 2:
@@ -1214,7 +1315,7 @@ class PenroseHarness(nn.Module):
         q_traj = q_seq.clone()
         active_stream_ref: Optional[Tuple[str, int]] = None
         if q_seq.size(0) >= 2:
-            q_waist_prompt = self.compute_trajectory_waist_states(q_seq)
+            q_waist_prompt = self.compute_trajectory_waist_states(q_seq, arc_reset_mask=prompt_arc_reset)
             for p_idx in range(q_seq.size(0) - 1):
                 qp_step = q_waist_prompt[p_idx - 1] if p_idx >= 1 else q_seq[0]
                 _, active_stream_ref = self.snap_to_manifold_attractor(

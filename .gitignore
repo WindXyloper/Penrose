@@ -35,6 +35,7 @@ workspace/experiment_log/*
 !workspace/experiment_log/generative_manifold_closure_audit/
 !workspace/experiment_log/insight7_manifold_algebra_and_mitosis/
 !workspace/experiment_log/insight8_vector_field_div_curl_stokes/
+!workspace/experiment_log/v1_0_11_orthogonal_bisector_smoke/
 !workspace/old_bicamera/
 workspace/old_bicamera/*
 !workspace/old_bicamera/bicamera_kernel_draft.py

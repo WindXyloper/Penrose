@@ -663,19 +663,22 @@ class PMCManager(BKPManager):
         # 同行伴生列 Key 层正交寻址（`洞见.md` 能指-所指二象性：u_m 承载表面语言/编码与上游入射语境，v_m 承载内禀因果推力）：
         # 列匹配与分裂判据严格取 <q_sphere_psi, u_row>，绝不允许拿 v_desired（Value 层）去选列。
         #
-        # 1-Jet 切纤维孔径（嘉当活动标架 / 纤维丛原理）：ψ = α*·q(τ) + β*·d̂q(τ)，q(τ) ⟂ d̂q(τ)，α*² = 2/3、β*² = 1/3。
-        # 行号 r* 已由 u_row 锚定同一位置 q(τ)，因此该行内两个入射轨迹的内积严格等于 α*² + β*²·cos(Δθ_tan)。
-        # 于是公理「切向入射夹角 > π/6 ⇒ 正交新语境」精确等价于
-        #     ⟨q_sphere_psi, u_row⟩ < α*² + β*²·(√3/2) = (4+√3)/6 ≈ 0.9553。
-        # 若直接拿带 2/3 位置共模的 ψ 去比 √3/2，切向夹角会被压缩约 3 倍（3·Δθ_tan），
-        # 使「同字不同语境」（如 `微专家→的` 与 `每一个微专家→都`）被错误合并进同一微专家页。
-        key_fork_aperture = JET_NORMAL_ALPHA_STAR ** 2 + JET_TANGENT_NORM_STAR ** 2 * (0.5 * math.sqrt(3.0))
-        # 符号级 Value 干涉孔径（零参数字节能量共享判据）：全息波包 ⟨q_A, q_B⟩ 精确等于两者共享字节能量占比，
-        # α*² = 2/3 即「至少共享 2/3 字节能量」才判为同一符号（`什` ⊂ `什么` 的 ⟨,⟩ = 1/√2 ≈ 0.707 仍属同符前缀精化），
+        # 1-Jet 正交标架（v1.0.11 清算 pi/6 伪常数）：psi = (q(tau) + dq_perp_hat(tau))/sqrt(2)，q(tau) ⟂ dq_perp，
+        # alpha^* = beta^* = 1/sqrt(2)。行号 r* 已由 u_row 锚定同一位置 q(tau)，故该行内两条入射轨迹的内积严格等于
+        #     <psi_1, psi_2> = 1/2 + 1/2 <dq_perp_hat_1, dq_perp_hat_2>。
+        # 于是「切向入射越过正交 Voronoi 等分面 (夹角 > pi/4) ⇒ 正交新语境」精确等价于
+        #     <q_sphere_psi, u_row> < 1/2 + 1/2·cos(pi/4) = (1 + 1/sqrt(2))/2 ≈ 0.85355
+        # 注意该值与 FUNNEL_RESONANCE_APERTURE 严格相等：单字重叠 1/sqrt(2) 与完整词重合 1.0 的几何中点，
+        # 正是同一正交等分面在「符号能量域」与「1-Jet 相空间域」的两副面孔，绝非巧合而是同一几何边界。
+        key_fork_aperture = JET_NORMAL_ALPHA_STAR ** 2 + JET_TANGENT_NORM_STAR ** 2 * SIMPLEX_2_GEODESIC_PROJ
+        # 符号级 Value 干涉孔径（零参数字节能量共享判据）：全息波包 ⟨q_A, q_B⟩ 精确等于两者共享字节能量占比。
+        # alpha^*^2 = 1/2 即 1-Jet 正交等分面在能量域的同一坐标（位置能量与切向能量各占一半），
+        # 「至少共享一半字节能量」才判为同一符号（`什` ⊂ `什么` 的 ⟨,⟩ = 1/√2 ≈ 0.707 远高于此门限 → 同符前缀精化），
         # 低于此值（`的` vs `都` = 0、`山` vs `石` = 0）说明同一 Key 微元下存在正交出射符号，必须 Auto-Mitosis 分列。
         symbol_coherence_aperture = JET_NORMAL_ALPHA_STAR ** 2
-        # 偶极成词双锥（跨行判据：u_old 与上一步 q_sphere_psi 分属不同位置微元，1-Jet 仿射还原不成立），保持公理孔径 cos(pi/6)。
-        dipole_cone_aperture = 0.5 * math.sqrt(3.0)
+        # 偶极成词双锥（跨行判据：u_old 与上一步 q_sphere_psi 分属不同位置微元，1-Jet 仿射还原不成立），
+        # 直接用正交 Voronoi 等分面 cos(pi/4) = 1/sqrt(2)：两方向夹角 > 45° 即判为不同语境。
+        dipole_cone_aperture = SIMPLEX_2_GEODESIC_PROJ
         key_absorbed = torch.ones(N, dtype=torch.bool, device=dev)
         for r_v in torch.unique(r_star[~need_imprint]):
             act_cols = torch.nonzero(act_2d[r_v], as_tuple=False).squeeze(-1)

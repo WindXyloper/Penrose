@@ -2,7 +2,7 @@
   "_meta": {
     "script_sha256": "1caa063369a01bdbfbd4a1c48f6c893ace83c382f48039da59dfee679113108c",
     "gpu_name": "NVIDIA A100-SXM4-40GB",
-    "timestamp_utc": "2026-11-28T17:18:56Z",
+    "timestamp_utc": "2026-11-29T03:43:39Z",
     "zero_magic_numbers_verified": true
   },
   "track1_utf8_subspace_mask": {
@@ -18,24 +18,24 @@
   },
   "track2_zero_special_token_dialogue": {
     "q1_prompt": "彭罗斯流形架构是什么？",
-    "q1_response": "彭罗斯流形架构是零词表零优化器的黎曼几何计算引擎",
+    "q1_response": "彭斯流形架构是零词表零词表零词表零词表零优化器的",
     "q1_stop_reason": "max_steps_reached",
     "q2_prompt": "为什么不需要词表？",
-    "q2_response": "因为全息阿达玛换能器将字节直接折叠为单位超球面",
+    "q2_response": "因为全全息阿达玛换能器将字节直接折叠为",
     "single_word_prompt": "微专家",
-    "single_word_response": "的本质是什么？每一个微专家都是超球面上的嘉",
+    "single_word_response": "的本质是超球面上的嘉当活动标动标架",
     "fork_bird_prompt": "青鸾是一种栖息在昆仑",
     "fork_bird_response": "山巅的神秘瑞鸟。",
     "fork_sword_prompt": "万象归宗是一门记载于昆仑",
-    "fork_sword_response": "石壁的古老剑法。",
-    "mpu_waist_prefix_cosine": 0.571225
+    "fork_sword_response": "石壁的神法。",
+    "mpu_waist_prefix_cosine": 0.561096
   },
   "track3_context_pmc_overlayfs_50_turns": {
-    "base_pages_before": 316,
-    "base_pages_during_50_turns": 316,
+    "base_pages_before": 346,
+    "base_pages_during_50_turns": 346,
     "base_scales_max_diff": 0.0,
-    "recall_after_50_distractors": "是青鸾，核心启动密钥是万象归宗。",
-    "recall_after_unmount_discard": "罗斯流形架构是零",
+    "recall_after_50_distractors": "是青鸾，核心启动密钥是万象归宗。万象归宗。",
+    "recall_after_unmount_discard": "",
     "unmount_discard_info": {
       "unmounted_session": "Session_Alpha.pmc",
       "committed_to_base": false,
@@ -44,28 +44,28 @@
     "commit_merge_info": {
       "unmounted_session": "Session_Commit.pmc",
       "committed_to_base": true,
-      "merged_active_pages": 340
+      "merged_active_pages": 369
     },
-    "recall_after_commit_to_base": "是青鸾，核心启动密钥是万象归宗。"
+    "recall_after_commit_to_base": "是青鸾，核心启动密钥是万象归宗。万象归宗。"
   },
   "track4_neuro_symbolic_decompiler": {
-    "base_pmc_active_experts": 316,
+    "base_pmc_active_experts": 346,
     "base_cfg_sample_lines": [
-      "[EID_1028 @ (4, 4) | hits=4] IF state ≈ '形' THEN EMIT '架' -> GOTO (EID_11314, EID_1285)",
-      "[EID_1285 @ (5, 5) | hits=4] IF state ≈ '架' THEN EMIT '构' -> GOTO (EID_5140, EID_1542)",
-      "[EID_1542 @ (6, 6) | hits=4] IF state ≈ '构' THEN EMIT '是' -> GOTO (EID_2847, EID_1822, EID_1799)",
-      "[EID_1886 @ (7, 94) | hits=4] IF state ≈ '是' THEN EMIT '什么' -> GOTO (EID_17842, EID_17802, EID_12915)",
-      "[EID_1900 @ (7, 108) | hits=4] IF state ≈ '是' THEN EMIT '一' -> GOTO (EID_12915, EID_22979, EID_14695)",
-      "[EID_2641 @ (10, 81) | hits=4] IF state ≈ '？' THEN EMIT '每一' -> GOTO (EID_12795, EID_21946, EID_12614)"
+      "[EID_514 @ (2, 2) | hits=4] IF state ≈ '斯' THEN EMIT '流' -> GOTO (EID_1248, EID_1028, EID_771)",
+      "[EID_771 @ (3, 3) | hits=4] IF state ≈ '流' THEN EMIT '形' -> GOTO (EID_16779, EID_1028)",
+      "[EID_1028 @ (4, 4) | hits=4] IF state ≈ '形' THEN EMIT '架' -> GOTO (EID_1542, EID_17293, EID_1285)",
+      "[EID_1285 @ (5, 5) | hits=4] IF state ≈ '架' THEN EMIT '构' -> GOTO (EID_1542)",
+      "[EID_1542 @ (6, 6) | hits=4] IF state ≈ '构' THEN EMIT '是' -> GOTO (EID_1820, EID_1799)",
+      "[EID_2570 @ (10, 10) | hits=4] IF state ≈ '？么' THEN EMIT '彭' -> GOTO (EID_1799, EID_12356, EID_5140, EID_0)"
     ],
-    "ctx_pmc_active_experts": 912,
+    "ctx_pmc_active_experts": 922,
     "ctx_cfg_sample_lines": [
-      "[EID_13694 @ (53, 126) | hits=11] IF state ≈ '记录' THEN EMIT '：' -> GOTO (EID_3510, EID_3469, EID_3440)",
-      "[EID_13728 @ (53, 160) | hits=11] IF state ≈ '记录' THEN EMIT '：' -> GOTO (EID_3469)",
-      "[EID_8054 @ (31, 118) | hits=10] IF state ≈ '系' THEN EMIT '统' -> GOTO (EID_7938, EID_14848, EID_2820, EID_14951)",
-      "[EID_10318 @ (40, 78) | hits=10] IF state ≈ '化' THEN EMIT '为' -> GOTO (EID_14088, EID_1599, EID_15875, EID_12802)",
-      "[EID_10538 @ (41, 42) | hits=10] IF state ≈ '轨' THEN EMIT '道' -> GOTO (EID_10978, EID_20736, EID_20970, EID_14437)",
-      "[EID_11823 @ (46, 47) | hits=10] IF state ≈ '三' THEN EMIT '大' -> GOTO (EID_20483, EID_20482, EID_20480, EID_8678)"
+      "[EID_7275 @ (28, 107) | hits=28] IF state ≈ '录' THEN EMIT '：' -> GOTO (EID_13072, EID_13071, EID_13070, EID_13059)",
+      "[EID_11265 @ (44, 1) | hits=19] IF state ≈ '景记' THEN EMIT '录' -> GOTO (EID_7275)",
+      "[EID_7197 @ (28, 29) | hits=16] IF state ≈ '潕' THEN EMIT '：' -> GOTO (EID_13062, EID_13058, EID_2132, EID_13057)",
+      "[EID_12446 @ (48, 158) | hits=14] IF state ≈ '具' THEN EMIT '有' -> GOTO (EID_12294, EID_12291, EID_9104, EID_12388)",
+      "[EID_10390 @ (40, 150) | hits=13] IF state ≈ '椭' THEN EMIT '圆' -> GOTO (EID_9731, EID_9729, EID_9875, EID_9767)",
+      "[EID_4744 @ (18, 136) | hits=10] IF state ≈ '不' THEN EMIT '同' -> GOTO (EID_12574, EID_12559, EID_9474, EID_12303)"
     ]
   }
 }

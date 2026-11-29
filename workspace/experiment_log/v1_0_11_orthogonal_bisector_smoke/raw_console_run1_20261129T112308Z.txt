@@ -1,0 +1,26 @@
+﻿[Bridge @ 2026-11-29 11:23:08] cmd=exec python workspace/experiment_log/v1_0_11_orthogonal_bisector_smoke/probe_consts.py
+[FAIL] consts: 
+[PASS] jet: {"tangent_orthogonality_err": 4e-09, "dq_distance_from_qc": 1.414214, "legacy_formula_cosine_with_qc": 1.000000119, "same_base_history_psi_cosine": 0.666667}
+[PASS] waist: {"n_step": 8, "chunks": ["鐢?, "涔?, "涓?, "銆?, "涓?, "鎴?, "宸?, "搴?], "single_sentence_max_abs_diff_vs_plain_cumsum": 0.0, "arc_reset_positions": [4], "segmented_head_equals_self_err": 7e-09, "single_sentence_mask_is_none": true, "mask_longer_than_n_step_ok": true}
+python : Traceback (most recent call last):
+所在位置 行:1 字符: 290
++ ... _consts.py; python remote_bridge.py exec "python workspace/experiment ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last)::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "/home/coder/Penrose/workspace/experiment_log/v1_0_11_orthogonal_bisector_smoke/probe_consts.py", line 172, in <module>
+    out[tag] = fn()
+               ^^^^
+  File "/home/coder/Penrose/workspace/experiment_log/v1_0_11_orthogonal_bisector_smoke/probe_consts.py", line 153, in check_tidal_tangent
+    tidal_empty = harness._context_tidal_tangent(q_c)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/miniconda3/envs/penrose/lib/python3.11/site-packages/torch/utils/_contextlib.py", line 116, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/Penrose/penrose_harness.py", line 884, in _context_tidal_tangent
+    pkg = self.pmc_manager.packages.get(mk)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/coder/miniconda3/envs/penrose/lib/python3.11/site-packages/torch/nn/modules/module.py", line 1931, in __getattr__
+    raise AttributeError(
+AttributeError: 'ModuleDict' object has no attribute 'get'

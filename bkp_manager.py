@@ -22,13 +22,22 @@ BKP_MAGIC: bytes = b"BKP2048\x00"  # .bkp 二进制文件魔数 (8 Bytes)
 STANDARD_GRID_SIZES: Tuple[int, ...] = (64, 128, 256, 512, 1024, 2048, 4096)
 
 # 零超参数闭式物理常数 (Zero-Hyperparameter Closed-Form Physical Constants):
-# 全部由欧拉常数 gamma_EM、球面三角剖分最小单形 (d_s = 3) 与 2-测地线中点几何唯一导出，零人工经验魔数
+# 全部由欧拉常数 gamma_EM、正交标架 (langle q_c, dq_perp rangle ≡ 0) 与 2-测地线中点几何唯一导出，零人工经验魔数
+#
+# 【v1.0.11 伪常数清算】旧实现把三维欧氏空间等边三角形刚球接吻 (60°) 的 cos(pi/6)=sqrt(3)/2 搬进 2048 维
+# 超球面，并为迁就它叠加凑出 alpha^*=sqrt(2/3)、beta^*=sqrt(1/3) 与 (4+sqrt(3))/6≈0.9553。但本引擎的
+# 微专家公理是「u_i ⟂ u_j」(正交, 90°)，1-Jet 相空间中基点 q(tau) 与单位切向量 dq_perp(tau) 同样是严格
+# 90° 正交的两个独立自由度，两者等能量正交合成的唯一自然标架只有 45° 对角线：
+#     psi(tau) = (q(tau) + dq_perp_hat(tau)) / sqrt(2),   alpha^* = beta^* = 1/sqrt(2)
+# 于是同一基点下两条轨迹的内积严格退化为一维切向内积的仿射像：
+#     <psi_1, psi_2> = 1/2 + 1/2 <dq_perp_hat_1, dq_perp_hat_2>
+# 全部判决只落在「正交零界 0 (90°)」与「正交 Voronoi 等分面 cos(pi/4)=1/sqrt(2) (45°)」两个几何边界上。
 EULER_MASCHERONI: float = 0.5772156649015329          # 欧拉-马歇罗尼常数 gamma_EM
 GUMBEL_STD_COEFF: float = math.pi / math.sqrt(6.0)    # 冈贝尔极值分布标准差系数 pi / sqrt(6) ≈ 1.28255
-SIMPLEX_2_GEODESIC_PROJ: float = 1.0 / math.sqrt(2.0) # 2-测地线 (边) 中点投影衰减比 1/sqrt(2) ≈ 0.70711
+SIMPLEX_2_GEODESIC_PROJ: float = 1.0 / math.sqrt(2.0) # 2-测地线中点 / 正交 Voronoi 等分面 cos(pi/4) ≈ 0.70711
 SIMPLEX_3_BARYCENTER_PROJ: float = 1.0 / math.sqrt(3.0) # 3-单纯形 (面) 重心投影衰减比 1/sqrt(3) ≈ 0.57735
-JET_NORMAL_ALPHA_STAR: float = math.sqrt(2.0 / 3.0)   # 1-Jet 单纯形内无符号翻转法向能量比 sqrt(2/3) ≈ 0.81650
-JET_TANGENT_NORM_STAR: float = math.sqrt(1.0 / 3.0)   # 1-Jet 单纯形内无符号翻转切向能量比 sqrt(1/3) ≈ 0.57735
+JET_NORMAL_ALPHA_STAR: float = 1.0 / math.sqrt(2.0)   # 1-Jet 正交标架等能量法向分量 cos(pi/4) ≈ 0.70711
+JET_TANGENT_NORM_STAR: float = 1.0 / math.sqrt(2.0)   # 1-Jet 正交标架等能量切向分量 cos(pi/4) ≈ 0.70711
 
 
 def closed_form_gumbel_threshold(n_grid: float) -> float:
@@ -1036,7 +1045,9 @@ class BKPPackage(nn.Module):
         u_row_sig = u_cb_cpu[:, r_sel, :].permute(1, 0, 2)  # (n_cryst, 8, 128)
         v_col_ortho = F.normalize(v_col_sig - (v_col_sig * u1_base).sum(dim=-1, keepdim=True) * u1_base, dim=-1)
         u_row_ortho = F.normalize(u_row_sig - (u_row_sig * u2_base).sum(dim=-1, keepdim=True) * u2_base, dim=-1)
-        # 采用 1-Jet 单纯形无符号翻转闭式能量配比: alpha^* = sqrt(2/3), ||u_perp^*|| = sqrt(1/3)
+        # 正交直和键合成采用 1-Jet 正交标架等能量配比 (alpha^* = beta^* = 1/sqrt(2))：
+        # 左/右半子键各自以 45° 正交 Voronoi 等分面平分「行主轴」与「列特异正交切向」，两子晶体因 +u_perp / -u_perp
+        # 而严格正交 (c_parent · c_child = alpha^2 - beta^2 = 0)，与「微专家 u_i ⟂ u_j」公理自洽。
         u1_new = F.normalize(JET_NORMAL_ALPHA_STAR * u1_base + JET_TANGENT_NORM_STAR * v_col_ortho, dim=-1) * math.sqrt(float(BKP_SUBKEY_DIM))
         u2_new = F.normalize(JET_NORMAL_ALPHA_STAR * u2_base + JET_TANGENT_NORM_STAR * u_row_ortho, dim=-1) * math.sqrt(float(BKP_SUBKEY_DIM))
         u_new_full = torch.stack([u1_new, u2_new], dim=2).reshape(n_cryst, D_BKP)
