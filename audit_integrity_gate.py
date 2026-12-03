@@ -29,16 +29,46 @@ LOCK_FILE_PATH = os.path.join(ROOT_DIR, ".core_lock.json")
 AUDIT_LOG_PATH = os.path.join(ROOT_DIR, "workspace", "core_modification_audit.log")
 
 CORE_PROTECTED_FILES: List[str] = [
-    "penrose_pmc.py",
-    "penrose_mpu.py",
-    "penrose_harness.py",
-    "bkp_manager.py",
-    "train_penrose_v1.py",
-    "bicamera_kernel_draft.py",
+    "penrose_v2/__init__.py",
+    "penrose_v2/torus_math.py",
+    "penrose_v2/manifold_store.py",
+    "penrose_v2/mpu_engine.py",
+    "penrose_v2/manifold_merge.py",
+    "penrose_v2/elastic_trainer.py",
     "remote_bridge.py",
     "audit_integrity_gate.py",
     ".clinerules",
 ]
+
+# Penrose v2.0 核心计算模块（纯线性 MPU + 无状态环面代数）
+V2_CORE_MODULES: List[str] = [p for p in CORE_PROTECTED_FILES if p.startswith("penrose_v2/")]
+
+# 七条铁律：MPU 对 v 严格线性，全图严禁任何逐点非线性激活函数
+FORBIDDEN_ACTIVATION_CALLS = {
+    "relu",
+    "relu6",
+    "leaky_relu",
+    "gelu",
+    "sigmoid",
+    "tanh",
+    "silu",
+    "swish",
+    "hardswish",
+    "elu",
+    "selu",
+    "softplus",
+    "softmax",
+    "log_softmax",
+    "mish",
+}
+
+# 零数量效应：任何计数类属性都不允许进入 v2.0 核心计算通路
+FORBIDDEN_COUNT_ATTRS = {
+    "activation_counts",
+    "pkg_coactivation_counts",
+    "pkg_token_hit_counts",
+    "hit_counts",
+}
 
 FORBIDDEN_TEST_MUTATION_ATTRS = {
     "activation_counts",
@@ -164,13 +194,26 @@ def _extract_mutated_attr(target: ast.AST) -> str:
 
 def verify_ast_anti_cheat() -> List[str]:
     errors: List[str] = []
-    for rel_path in ["penrose_pmc.py", "penrose_mpu.py", "penrose_harness.py"]:
+    for rel_path in V2_CORE_MODULES:
         abs_path = os.path.join(ROOT_DIR, rel_path)
+        if not os.path.isfile(abs_path):
+            continue
         with open(abs_path, "r", encoding="utf-8") as f:
             tree = ast.parse(f.read(), filename=rel_path)
         for node in ast.walk(tree):
             if isinstance(node, ast.Name) and node.id in FORBIDDEN_CORE_BYPASS_NAMES:
                 errors.append(f"[AST_CORE_BYPASS] `{rel_path}:{getattr(node, 'lineno', '?')}` 发现违禁旁路/魔数变量 `{node.id}`")
+            if isinstance(node, ast.Call):
+                fname = ""
+                if isinstance(node.func, ast.Attribute):
+                    fname = node.func.attr
+                elif isinstance(node.func, ast.Name):
+                    fname = node.func.id
+                if fname.lower() in FORBIDDEN_ACTIVATION_CALLS:
+                    errors.append(
+                        f"[AST_ACTIVATION] `{rel_path}:{getattr(node, 'lineno', '?')}` "
+                        f"严禁在纯线性 MPU / 环面代数中引入非线性激活函数 `{fname}`（非线性只能来自局部 k 邻域选集与多拍演化）！"
+                    )
 
     probe_files = [
         "test_remote.py",
@@ -211,13 +254,10 @@ def verify_no_hyperparam_bias() -> List[str]:
     """
     公理级硬性拦截（零超参 / 零数量效应，用户铁律）：
     1. 任何核心文件严禁把 `hit_increment` 关键字参数写成非 1.0 的魔法数字（一次几何观测严格 = 1 次激活）；
-    2. `snap_to_manifold_attractor`（推理分支选择）与 `nucleate_composite_word_sink`（词法成核）
-       内严禁读取 `activation_counts`（Penrose 不允许任何数量效应参与推理路由与概念归属）。
+    2. v2.0 全部核心计算模块禁止读取任何计数类属性（`activation_counts` 等），
+       数量效应绝不允许参与推理路由、分支选择、概念归属或场强加权。
     """
     errors: List[str] = []
-    count_forbidden_scopes: Dict[str, Tuple[str, ...]] = {
-        "penrose_harness.py": ("snap_to_manifold_attractor", "nucleate_composite_word_sink"),
-    }
     for rel_path in CORE_PROTECTED_FILES:
         if not rel_path.endswith(".py"):
             continue
@@ -243,18 +283,14 @@ def verify_no_hyperparam_bias() -> List[str]:
                             f"[AST_COUNT_HYPERPARAM] `{rel_path}:{getattr(node, 'lineno', '?')}` "
                             f"`hit_increment` 只允许严格等于 1.0（一次观测 = 1 次激活），禁止任何魔法计数加权！"
                         )
-        banned_scopes = count_forbidden_scopes.get(rel_path, ())
-        if not banned_scopes:
+        if rel_path not in V2_CORE_MODULES:
             continue
         for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or node.name not in banned_scopes:
-                continue
-            for sub in ast.walk(node):
-                if isinstance(sub, ast.Attribute) and sub.attr == "activation_counts":
-                    errors.append(
-                        f"[AST_COUNT_BIAS] `{rel_path}:{getattr(sub, 'lineno', '?')}` "
-                        f"函数 `{node.name}` 内禁止读取 `activation_counts`（禁止任何数量效应参与推理路由/成核）！"
-                    )
+            if isinstance(node, ast.Attribute) and node.attr in FORBIDDEN_COUNT_ATTRS:
+                errors.append(
+                    f"[AST_COUNT_BIAS] `{rel_path}:{getattr(node, 'lineno', '?')}` "
+                    f"禁止读取计数属性 `{node.attr}`（Penrose 不允许任何数量/频率效应影响推理路由与场强）！"
+                )
     return errors
 
 

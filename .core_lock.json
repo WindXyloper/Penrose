@@ -1,45 +1,45 @@
 {
-  "sealed_at_utc": "2026-11-29T03:39:32Z",
-  "seal_reason": "v1.0.11 fix ModuleDict.get misuse in _context_tidal_tangent",
+  "sealed_at_utc": "2026-12-03T15:18:49Z",
+  "seal_reason": "v2.0 alpha: elastic trainer rewritten to orthogonal free-subspace state pool (Moore structural hashing) + true Schur complement merge; stage1 stage2 verified locally",
   "protected_files": {
-    "penrose_pmc.py": {
-      "sha256": "26209eb27eb8a8ef9cf21bb65d68cc4cb500c0f8cd92173edbab7e22c7cbc7fe",
-      "size_bytes": 74200,
+    "penrose_v2/__init__.py": {
+      "sha256": "f36affb3070901650dfe52a92767a736edbca31881e21fec57e7adb447170d7b",
+      "size_bytes": 1725,
       "os_readonly": true
     },
-    "penrose_mpu.py": {
-      "sha256": "6ee21a63781b80b36a6bb971e93781a3ae1c3b4858b3ae87e112281f67c2d950",
-      "size_bytes": 22190,
+    "penrose_v2/torus_math.py": {
+      "sha256": "6f75291645ed427da010bc89dbd15e5d1f4453aa8d10642f07dfc8b0b12558aa",
+      "size_bytes": 5687,
       "os_readonly": true
     },
-    "penrose_harness.py": {
-      "sha256": "56323a9386ef7a1536ee3b2f95b1d7702bdd4b6d2277ce06599cd656584ad6e2",
-      "size_bytes": 74183,
+    "penrose_v2/manifold_store.py": {
+      "sha256": "24b17d4a92ce2434ab578b68c425cda006db692e96abd9860aa145551b10cf98",
+      "size_bytes": 17969,
       "os_readonly": true
     },
-    "bkp_manager.py": {
-      "sha256": "f03d59746af9f178a0e7e7fbecf1bd036b67fda8395cdeb21807171d3174bfff",
-      "size_bytes": 194408,
+    "penrose_v2/mpu_engine.py": {
+      "sha256": "b6a4c20a7e4487750d4578f136adced67e5c71838d5776765f1490da4cfc4c9a",
+      "size_bytes": 14162,
       "os_readonly": true
     },
-    "train_penrose_v1.py": {
-      "sha256": "e28941c624c08d386d96055fde639e0967127d6aac582bbafacad4ba0bf91fc9",
-      "size_bytes": 5245,
+    "penrose_v2/manifold_merge.py": {
+      "sha256": "e54a94da2b62864830fd36fcd4da69a484197678416a3631dfb6b4f12479ca50",
+      "size_bytes": 10642,
       "os_readonly": true
     },
-    "bicamera_kernel_draft.py": {
-      "sha256": "06b708eceb037e83d94c0f8e858ac5e2bd0340f820d6b32309e8770e03bd9917",
-      "size_bytes": 57652,
+    "penrose_v2/elastic_trainer.py": {
+      "sha256": "1efa00dbc81631ffef0edd7965e76c2ef48ff40a61808d8ca2e3095168cd4396",
+      "size_bytes": 21950,
       "os_readonly": true
     },
     "remote_bridge.py": {
-      "sha256": "16bb104e8356fa744d2531947afabe9722f687ce86e0854f4fc25f3df72d0124",
-      "size_bytes": 61707,
+      "sha256": "b109c9437f93302ad78c3e420617e3b5c9327be275da9cfa7466942f440fa6c6",
+      "size_bytes": 61731,
       "os_readonly": true
     },
     "audit_integrity_gate.py": {
-      "sha256": "53258ab64680d12c32885eee5e8089dc75f4c51fb5921c4070eac8abe90e94f4",
-      "size_bytes": 17585,
+      "sha256": "5d5ac7bd4918c6f0724e9b16da9fb155449a6a7f6e6a446344fd4b320630629e",
+      "size_bytes": 18625,
       "os_readonly": true
     },
     ".clinerules": {

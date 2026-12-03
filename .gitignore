@@ -58,3 +58,23 @@ workspace/old_bicamera/*
 .DS_Store
 Thumbs.db
 
+# Penrose v2.0 planning docs & idea archive (temporarily local-only, not for public repo)
+Penrose_v2.0需求与规划文档.md
+XOR机.md
+workspace/penrose_v2.0_idea/
+
+# Penrose v1.0 frozen archive (legacy reference, never modified again)
+!workspace/penrose_v1.0/
+!workspace/penrose_v1.0/bkp_manager.py
+!workspace/penrose_v1.0/penrose_pmc.py
+!workspace/penrose_v1.0/penrose_mpu.py
+!workspace/penrose_v1.0/penrose_harness.py
+!workspace/penrose_v1.0/train_penrose_v1.py
+!workspace/penrose_v1.0/bicamera_kernel_draft.py
+!workspace/penrose_v1.0/eval_bicamera_benchmarks.py
+!workspace/penrose_v1.0/penrose_ui.py
+
+# Penrose v2.0 staged experiment archives
+!workspace/experiment_log/v2_stage1/
+!workspace/experiment_log/v2_stage2/
+
