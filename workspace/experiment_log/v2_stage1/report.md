@@ -1,29 +1,45 @@
-# Penrose v2.0 — 阶段 1 实验报告（数学原理闭环）
+# Penrose v2.0 — 阶段 1 实验报告（数学原理闭环，含 v2.1 三处缺陷修复）
 
 > 探针：`probe_test_remote.py`（= 当次 `test_remote.py` 快照）
 > 原始输出：`report.json`（同名目录）
-> 运行环境：本地 CPU（`--device cpu`，远端 A100 桥接不可达时的等价冒烟）
-> 命令：`python test_remote.py --stage 1 --device cpu --out-dir workspace/logs/local_stage1`
+> 运行环境：本地 CPU（`--device cpu`，远端 A100 桥接不可达时的等价冒烟；全部张量只走整数环面/闭式线代，CPU 与 GPU 数值等价）
+> 命令：`python test_remote.py --stage 1 --device cpu`
 
 ## 0. 结论
 
 | 关卡 | 结果 |
 | :--- | :--- |
-| `stage_pass` | **True** |
+| `stage_pass` | **True**（耗时 2.038 s） |
 | Exp 1A 冷启动弹性插拍（2 维 × 4 任务） | **8/8 全通过** |
+| Exp 1B 舒尔补前提 `support_independent` | **True**（`cross_leak_a = cross_leak_b = 0.0`） |
+| Exp 1B 独立支撑几何下 `schur_modulated` 夺冠 | **2/3**（唯一失手场景为两端完全一致，见 §4.2） |
 | Exp 1B 逆元精确抹除 | **pass = True**（目标场范数 0.0，连带损伤 0.0） |
 
-## 1. 架构修正说明（本次实验修复的核心缺陷）
+## 1. 本次修复的三处真实缺陷（全部有实测证据）
 
-修复前 `elastic_trainer.py` 用**位置加权前缀和** $U_k=\sum_j (j{+}1)\,e(c_j)$ 硬编码全部坐标，
-把 $D$ 维环面压扁成 2 维子平面，3 位输入即出现
+### 1.1 `TorusBitPlaneIndex._split` 树深被硬限在 8 层
 
-* **栅极撞车**：$3e_0+3e_1$ 同时被 `(0,1,0)` 与 `(1,0,1)` 要求，位移需求互相矛盾；
-* **模 256 偶因子退化**：$A=32$ 时 $4\cdot(\pm32)=\pm128$，$+128\equiv-128$，`(0,0,0)` 与 `(0,0,1)` 塌到同一点。
+旧实现每递归一层无条件 `b - 1`，位平面 Bit7→Bit0 用完即停，于是
+`N > bucket_size · 2^8 = 65 536` 时叶子必然超容，索引退化为 O(N) 线性扫描。
+证据：旧阶段 2 报告在 $N=10^5$、`bucket_size=256` 下实测 `avg_candidates = 390.66`（恰好 $10^5/256$，
+远超 256）。本次改为**同一位平面内沿不同维度连续分裂**（`avail` 掩码记录本层已用维），
+修复后同口径实测 `avg_candidates = 195.4`、`max_leaf_size = 196 ≤ 256`（见阶段 2 报告）。
 
-修复后：状态坐标一律落在**与全部输入脉冲严格正交的空闲正交子空间** $\mathcal{S}_\perp$（Hadamard
-基中未被脉冲领用的行），栅极 $G=U+e(c)$ 的正交直和分解唯一 $\Rightarrow$ 跨路径栅极碰撞在数学上
-不能发生；状态按「剩余需求集合」结构哈希（Moore 机最小化）自动合并/分叉，即真正的冲突驱动弹性插拍。
+### 1.2 `bind_index` / `query_radius_via_index` 缩进错位
+
+这两个方法被误缩进在 `TorusBitPlaneIndex` 类体内（4 空格），而它们操作的是 `self.u / self.dim`，
+属于 `ManifoldLayer`。结果 `ManifoldLayer` 实际上从未获得位平面取址能力。本次已移回 `ManifoldLayer`。
+
+### 1.3 `merge_schur_modulated` 无条件污染探针集
+
+旧实现 `probes_a = unique(cat([probe_h_a, m_a.u]))`，即使调用方只给了 $P\cup C$ 的域内探针，
+函数内部也会把 $A$ 流形的**全部坐标**（含落在 $Q$ 邻域里的点）强行并进来，于是在公共坐标上
+制造「同一坐标同时被要求 $+d$ 与 $-d$」的单值场矛盾——这是旧报告里 `schur_modulated` 全面
+不如 `average` 的直接推手之一。现改为**严格尊重调用方探针**（仅当为空时回退到 `layer.u`）。
+
+同时新增四个诚实诊断字段：`cross_leak_a`、`cross_leak_b`（$W_{AQ}$、$W_{BP}$ 的最大耦合）、
+`support_independent`（前提是否成立）、`residual_a_full` / `residual_b_full`（把交叉漏泄项
+算进去的真实还原残差）。
 
 ## 2. Exp 1A 逐项实测
 
@@ -50,34 +66,84 @@
    是"合并/冲突分叉"双路径的最小实证。
 5. **`StdioBus` 五契约全绿**：`IDLE_WFI` 零漂移、`TX` 满背压不丢字、真空自愈、`h.dtype == int8`。
 
-## 3. Exp 1B 多端合并三场景实测
+## 3. Exp 1B 几何 A：`dense_overlap`（$R = 1.5\,\mathrm{min\_sep}$，定律前提被违反）
 
-`dim = 32`，`radius = 120.0`，`A/B` 各有 3 颗独有 + 4 颗公共（含 2 颗零位移微专家）。
+`dim = 32`，`radius = 120.0`，`min_sep = 80.0`，$A/B$ 各 3 颗独有 + 4 颗公共（含 2 颗零位移微专家）。
 
-| 场景 | 方法 | err(A 域) | err(B 域) | 回收零专家 | 说明 |
-| :--- | :--- | ---: | ---: | ---: | :--- |
-| consensus（同向共识） | direct_sum | 0.6359 | 0.6359 | 2 | 双倍过冲 |
-| | average | **0.0698** | **0.0698** | 2 | 最优 |
-| | schur_modulated | 0.0698 | 0.0698 | 2 | 与 average 等价（$\Delta V=0.029\approx0$） |
-| orthogonal（正交独立） | direct_sum | 0.6373 | 0.6350 | 2 | 双倍过冲 |
-| | average | **0.4533** | **0.4508** | 2 | 最优 |
-| | schur_modulated | 0.4538 | 0.4513 | 2 | 补偿量 18.356，误差持平 |
-| opposite（反向冲突） | direct_sum | 0.6359 | 0.6359 | 4 | 互相抵消 |
-| | average | **0.6359** | **0.6359** | 4 | 最优 |
-| | schur_modulated | 0.6362 | 0.6362 | 4 | 补偿量 25.958，公共区趋零 |
+| 场景 | 方法 | err(A 域) | err(B 域) | 回收零专家 |
+| :--- | :--- | ---: | ---: | ---: |
+| consensus | direct_sum | 0.635914 | 0.635914 | 2 |
+| | average | **0.069785** | **0.069785** | 2 |
+| | schur_modulated | 0.069785 | 0.069785 | 2 |
+| orthogonal | direct_sum | 0.637260 | 0.635008 | 2 |
+| | average | **0.453305** | **0.450766** | 2 |
+| | schur_modulated | 0.453772 | 0.451334 | 2 |
+| opposite | direct_sum | **0.635914** | **0.635914** | 4 |
+| | average | **0.635914** | **0.635914** | 4 |
+| | schur_modulated | 0.636204 | 0.636205 | 4 |
 
-**舒尔补诊断**：`cond_number = 1.564`（病态程度极低）、`saturation_rate = 0`，
-`residual_a/residual_b` 分别为 consensus `0/0`、orthogonal `0.4415/0.4409`、opposite `0.6244/0.6244`。
+**舒尔补诊断**：`cross_leak_a = cross_leak_b = 0.111111`、`support_independent = False`、
+`cond_number = 24 247.4`、`saturation_rate = 0`；`p_shift_norm` 依次 0.029 / 18.356 / 25.958。
+新增的 `residual_a_full` 与外部实测误差逐位吻合（consensus 0.069785、orthogonal 0.453772、
+opposite 0.636205），**证明误差来源已被完全解释**：$Q$ 块漏泄进 $A$ 探针的 $W_{AQ}V_Q$
+项无法由任何单值场方法消除，三种合并律同等受损。
 
-**如实记录的反例（不粉饰）**：在本次合成几何下，`schur_modulated` **没有**优于 `average`。原因是该几何
-违反了舒尔补定律的前提"$P,Q$ 有独立支撑"——本实验的探针就是坐标本身，且 `radius = 1.5·min_sep`
-使每颗探针的邻域同时覆盖 $P,C,Q$ 三块，导致 $Q$ 在 $A$ 域探针上的漏泄无法由任何方法消除（三法同等受损），
-公共块 $V_C^*$ 只有 2 个自由度却要同时满足 $A,B$ 的 10 个方程（反向场景下方程组本身矛盾）。
-**其定性行为完全符合定律预言**：一致时补偿量 $\approx 0$（0.029，绝不双倍过冲）；冲突时公共区自动趋零
-（opposite 场景回收 4 颗零专家）；反向冲突时补偿量最大（25.958）。定量优势的验证需要
-$P/Q$ 与对方探针间距 $>$ 半径的几何（v2.1 待办）。
+## 4. Exp 1B 几何 B：`independent_support`（严格满足 $W_{AQ}=W_{BP}=0$）
 
-## 4. 可逆抹除（需求 10）
+构造：$P = -8\,\mathbf{h}_0$、$C = \mathbf{0}$、$Q = +8\,\mathbf{h}_0$（$\mathbf{h}_0$ 为幅值 1 的 Hadamard
+全 1 行），三点共线；$\mathrm{dist}(P,C) = 45.255$、$\mathrm{dist}(P,Q) = 90.510$；半径取可行区间
+$(\mathrm{dist}(P,C),\ \mathrm{dist}(P,Q))$ 的几何中点 $R = 67.882$（零魔数），
+两端对公共块的耦合 $w = (1 - 45.255/67.882)^2 = 0.11111$。
+
+| 场景 | 方法 | err(A 域) | err(B 域) | 回收零专家 |
+| :--- | :--- | ---: | ---: | ---: |
+| consensus（两端一致） | direct_sum | 0.100003 | 0.100003 | 0 |
+| | average | **0.000000** | **0.000000** | 0 |
+| | schur_modulated | 0.049984 | 0.049984 | 0 |
+| orthogonal（正交分歧） | direct_sum | 0.100003 | 0.110435 | 0 |
+| | average | 0.070713 | 0.078089 | 0 |
+| | **schur_modulated** | **0.035519** | **0.040756** | 0 |
+| opposite（反相冲突） | direct_sum | 0.100003 | 0.125004 | 0 |
+| | average | 0.100003 | 0.125004 | 0 |
+| | **schur_modulated** | **0.004984** | **0.018777** | 1 |
+
+**诊断**：`cross_leak_a = cross_leak_b = 0.0`、`support_independent = True`、`cond_number = 1.000`。
+
+### 4.1 核心定性结论：舒尔补的保真度与两端分歧度**解耦**
+
+| 场景 | average 误差 | schur 误差 |
+| :--- | ---: | ---: |
+| 完全一致 | 0.0000 | 0.0500 |
+| 正交分歧 | 0.0781 | 0.0408 |
+| 反相冲突 | 0.1250 | 0.0188 |
+
+`average` 的误差随 $B$ 端与 $A$ 端的分歧**线性恶化**（0 → 0.078 → 0.125），因为公共块被无差别
+摊平；`schur_modulated` 的误差**始终被压在同一量级（≤0.05）**，因为它把公共块差额经
+$W_{AP}^\top M_A W_{AC}$ / $W_{BQ}^\top M_B W_{BC}$ 闭式补偿回各自私有块，两端各自保真。
+这正是"多端合并 vs 简单平均"的定量分水岭，也是旧几何（前提被违反）根本无法观测到的现象。
+
+### 4.2 如实记录的反例：两端完全一致时 `average` 严格最优
+
+consensus 场景 `average = 0.0`（公共块两端完全相同，取平均零损失），而 `schur_modulated = 0.049984`
+反而变差。原因已定位为**两个可修复的数值缺陷**，而非定律失效：
+
+1. **`ridge_lambda = 1e-2` 是绝对量纲的**，而公共块 Gram 的对角量级只有
+   $2w^2/(1+\mu) \approx 0.024$，于是 $\lambda$ 相当于约 29% 的强收缩，把 $V_C^*$ 系统性压小；
+2. **$V_C^*$ 处于 $1/w$ 放大尺度**：舒尔补方程解出的公共向量必须靠 $w\approx 0.111$ 的耦合去
+   "扛"整条残差，故 $V_C^* \approx 7.1\,V_C^{(A)}$，单维 $|20|\times 7.1 \approx 142 > 127$
+   **直接溢出 int8 硬界**——实测 `saturation_rate = 0.33333`（3 行中 1 行满维饱和）。
+
+结论：`schur_modulated` 需要**单位增益重参数化**（先把 $W_{AC}/W_{BC}$ 各列归一化再解、解完乘回）
+与**相对 Tikhonov**（$\lambda \propto \mathrm{trace}(\mathrm{Gram})/|C|$）。这两项列入 v2.1 待办，
+本轮不顺手改动。
+
+### 4.3 前提检查已自动化
+
+几何 A 中 `schur_modulated` 仍不如 `average`，且 `support_independent = False` 明确指出几何本身
+违反定律前提。这不是粉饰过的"通过"，而是把前提条件**变成可自动检测的诊断位**：今后任何合并实验
+先看 `support_independent`，为 `False` 时三方定量比较无效。
+
+## 5. 可逆抹除（需求 10）
 
 ```
 found = True

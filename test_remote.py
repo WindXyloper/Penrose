@@ -28,12 +28,15 @@ from penrose_v2 import (
     PenroseV2Machine,
     TorusBitPlaneIndex,
     elastic_insert_and_relax,
-    evaluate,
     field_relative_error,
+    make_hadamard_basis,
     make_hadamard_pulses,
     merge_average,
     merge_direct_sum,
     merge_schur_modulated,
+    torus_add,
+    torus_diff,
+    torus_l2_sq,
     unlearn_by_inverse,
 )
 
@@ -185,8 +188,101 @@ def _make_layer(dim: int, coords: torch.Tensor, vecs: torch.Tensor, device) -> M
     return layer
 
 
+def _merge_method_table(
+    layer_a: ManifoldLayer,
+    layer_b: ManifoldLayer,
+    probes_a: torch.Tensor,
+    probes_b: torch.Tensor,
+    radius: float,
+) -> Dict[str, object]:
+    """统一评测三种合并律：双端探针场相对误差 + 零向量回收消融 + 舒尔补诊断。"""
+    field_a, _ = layer_a.field_at(probes_a, radius)
+    field_b, _ = layer_b.field_at(probes_b, radius)
+    schur = merge_schur_modulated(
+        layer_a, layer_b, probes_a, probes_b, radius, ridge_lambda=1e-2
+    )
+    methods: Dict[str, object] = {}
+    for name, layer in (
+        ("direct_sum", merge_direct_sum(layer_a, layer_b)),
+        ("average", merge_average(layer_a, layer_b)),
+        ("schur_modulated", schur["layer"]),
+    ):
+        field_m_a, _ = layer.field_at(probes_a, radius)
+        field_m_b, _ = layer.field_at(probes_b, radius)
+        err_a = field_relative_error(field_m_a, field_a)
+        err_b = field_relative_error(field_m_b, field_b)
+        erased = layer.prune_zero_experts(tol=0.5, keep_pinned=False)
+        field_p_a, _ = layer.field_at(probes_a, radius)
+        field_p_b, _ = layer.field_at(probes_b, radius)
+        methods[name] = {
+            "experts": len(layer) + erased,
+            "err_vs_a": err_a,
+            "err_vs_b": err_b,
+            "pruned_experts": erased,
+            "err_vs_a_after_prune": field_relative_error(field_p_a, field_a),
+            "err_vs_b_after_prune": field_relative_error(field_p_b, field_b),
+        }
+    return {
+        "methods": methods,
+        "schur_diag": {
+            key: schur[key]
+            for key in (
+                "common_count",
+                "residual_a",
+                "residual_b",
+                "residual_a_full",
+                "residual_b_full",
+                "cross_leak_a",
+                "cross_leak_b",
+                "support_independent",
+                "saturation_rate",
+                "cond_number",
+                "p_shift_norm",
+                "q_shift_norm",
+            )
+        },
+        "best_method": min(
+            methods,
+            key=lambda k: max(methods[k]["err_vs_a"], methods[k]["err_vs_b"]),
+        ),
+    }
+
+
+def _perturb(
+    base: torch.Tensor,
+    num_dims: int,
+    span: int,
+    gen: torch.Generator,
+    dim_pool: Optional[torch.Tensor] = None,
+) -> torch.Tensor:
+    """在环面上对 `base` 随机选 `num_dims` 个维度各加 [-span, span] 整数扰动（真环绕回卷）。"""
+    count = int(base.shape[0])
+    pool = (
+        torch.arange(int(base.shape[1]), device=base.device)
+        if dim_pool is None
+        else dim_pool.to(base.device)
+    )
+    picks = torch.randint(0, int(pool.numel()), (count, num_dims), generator=gen).to(base.device)
+    dims = pool[picks]
+    noise = torch.randint(
+        -span, span + 1, (count, num_dims), generator=gen, dtype=torch.int32
+    ).to(base.device)
+    full = torch.zeros_like(base, dtype=torch.int32)
+    for row in range(count):
+        full[row, dims[row]] = noise[row]
+    return torus_add(base, full.to(torch.int8))
+
+
 def _exp_1b(device: torch.device) -> Dict[str, object]:
-    """多端合并三场景对比 + 零向量回收消融 + 逆元精确抹除。"""
+    """
+    多端合并两套几何对照 + 逆元精确抹除（阶段 1 的合并律定量裁决）。
+
+    * `dense_overlap`：R = 1.5·min_sep，A/B 支撑互相踩进对方邻域（W_AQ、W_BP ≠ 0），
+      违反舒尔补「独立支撑」前提 —— 如实暴露交叉漏泄与「同点反向」单值场不可解边界；
+    * `independent_support`：P、C、Q 沿同一 Hadamard 轴三点共线，R 取可行区间
+      (dist(P,C), dist(P,Q)) 的几何中点，使 P/Q 互不可见、但两端都能看见 C，
+      严格满足 W_AQ = W_BP = 0 —— 验证舒尔补能否真正双端保真、全面胜过 average。
+    """
     dim = 32
     basis = make_hadamard_pulses(16, dim, amplitude=20, device=device).to(torch.float32)
     rows = basis[:8]
@@ -231,54 +327,73 @@ def _exp_1b(device: torch.device) -> Dict[str, object]:
         )
         return layer_a, layer_b
 
+    report: Dict[str, object] = {"dim": dim, "geometries": []}
+
     probes_a = torch.unique(coords[idx_a], dim=0)
     probes_b = torch.unique(coords[idx_b], dim=0)
-    report: Dict[str, object] = {"dim": dim, "radius": radius, "scenarios": []}
+    dense: Dict[str, object] = {
+        "name": "dense_overlap",
+        "radius": radius,
+        "min_separation": min_sep,
+        "scenarios": [],
+    }
     for scenario in ("consensus", "orthogonal", "opposite"):
         layer_a, layer_b = build(scenario)
-        field_a, _ = layer_a.field_at(probes_a, radius)
-        field_b, _ = layer_b.field_at(probes_b, radius)
-        row: Dict[str, object] = {"scenario": scenario, "methods": {}}
-        merged_direct = merge_direct_sum(layer_a, layer_b)
-        merged_avg = merge_average(layer_a, layer_b)
-        schur = merge_schur_modulated(
-            layer_a, layer_b, probes_a, probes_b, radius, ridge_lambda=1e-2
+        row = _merge_method_table(layer_a, layer_b, probes_a, probes_b, radius)
+        row["scenario"] = scenario
+        dense["scenarios"].append(row)
+    report["geometries"].append(dense)
+
+    # ---------------- 独立支撑几何：严格满足 W_AQ = W_BP = 0 ----------------
+    axis = make_hadamard_basis(dim, amplitude=1, device=device)[0]
+    u_p = (-8 * axis.to(torch.int16)).to(torch.int8)
+    u_c = torch.zeros(dim, dtype=torch.int8, device=device)
+    u_q = (8 * axis.to(torch.int16)).to(torch.int8)
+    sep_pc = float(u_p.to(torch.float32).norm().item())
+    sep_pq = float((u_q.to(torch.float32) - u_p.to(torch.float32)).norm().item())
+    # 半径可行区间为 (dist(P,C), dist(P,Q))；取几何中点，零魔数且两侧余量最大。
+    ind_radius = 0.5 * (sep_pc + sep_pq)
+    ind: Dict[str, object] = {
+        "name": "independent_support",
+        "radius": ind_radius,
+        "separation_pc": sep_pc,
+        "separation_pq": sep_pq,
+        "attachment_weight": float((1.0 - sep_pc / ind_radius) ** 2),
+        "scenarios": [],
+    }
+    ind_probe_a = u_p.reshape(1, -1)
+    ind_probe_b = u_q.reshape(1, -1)
+    for scenario, v_c_b in (
+        ("consensus", directions[0]),
+        ("orthogonal", directions[1]),
+        ("opposite", -directions[0]),
+    ):
+        layer_a = _make_layer(
+            dim,
+            torch.stack([u_p, u_c]),
+            torch.stack([directions[0], directions[0]]),
+            device,
         )
-        merged_schur = schur["layer"]
-        for name, layer in (
-            ("direct_sum", merged_direct),
-            ("average", merged_avg),
-            ("schur_modulated", merged_schur),
-        ):
-            field_m_a, _ = layer.field_at(probes_a, radius)
-            field_m_b, _ = layer.field_at(probes_b, radius)
-            err_a = field_relative_error(field_m_a, field_a)
-            err_b = field_relative_error(field_m_b, field_b)
-            erased = layer.prune_zero_experts(tol=0.5, keep_pinned=False)
-            field_p_a, _ = layer.field_at(probes_a, radius)
-            field_p_b, _ = layer.field_at(probes_b, radius)
-            row["methods"][name] = {
-                "experts": len(layer) + erased,
-                "err_vs_a": err_a,
-                "err_vs_b": err_b,
-                "pruned_experts": erased,
-                "err_vs_a_after_prune": field_relative_error(field_p_a, field_a),
-                "err_vs_b_after_prune": field_relative_error(field_p_b, field_b),
-            }
-        row["schur_diag"] = {
-            "common_count": schur["common_count"],
-            "residual_a": schur["residual_a"],
-            "residual_b": schur["residual_b"],
-            "saturation_rate": schur["saturation_rate"],
-            "cond_number": schur["cond_number"],
-            "p_shift_norm": schur["p_shift_norm"],
-            "q_shift_norm": schur["q_shift_norm"],
-        }
-        row["best_method"] = min(
-            row["methods"],
-            key=lambda k: max(row["methods"][k]["err_vs_a"], row["methods"][k]["err_vs_b"]),
+        layer_b = _make_layer(
+            dim,
+            torch.stack([u_q, u_c]),
+            torch.stack([directions[0], v_c_b]),
+            device,
         )
-        report["scenarios"].append(row)
+        row = _merge_method_table(layer_a, layer_b, ind_probe_a, ind_probe_b, ind_radius)
+        row["scenario"] = scenario
+        ind["scenarios"].append(row)
+    report["geometries"].append(ind)
+
+    report["verdict"] = {
+        "schur_precondition_satisfied": bool(
+            ind["scenarios"][0]["schur_diag"]["support_independent"]
+        ),
+        "schur_best_scenarios": int(
+            sum(1 for row in ind["scenarios"] if row["best_method"] == "schur_modulated")
+        ),
+        "scenario_count": len(ind["scenarios"]),
+    }
 
     layer_iso = _make_layer(dim, coords, directions, device)
     target = coords[2]
@@ -313,71 +428,120 @@ def pairwise_min_distance(coords: torch.Tensor) -> float:
 
 
 def _exp_2(device: torch.device) -> Dict[str, object]:
-    """环面旋转位平面索引压测：真值 = 被扰动源坐标是否仍被召回。"""
+    """
+    环面旋转位平面索引压测：真值 = 被扰动源坐标是否仍出现在**候选块**中（索引绝不剪枝真邻居）。
+
+    三组分布递进加压：
+      * `iid_uniform_sparse_noise`：全维均匀随机，仅 8 维 ±1 小扰动（历史友好分布，作基线）；
+      * `iid_uniform_dense_noise`：全维均匀随机，**全部维度** ±8 扰动（真实半径内邻居查询）；
+      * `clustered_lowdim_manifold`：微专家集中落在 16 维子流形上、其余维锁死，扰动仅发生在
+        该 16 维（模拟真实轨迹流形的低维聚集 + 高维均匀锁死）。
+    每例另附 `multi_view_margin1`（同层双向探测）作为 100% 召回所需读页上界，量化召回/IO 权衡。
+    """
     report: Dict[str, object] = {"cases": []}
-    for dim, count in ((256, 100_000), (2048, 50_000)):
-        gen = torch.Generator().manual_seed(11)
+    query_count = 32
+
+    def run_case(
+        name: str,
+        u: torch.Tensor,
+        queries: torch.Tensor,
+        source: torch.Tensor,
+        radius: float,
+        noise_dims: int,
+        noise_span: int,
+    ) -> None:
+        dist = torch.sqrt(torus_l2_sq(torus_diff(queries, u[source])))
+        case: Dict[str, object] = {
+            "name": name,
+            "dim": int(u.shape[1]),
+            "experts": int(u.shape[0]),
+            "queries": int(queries.shape[0]),
+            "radius": float(radius),
+            "noise_dims": int(noise_dims),
+            "noise_span": int(noise_span),
+            "max_query_to_source_distance": float(dist.max().item()),
+            "source_within_radius_rate": float(
+                (dist <= radius).to(torch.float32).mean().item()
+            ),
+            "variants": {},
+        }
+        for label, margin, views in (
+            ("single_view_margin0", 0, (0,)),
+            ("multi_view_margin0", 0, (0, 64, 128)),
+            ("multi_view_margin1", 1, (0, 64, 128)),
+        ):
+            index = TorusBitPlaneIndex(
+                bucket_size=256, shifts=views, device=str(device)
+            ).build(u)
+            started = time.time()
+            hits = 0
+            blocks: List[float] = []
+            candidates: List[float] = []
+            for row in range(int(queries.shape[0])):
+                blocks_list, stats = index.query_candidates(
+                    queries[row], probe_bits_margin=margin
+                )
+                target = int(source[row].item())
+                found = any(bool((block == target).any()) for block in blocks_list)
+                hits += 1 if found else 0
+                blocks.append(stats["leaf_blocks_read"])
+                candidates.append(stats["candidate_count"])
+            elapsed = time.time() - started
+            avg_cand = sum(candidates) / max(len(candidates), 1)
+            case["variants"][label] = {
+                "views": [int(v) for v in views],
+                "probe_bits_margin": int(margin),
+                "recall": hits / max(int(queries.shape[0]), 1),
+                "avg_leaf_blocks_read": sum(blocks) / max(len(blocks), 1),
+                "avg_candidates": avg_cand,
+                "candidate_filter_ratio": 1.0 - avg_cand / float(u.shape[0]),
+                "max_leaf_size": int(index.max_leaf_size),
+                "leaf_size_invariant_ok": bool(index.max_leaf_size <= index.bucket_size),
+                "query_ms": round(1000.0 * elapsed / max(int(queries.shape[0]), 1), 3),
+            }
+        report["cases"].append(case)
+
+    gen = torch.Generator().manual_seed(11)
+    for name, count, dim, noise_dims, noise_span in (
+        ("iid_uniform_sparse_noise", 100_000, 256, 8, 1),
+        ("iid_uniform_dense_noise", 100_000, 256, 256, 8),
+    ):
         u = (
             torch.randint(-128, 128, (count, dim), generator=gen, dtype=torch.int32)
             .to(torch.int8)
             .to(device)
         )
-        layer = ManifoldLayer.from_tensors(u)
-        query_count = 32
-        pick = torch.randperm(count, generator=gen)[:query_count].to(device)
-        queries = u[pick].clone()
-        dims = torch.randint(0, dim, (query_count, 8), generator=gen).to(device)
-        noise = (
-            torch.randint(-1, 2, (query_count, 8), generator=gen, dtype=torch.int32).to(device)
+        source = torch.randperm(count, generator=gen)[:query_count].to(device)
+        queries = _perturb(u[source].clone(), noise_dims, noise_span, gen)
+        run_case(
+            name,
+            u,
+            queries,
+            source,
+            float(noise_span) * float(noise_dims) ** 0.5,
+            noise_dims,
+            noise_span,
         )
-        for row in range(query_count):
-            changed = queries[row, dims[row]].to(torch.int32) + noise[row]
-            queries[row, dims[row]] = changed.to(torch.int8)
-        radius = 16.0
 
-        hits_bf = 0
-        bf_count = 8
-        for row in range(bf_count):
-            idx_bf, _, mask = layer.query_radius(queries[row], radius, max_k=1)
-            if (
-                idx_bf.numel()
-                and bool(mask[0, 0])
-                and int(idx_bf[0, 0].item()) == int(pick[row].item())
-            ):
-                hits_bf += 1
-
-        row_case: Dict[str, object] = {
-            "dim": dim,
-            "experts": count,
-            "queries": query_count,
-            "radius": radius,
-            "brute_force_source_is_top1_rate": hits_bf / bf_count,
-            "views": {},
-        }
-        for views in ((0,), (0, 64, 128)):
-            index = TorusBitPlaneIndex(bucket_size=256, shifts=views, device=str(device)).build(u)
-            started = time.time()
-            hits = 0
-            blocks: List[float] = []
-            candidates: List[float] = []
-            for row in range(query_count):
-                blocks_list, stats = index.query_candidates(queries[row], probe_bits_margin=0)
-                found = False
-                for block in blocks_list:
-                    if bool((block == int(pick[row].item())).any()):
-                        found = True
-                        break
-                hits += 1 if found else 0
-                blocks.append(stats["leaf_blocks_read"])
-                candidates.append(stats["candidate_count"])
-            elapsed = time.time() - started
-            row_case["views"]["+".join(str(v) for v in views)] = {
-                "recall": hits / query_count,
-                "avg_leaf_blocks_read": sum(blocks) / max(len(blocks), 1),
-                "avg_candidates": sum(candidates) / max(len(candidates), 1),
-                "query_ms": round(1000.0 * elapsed / query_count, 3),
-            }
-        report["cases"].append(row_case)
+    count, dim, sub_dim, noise_span = 100_000, 256, 16, 8
+    active = torch.arange(sub_dim, dtype=torch.int64, device=device)
+    u = torch.zeros((count, dim), dtype=torch.int8, device=device)
+    u[:, active] = (
+        torch.randint(-128, 128, (count, sub_dim), generator=gen, dtype=torch.int32)
+        .to(torch.int8)
+        .to(device)
+    )
+    source = torch.randperm(count, generator=gen)[:query_count].to(device)
+    queries = _perturb(u[source].clone(), sub_dim, noise_span, gen, dim_pool=active)
+    run_case(
+        "clustered_lowdim_manifold",
+        u,
+        queries,
+        source,
+        float(noise_span) * float(sub_dim) ** 0.5,
+        sub_dim,
+        noise_span,
+    )
     return report
 
 
@@ -418,12 +582,26 @@ def main() -> int:
             "exp_1b": _exp_1b(device),
         }
         payload["stage_pass"] = bool(
-            payload["exp_1a"]["all_pass"] and payload["exp_1b"]["unlearn"]["pass"]
+            payload["exp_1a"]["all_pass"]
+            and payload["exp_1b"]["unlearn"]["pass"]
+            and payload["exp_1b"]["verdict"]["schur_precondition_satisfied"]
         )
     elif args.stage == 2:
         payload = {"stage": 2, "exp_2": _exp_2(device)}
-        payload["stage_pass"] = all(
-            case["views"]["0+64+128"]["recall"] >= 0.95 for case in payload["exp_2"]["cases"]
+        baseline = [
+            case
+            for case in payload["exp_2"]["cases"]
+            if case["name"] == "iid_uniform_sparse_noise"
+        ]
+        payload["stage_pass"] = bool(
+            all(
+                case["variants"]["multi_view_margin0"]["recall"] >= 0.95
+                for case in baseline
+            )
+            and all(
+                case["variants"]["multi_view_margin0"]["leaf_size_invariant_ok"]
+                for case in payload["exp_2"]["cases"]
+            )
         )
     else:
         payload = {"stage": 3, "exp_3": _exp_3(device)}

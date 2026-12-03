@@ -1,35 +1,35 @@
 {
-  "sealed_at_utc": "2026-12-03T15:18:49Z",
-  "seal_reason": "v2.0 alpha: elastic trainer rewritten to orthogonal free-subspace state pool (Moore structural hashing) + true Schur complement merge; stage1 stage2 verified locally",
+  "sealed_at_utc": "2026-12-03T16:06:38Z",
+  "seal_reason": "v2.1: bit-plane split depth invariant (same-bit multi-dim split + max_leaf_size) + ManifoldLayer bind_index/query_radius_via_index indent fix + schur probe isolation & cross-leak diagnostics; exp1b independent-support geometry + exp2 3-distribution stress verified locally (stage1/stage2 pass)",
   "protected_files": {
     "penrose_v2/__init__.py": {
-      "sha256": "f36affb3070901650dfe52a92767a736edbca31881e21fec57e7adb447170d7b",
-      "size_bytes": 1725,
+      "sha256": "a143142ada896a44754fbbac31bbf5af8423a58849600d3b0c7e0bb9b918fbd5",
+      "size_bytes": 1659,
       "os_readonly": true
     },
     "penrose_v2/torus_math.py": {
-      "sha256": "6f75291645ed427da010bc89dbd15e5d1f4453aa8d10642f07dfc8b0b12558aa",
-      "size_bytes": 5687,
+      "sha256": "10f2f7f9884421ac2854316d44a30ef1b7587c40d672d924081c6b56b24d2a3b",
+      "size_bytes": 5555,
       "os_readonly": true
     },
     "penrose_v2/manifold_store.py": {
-      "sha256": "24b17d4a92ce2434ab578b68c425cda006db692e96abd9860aa145551b10cf98",
-      "size_bytes": 17969,
+      "sha256": "23d109e242eee945df1f7163e71d440c17d85deafc29c7664553da08c2a4ce72",
+      "size_bytes": 19324,
       "os_readonly": true
     },
     "penrose_v2/mpu_engine.py": {
-      "sha256": "b6a4c20a7e4487750d4578f136adced67e5c71838d5776765f1490da4cfc4c9a",
-      "size_bytes": 14162,
+      "sha256": "47eaad14234c3d0bdbda1764f3da85128fc649df63cf24f53dd30383945c22a1",
+      "size_bytes": 13785,
       "os_readonly": true
     },
     "penrose_v2/manifold_merge.py": {
-      "sha256": "e54a94da2b62864830fd36fcd4da69a484197678416a3631dfb6b4f12479ca50",
-      "size_bytes": 10642,
+      "sha256": "ccae6b65ef1a96e3583efd59daf3e161a0cd5fe9fc776a4708d3bed9e50adb63",
+      "size_bytes": 12462,
       "os_readonly": true
     },
     "penrose_v2/elastic_trainer.py": {
-      "sha256": "1efa00dbc81631ffef0edd7965e76c2ef48ff40a61808d8ca2e3095168cd4396",
-      "size_bytes": 21950,
+      "sha256": "67f20d4e27dc86a0e571725f43064acabbaa18633c85987ad24d172b299427f6",
+      "size_bytes": 21436,
       "os_readonly": true
     },
     "remote_bridge.py": {

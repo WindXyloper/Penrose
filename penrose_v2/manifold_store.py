@@ -277,6 +277,53 @@ class ManifoldLayer:
             "commit": int((self.pin_type == PinSpec.PIN_COMMIT).sum().item()),
         }
 
+    # ------------------------------------------------------------------ 位平面索引
+    def bind_index(
+        self, index: Optional["TorusBitPlaneIndex"] = None, **kwargs
+    ) -> "TorusBitPlaneIndex":
+        """绑定（或就地重建）环面位平面索引，供大规模召回压测与在线取址。"""
+        self.index = index if index is not None else TorusBitPlaneIndex(**kwargs)
+        self.index.build(self.u)
+        return self.index
+
+    def query_radius_via_index(
+        self, h: torch.Tensor, radius: float, max_k: int = 32
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, float]]:
+        """单点查询：先用位平面索引取候选块，再在候选上做精确环面精排。"""
+        if self.index is None or self.index.count != len(self):
+            idx, delta, mask = self.query_radius(h, radius, max_k=max_k)
+            return idx, delta, mask, {
+                "leaf_blocks_read": 0.0,
+                "candidate_count": float(len(self)),
+            }
+        blocks, stats = self.index.query_candidates(h, probe_bits_margin=0)
+        if not blocks:
+            empty = torch.zeros((1, 0), dtype=torch.int64, device=self.device)
+            return (
+                empty,
+                torch.zeros((1, 0, self.dim), dtype=torch.int16, device=self.device),
+                torch.zeros((1, 0), dtype=torch.bool, device=self.device),
+                stats,
+            )
+        cand = torch.unique(torch.cat(blocks)).to(self.device)
+        sub_u = self.u[cand]
+        query = h.detach().to(torch.int8).to(self.device).reshape(1, -1)
+        delta = torus_diff(query[:, None, :], sub_u[None, :, :])
+        d2 = torus_l2_sq(delta)
+        k = int(min(max_k, cand.numel()))
+        val, loc = d2.masked_fill(d2 > float(radius) ** 2, float("inf")).topk(
+            k, dim=1, largest=False
+        )
+        picked = cand[loc]
+        stats = dict(stats)
+        stats["candidate_count"] = float(cand.numel())
+        return (
+            picked,
+            delta.gather(1, loc.unsqueeze(-1).expand(-1, -1, self.dim)),
+            torch.isfinite(val),
+            stats,
+        )
+
 
 def _shift_uint8(u: torch.Tensor, shift: int) -> torch.Tensor:
     """无符号相位偏移 (u_uint8 + shift) & 0xFF，用于消除二进制接缝。"""
@@ -290,7 +337,8 @@ class TorusBitPlaneIndex:
     * 每个视图把无符号坐标 `(u + shift) & 0xFF` 按 Bit 7 -> Bit 0 递归二分；
     * 分裂维严格零超参：在最高仍有区分度的位平面内，选 0/1 分布最接近 50/50 的维度
       （均匀锁死维度自动被忽略）；
-    * 叶子最多 `bucket_size` 颗微专家，按连续块存储，便于统计读页数。
+    * 叶子规模恒 ≤ `bucket_size`（同一位平面内可沿不同维度连续分裂，可用 `max_leaf_size`
+      在线核查），按连续块存储，便于统计读页数。
     """
 
     def __init__(
@@ -304,40 +352,72 @@ class TorusBitPlaneIndex:
         self.device = torch.device(device)
         self.trees: List[Tuple[int, tuple]] = []
         self.count = 0
+        self.max_leaf_size = 0
 
     def build(self, u: torch.Tensor) -> "TorusBitPlaneIndex":
         # 统一驻留在本索引设备上；位平面只需 8 位，用 uint8 存储（较 int64 省 8 倍内存）。
         u = u.to(torch.int8).to(self.device)
         self.count = int(u.shape[0])
         self.trees = []
+        self.max_leaf_size = 0
         for shift in self.shifts:
             ub = _shift_uint8(u, shift).to(torch.uint8)
             ids = torch.arange(self.count, dtype=torch.int64, device=self.device)
-            self.trees.append((shift, self._split(ub, ids, 7)))
+            tree = self._split(ub, ids, 7)
+            self.max_leaf_size = max(self.max_leaf_size, self._max_leaf(tree))
+            self.trees.append((shift, tree))
         return self
 
-    def _split(self, ub: torch.Tensor, ids: torch.Tensor, bit: int) -> tuple:
-        if ids.numel() <= self.bucket_size or bit < 0:
+    def _max_leaf(self, node: tuple) -> int:
+        """递归统计最大叶子规模（用于验证「叶子规模 <= bucket_size」不变式）。"""
+        if node[0] == "leaf":
+            return int(node[1].numel())
+        return max(self._max_leaf(node[3]), self._max_leaf(node[4]))
+
+    def _split(
+        self,
+        ub: torch.Tensor,
+        ids: torch.Tensor,
+        bit: int,
+        avail: Optional[torch.Tensor] = None,
+    ) -> tuple:
+        """
+        递归二分（零超参：分裂维恒取「该位平面内 0/1 分布最接近 50/50 的未用维度」）。
+
+        关键不变式（v2.1 修复）：**同一位平面内可沿不同维度连续分裂多次**，直到该位平面
+        所有维度在该节点上都无区分度，才降到位平面 `bit − 1` 并重置可用维度集合。
+        旧实现每下降一层无条件 `b − 1`，使树深被硬限在 8 层；当
+        `N > bucket_size · 2^8` 时叶子必然超容（索引退化成 O(N) 线性扫描，内存收益归零）。
+        """
+        if ids.numel() <= self.bucket_size:
             return ("leaf", ids)
-        b = bit
+        n_dims = int(ub.shape[1])
+        current = (
+            torch.ones(n_dims, dtype=torch.bool, device=ub.device) if avail is None else avail
+        )
+        b = int(bit)
         while b >= 0:
-            bits = (ub[ids, :] >> b) & 1
-            total = int(ids.numel())
-            ones = bits.sum(dim=0)
-            valid = (ones > 0) & (ones < total)
-            if bool(valid.any()):
-                imbalance = (ones.to(torch.float32) / float(total) - 0.5).abs()
-                imbalance = imbalance.masked_fill(~valid, 2.0)
-                split_dim = int(torch.argmin(imbalance).item())
-                is_one = bits[:, split_dim].to(torch.bool)
-                return (
-                    "node",
-                    b,
-                    split_dim,
-                    self._split(ub, ids[~is_one], b - 1),
-                    self._split(ub, ids[is_one], b - 1),
-                )
+            if bool(current.any()):
+                bits = (ub[ids, :] >> b) & 1
+                total = int(ids.numel())
+                ones = bits.sum(dim=0)
+                valid = (ones > 0) & (ones < total) & current
+                if bool(valid.any()):
+                    imbalance = (ones.to(torch.float32) / float(total) - 0.5).abs()
+                    imbalance = imbalance.masked_fill(~valid, 2.0)
+                    split_dim = int(torch.argmin(imbalance).item())
+                    is_one = bits[:, split_dim].to(torch.bool)
+                    rest = current.clone()
+                    rest[split_dim] = False
+                    return (
+                        "node",
+                        b,
+                        split_dim,
+                        self._split(ub, ids[~is_one], b, rest),
+                        self._split(ub, ids[is_one], b, rest),
+                    )
             b -= 1
+            current = torch.ones(n_dims, dtype=torch.bool, device=ub.device)
         return ("leaf", ids)
 
     def query_candidates(
@@ -374,43 +454,3 @@ class TorusBitPlaneIndex:
             "views": float(len(self.trees)),
         }
         return blocks, stats
-
-
-    # ------------------------------------------------------------------ 索引绑定
-    def bind_index(
-        self, index: Optional["TorusBitPlaneIndex"] = None, **kwargs
-    ) -> "TorusBitPlaneIndex":
-        """绑定（或就地重建）环面位平面索引，供阶段 2 大规模召回压测。"""
-        self.index = index if index is not None else TorusBitPlaneIndex(**kwargs)
-        self.index.build(self.u)
-        return self.index
-
-    def query_radius_via_index(
-        self, h: torch.Tensor, radius: float, max_k: int = 32
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, float]]:
-        """单点查询：先用位平面索引取候选块，再在候选上做精确环面精排。"""
-        if self.index is None or self.index.count != len(self):
-            idx, delta, mask = self.query_radius(h, radius, max_k=max_k)
-            return idx, delta, mask, {"leaf_blocks_read": 0.0, "candidate_count": float(len(self))}
-        blocks, stats = self.index.query_candidates(h, probe_bits_margin=0)
-        if not blocks:
-            empty = torch.zeros((1, 0), dtype=torch.int64, device=self.device)
-            return (
-                empty,
-                torch.zeros((1, 0, self.dim), dtype=torch.int16, device=self.device),
-                torch.zeros((1, 0), dtype=torch.bool, device=self.device),
-                stats,
-            )
-        cand = torch.unique(torch.cat(blocks)).to(self.device)
-        sub_u = self.u[cand]
-        query = h.detach().to(torch.int8).to(self.device).reshape(1, -1)
-        delta = torus_diff(query[:, None, :], sub_u[None, :, :])
-        d2 = torus_l2_sq(delta)
-        k = int(min(max_k, cand.numel()))
-        val, loc = d2.masked_fill(d2 > float(radius) ** 2, float("inf")).topk(
-            k, dim=1, largest=False
-        )
-        picked = cand[loc]
-        stats = dict(stats)
-        stats["candidate_count"] = float(cand.numel())
-        return picked, delta.gather(1, loc.unsqueeze(-1).expand(-1, -1, self.dim)), torch.isfinite(val), stats

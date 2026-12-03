@@ -56,6 +56,21 @@ def _weights_at(
     return isotropic_kernel_weights(delta, radius)
 
 
+def _as_probes(probes: Optional[torch.Tensor], layer: ManifoldLayer) -> torch.Tensor:
+    """
+    规整探针集：**严格尊重调用方给出的域内探针**，仅当为空时才回退到该流形自身坐标。
+
+    旧实现无条件把 `layer.u` 拼进探针集，等于把对方独有坐标也强行当成探针，会在公共坐标上
+    制造「同一坐标同时被要求 +d 与 −d」的单值场矛盾，凭空放大合并误差（假阴性来源之一）。
+    """
+    if probes is None:
+        return layer.u
+    p = probes.to(torch.int8).reshape(-1, layer.dim).to(layer.device)
+    if p.shape[0] == 0:
+        return layer.u
+    return torch.unique(p, dim=0)
+
+
 def merge_direct_sum(m_a: ManifoldLayer, m_b: ManifoldLayer) -> ManifoldLayer:
     """直接相加：坐标并集，公共坐标位移相加并限幅到 int8 唯一硬界。"""
     out = ManifoldLayer(m_a.dim, device=str(m_a.device))
@@ -110,6 +125,12 @@ def merge_schur_modulated(
 
     性质：A、B 冲突时公共区自动趋零、差异由 P/Q 承接；A、B 一致时公共区自动分担主干、
     绝不双倍过冲；正则项 λI / μI 防止近距冲突病态放大。全程只需解 |C|×|C| 的 SPD 方程。
+
+    **适用前提（必须由调用方几何保证）**：W_AQ = W_BP = 0，即 A 的探针看不见 B 独有坐标、
+    B 的探针看不见 A 独有坐标；同时公共坐标 C 必须落在两端探针半径内且有非零耦合。
+    若同一坐标被两端要求互相矛盾的位移（同一 u_c 同时要 +d 与 −d），单值静态向量场在数学上
+    无解，必须改由弹性插拍沿正交上下文维把它裂成两条轨迹。诊断字段 `support_independent` /
+    `cross_leak_a` / `cross_leak_b` / `residual_a_full` / `residual_b_full` 用于如实标注前提是否成立。
     """
     out = ManifoldLayer(m_a.dim, device=str(m_a.device))
     a_only, b_only, a_common, b_common = _split_indices(m_a, m_b)
@@ -141,6 +162,11 @@ def merge_schur_modulated(
         "cond_number": 0.0,
         "p_shift_norm": 0.0,
         "q_shift_norm": 0.0,
+        "cross_leak_a": 0.0,
+        "cross_leak_b": 0.0,
+        "support_independent": False,
+        "residual_a_full": 0.0,
+        "residual_b_full": 0.0,
     }
     if common_count == 0:
         out.v = clamp_v_int8(out.v).to(torch.float32)
@@ -154,12 +180,8 @@ def merge_schur_modulated(
     pin_symbol_c = torch.where(take_b, m_b.pin_symbol[b_common], pin_symbol_c)
     common_rows = out.add_or_merge(u_c, v0, pin_type_c, pin_symbol_c).tolist()
 
-    probes_a = torch.unique(
-        torch.cat([probe_h_a.to(torch.int8).reshape(-1, out.dim), m_a.u]), dim=0
-    ).to(out.device)
-    probes_b = torch.unique(
-        torch.cat([probe_h_b.to(torch.int8).reshape(-1, out.dim), m_b.u]), dim=0
-    ).to(out.device)
+    probes_a = _as_probes(probe_h_a, m_a)
+    probes_b = _as_probes(probe_h_b, m_b)
     field_a, _ = m_a.field_at(probes_a, radius, max_k=max_k)
     field_b, _ = m_b.field_at(probes_b, radius, max_k=max_k)
 
@@ -167,6 +189,9 @@ def merge_schur_modulated(
     w_ac_a = _weights_at(u_c, probes_a, radius)
     w_bq = _weights_at(u_q, probes_b, radius)
     w_bc = _weights_at(u_c, probes_b, radius)
+    # 交叉漏泄项：舒尔补「双端同时保真」的前提是 W_AQ = W_BP = 0（两域支撑互不可见）。
+    w_aq = _weights_at(u_q, probes_a, radius)
+    w_bp = _weights_at(u_p, probes_b, radius)
 
     def _whitened(w_priv: torch.Tensor, w_comm: torch.Tensor, field: torch.Tensor):
         """解 (W_priv W_privᵀ + μI) X = [W_comm | Y]，同时得到 M·W_comm 与 M·Y。"""
@@ -216,6 +241,18 @@ def merge_schur_modulated(
     pred_b = w_bq @ v_q_q + w_bc @ v_c_q
     report["residual_a"] = _rel(pred_a - field_a, field_a)
     report["residual_b"] = _rel(pred_b - field_b, field_b)
+
+    def _leak(w: torch.Tensor) -> float:
+        return float(w.abs().max().item()) if w.numel() else 0.0
+
+    report["cross_leak_a"] = _leak(w_aq)
+    report["cross_leak_b"] = _leak(w_bp)
+    report["support_independent"] = bool(
+        report["cross_leak_a"] == 0.0 and report["cross_leak_b"] == 0.0
+    )
+    # 真实还原：把交叉漏泄项也算进去，如实反映「合并层在该域探针上的实际输出」。
+    report["residual_a_full"] = _rel(pred_a + w_aq @ v_q_q - field_a, field_a)
+    report["residual_b_full"] = _rel(pred_b + w_bp @ v_p_q - field_b, field_b)
     report["cond_number"] = float(torch.linalg.cond(gram).item())
     report["p_shift_norm"] = float(shift_p.norm().item())
     report["q_shift_norm"] = float(shift_q.norm().item())
