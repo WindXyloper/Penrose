@@ -77,4 +77,5 @@ workspace/penrose_v2.0_idea/
 # Penrose v2.0 staged experiment archives
 !workspace/experiment_log/v2_stage1/
 !workspace/experiment_log/v2_stage2/
+!workspace/experiment_log/v2_stage4/
 
