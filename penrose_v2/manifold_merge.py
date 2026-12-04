@@ -7,8 +7,9 @@ Penrose v2.0 — 多端流形合并与可逆抹除
 
 * `merge_direct_sum`：坐标并集，公共坐标位移相加（易冲突）；
 * `merge_average`：公共坐标取平均（互相稀释）；
-* `merge_schur_modulated`：把公共坐标块当作舒尔补消元后的唯一未知量，用两端在
-  各自探针状态上的场残差做岭回归闭式求解（仅解 |C|×|C| 的 SPD 方程）；
+* `merge_schur_modulated`：把公共坐标块当作舒尔补消元后的唯一未知量，以「最小化相对各自
+  独训态的扰动能量 + 场保真残差」为唯一目标闭式求解（右端为刚度加权平均 `G_A V_C^(A)+G_B V_C^(B)`，
+  仅解 |C|×|C| 的 SPD 方程）；
 * `unlearn_by_inverse`：在目标坐标施加精确逆元，实现零连带损伤抹除。
 """
 
@@ -105,26 +106,36 @@ def merge_schur_modulated(
     probe_h_a: torch.Tensor,
     probe_h_b: torch.Tensor,
     radius: float,
-    ridge_lambda: float = 1e-2,
+    ridge_lambda: float = 1e-4,
     p_reg: float = 1e-2,
     max_k: int = 32,
 ) -> Dict[str, object]:
     """
     分块舒尔补闭式调制合并（Penrose v2.0 §3.3 定律，免原始标签、免梯度）。
 
-    设 $P$ 为 A 独有坐标块、$Q$ 为 B 独有坐标块、$C$ 为公共坐标块。把 $P/Q$ 视作可由
-    各自探针场最小二乘复原的从属变量消元后，$C$ 块必须独自承担两端的场残差：
+    设 $P$ 为 A 独有坐标块、$Q$ 为 B 独有坐标块、$C$ 为公共坐标块。唯一自洽的优化目标是
+    **最小化相对各自独训态的扰动能量 + 场保真残差**：
 
-        (λI + W_ACᵀ M_A W_AC + W_BCᵀ M_B W_BC) V_C* = W_ACᵀ M_A Y_A + W_BCᵀ M_B Y_B
+        min ‖W_AP ΔV_P + W_AC (V_C − V_C^{(A)})‖_F² + μ‖ΔV_P‖_F²
+          + ‖W_BQ ΔV_Q + W_BC (V_C − V_C^{(B)})‖_F² + μ‖ΔV_Q‖_F² + λ_eff‖V_C‖_F²
+
+    对 ΔV_P、ΔV_Q 做舒尔消元后，$V_P^{solo}$、$V_Q^{solo}$ 在约束两端精确抵消，公共块满足
+    刚度加权闭式方程（记 G_A = W_ACᵀ M_A W_AC，G_B = W_BCᵀ M_B W_BC）：
+
+        (λ_eff I + G_A + G_B) V_C* = G_A V_C^{(A)} + G_B V_C^{(B)}
         M_A = (W_AP W_APᵀ + μI)⁻¹ ,  M_B = (W_BQ W_BQᵀ + μI)⁻¹
+        λ_eff = max(ridge_lambda · tr(G_A + G_B) / |C|, 1e-12)
 
     再由消元关系把公共区的差额闭式补偿回 $P/Q$，令两端场同时保真（绝不止于「平均」）：
 
         V_P^{merged} = V_P^{solo} + W_APᵀ M_A W_AC (V_C^{(A)} − V_C*)
         V_Q^{merged} = V_Q^{solo} + W_BQᵀ M_B W_BC (V_C^{(B)} − V_C*)
 
-    性质：A、B 冲突时公共区自动趋零、差异由 P/Q 承接；A、B 一致时公共区自动分担主干、
-    绝不双倍过冲；正则项 λI / μI 防止近距冲突病态放大。全程只需解 |C|×|C| 的 SPD 方程。
+    性质：左右同阶约去耦合权重 $w$（彻底消除 1/w 放大与 int8 饱和）；A、B 冲突时右端严格抵消、
+    公共区自动趋零且差异由 P/Q 承接；A、B 一致时 V_C* ≈ V_C^{(A)}、ΔV_{P,Q} ≈ 0、绝不过冲。
+    左端 G_A 在 $W_{AP}$ 列空间上特征值约为 1、正交补上约为 1/μ，故「P 无法弥补的方向」被自动
+    高权重保真。λ_eff 采用**相对**迹归一正则，使得求解矩阵条件数与 w 的绝对量级解耦。
+    全程只需解 |C|×|C| 的 SPD 方程。
 
     **适用前提（必须由调用方几何保证）**：W_AQ = W_BP = 0，即 A 的探针看不见 B 独有坐标、
     B 的探针看不见 A 独有坐标；同时公共坐标 C 必须落在两端探针半径内且有非零耦合。
@@ -193,25 +204,25 @@ def merge_schur_modulated(
     w_aq = _weights_at(u_q, probes_a, radius)
     w_bp = _weights_at(u_p, probes_b, radius)
 
-    def _whitened(w_priv: torch.Tensor, w_comm: torch.Tensor, field: torch.Tensor):
-        """解 (W_priv W_privᵀ + μI) X = [W_comm | Y]，同时得到 M·W_comm 与 M·Y。"""
+    def _whitened(w_priv: torch.Tensor, w_comm: torch.Tensor) -> torch.Tensor:
+        """解 (W_priv W_privᵀ + μI) X = W_comm，得到 M·W_comm（w 在左右同阶出现，自动约去）。"""
         n_probe = int(w_priv.shape[0])
         lhs = w_priv @ w_priv.transpose(0, 1) + float(p_reg) * torch.eye(
             n_probe, device=out.device
         )
-        rhs = torch.cat([w_comm, field], dim=1)
-        solved = torch.linalg.solve(lhs, rhs)
-        return solved[:, :common_count], solved[:, common_count:]
+        return torch.linalg.solve(lhs, w_comm)
 
-    m_ac_a, m_y_a = _whitened(w_ap, w_ac_a, field_a)
-    m_ac_b, m_y_b = _whitened(w_bq, w_bc, field_b)
+    m_ac_a = _whitened(w_ap, w_ac_a)
+    m_ac_b = _whitened(w_bq, w_bc)
 
-    gram = (
-        w_ac_a.transpose(0, 1) @ m_ac_a
-        + w_bc.transpose(0, 1) @ m_ac_b
-        + float(ridge_lambda) * torch.eye(common_count, device=out.device)
-    )
-    rhs = w_ac_a.transpose(0, 1) @ m_y_a + w_bc.transpose(0, 1) @ m_y_b
+    # 相对独训态最小扰动目标下 V_P^{solo}/V_Q^{solo} 精确抵消，右端严格为刚度加权公共块
+    g_a = w_ac_a.transpose(0, 1) @ m_ac_a
+    g_b = w_bc.transpose(0, 1) @ m_ac_b
+    gram_base = g_a + g_b
+    gram_scale = float(torch.trace(gram_base).item()) / float(max(common_count, 1))
+    lambda_eff = max(float(ridge_lambda) * gram_scale, 1e-12)
+    gram = gram_base + lambda_eff * torch.eye(common_count, device=out.device)
+    rhs = g_a @ v_c_a + g_b @ v_c_b
     v_c_star = torch.linalg.solve(gram, rhs)
 
     shift_p = w_ap.transpose(0, 1) @ (m_ac_a @ (v_c_a - v_c_star))

@@ -198,9 +198,9 @@ def _merge_method_table(
     """统一评测三种合并律：双端探针场相对误差 + 零向量回收消融 + 舒尔补诊断。"""
     field_a, _ = layer_a.field_at(probes_a, radius)
     field_b, _ = layer_b.field_at(probes_b, radius)
-    schur = merge_schur_modulated(
-        layer_a, layer_b, probes_a, probes_b, radius, ridge_lambda=1e-2
-    )
+    # 沿用 `merge_schur_modulated` 的相对迹归一默认正则（ridge_lambda=1e-4）：
+    # 正则强度 = 0.01% × 平均刚度，与 gram 的绝对量级解耦，杜绝跨几何尺度失配。
+    schur = merge_schur_modulated(layer_a, layer_b, probes_a, probes_b, radius)
     methods: Dict[str, object] = {}
     for name, layer in (
         ("direct_sum", merge_direct_sum(layer_a, layer_b)),

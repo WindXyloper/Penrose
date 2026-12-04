@@ -1,6 +1,6 @@
 {
-  "sealed_at_utc": "2026-12-03T16:06:38Z",
-  "seal_reason": "v2.1: bit-plane split depth invariant (same-bit multi-dim split + max_leaf_size) + ManifoldLayer bind_index/query_radius_via_index indent fix + schur probe isolation & cross-leak diagnostics; exp1b independent-support geometry + exp2 3-distribution stress verified locally (stage1/stage2 pass)",
+  "sealed_at_utc": "2026-12-04T04:44:56Z",
+  "seal_reason": "v2.1 fix: merge_schur_modulated RHS objective self-consistency + relative Tikhonov; Stage 1 rerun saturation 0.3333->0.0",
   "protected_files": {
     "penrose_v2/__init__.py": {
       "sha256": "a143142ada896a44754fbbac31bbf5af8423a58849600d3b0c7e0bb9b918fbd5",
@@ -23,8 +23,8 @@
       "os_readonly": true
     },
     "penrose_v2/manifold_merge.py": {
-      "sha256": "ccae6b65ef1a96e3583efd59daf3e161a0cd5fe9fc776a4708d3bed9e50adb63",
-      "size_bytes": 12462,
+      "sha256": "9faa1f8d4b08a398a493a28661825b70932f7161ce1b263d663e8e5591c856b0",
+      "size_bytes": 13373,
       "os_readonly": true
     },
     "penrose_v2/elastic_trainer.py": {
