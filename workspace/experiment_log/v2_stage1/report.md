@@ -1,4 +1,4 @@
-# Penrose v2.0 — 阶段 1 实验报告（数学原理闭环，含 v2.1 三处缺陷修复）
+# Penrose v2.0 — 阶段 1 实验报告（数学原理闭环，含 v2.1 四处缺陷修复）
 
 > 探针：`probe_test_remote.py`（= 当次 `test_remote.py` 快照）
 > 原始输出：`report.json`（同名目录）
@@ -137,10 +137,10 @@ $(\mathrm{dist}(P,C),\ \mathrm{dist}(P,Q))$ 的几何中点 $R = 67.882$（零�
 | | **schur_modulated** | **0.000000** | **0.000000** | 0 |
 | orthogonal（正交分歧） | direct_sum | 0.100003 | 0.110435 | 0 |
 | | average | 0.070713 | 0.078089 | 0 |
-| | **schur_modulated** | **0.007071** | **0.007814** | 0 |
+| | **schur_modulated** | **0.007073** | **0.007811** | 0 |
 | opposite（反相冲突） | direct_sum | 0.100003 | 0.125004 | 0 |
 | | average | 0.100003 | 0.125004 | 0 |
-| | **schur_modulated** | **0.010000** | **0.012500** | 1 |
+| | **schur_modulated** | **0.010003** | **0.012504** | 1 |
 
 **诊断**：`cross_leak_a = cross_leak_b = 0.0`、`support_independent = True`、`cond_number = 1.000`、
 三场景 `saturation_rate` 全为 **0.0**；`p_shift_norm` 依次 0.0012 / 8.801 / 12.447。
