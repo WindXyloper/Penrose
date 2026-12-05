@@ -1,0 +1,235 @@
+{
+  "stage": 3,
+  "exp_3": {
+    "config": {
+      "dim": 256,
+      "pulse_amplitude": 4,
+      "radius": 8.0,
+      "chunk_bytes": 8192,
+      "chunks": 8,
+      "eval_positions": 192,
+      "shortcut_steps": 8
+    },
+    "domains": {
+      "math": {
+        "listen_experts": 3725,
+        "gate_experts": 14046,
+        "positions": 65533,
+        "ambiguous_gate_rate": 0.32108786702156067,
+        "gate_displacement_mean_abs": 2.029118537902832,
+        "single_support_rate": 1.0,
+        "status": "ok",
+        "corpus_source": "local_repo_files",
+        "corpus_files": [
+          "./Penrose_v2.0需求与规划文档.md",
+          "./README.md",
+          "./XOR机.md",
+          "./学术发现.md",
+          "workspace/penrose_v2.0_idea/洞见.md",
+          "workspace/penrose_v2.0_idea/洞见2.md",
+          "workspace/penrose_v2.0_idea/洞见3.md",
+          "workspace/penrose_v2.0_idea/洞见4.md",
+          "workspace/penrose_v2.0_idea/洞见5.md",
+          "workspace/penrose_v2.0_idea/洞见6.md",
+          "workspace/penrose_v2.0_idea/洞见7.md",
+          "workspace/penrose_v2.0_idea/洞见8.md",
+          "workspace/penrose_v2.0_idea/老思考.md"
+        ],
+        "corpus_sha256": "b6b422547343eea6e00b370c4ced2e36447fe6c139762f04d7ffc99488a8a878",
+        "train_file": "workspace\\_stage3_local\\math.bytes",
+        "eval_file": "workspace\\_stage3_local\\math.bytes",
+        "eval_disjoint_region": true,
+        "file_bytes": 1020360,
+        "train_bytes": 65536,
+        "eval_bytes": 65536,
+        "distinct_train_bytes": 168,
+        "unigram_symbol": 229,
+        "unigram_accuracy": 0.09375,
+        "solo": {
+          "positions": 192,
+          "accuracy": 0.3802083333333333,
+          "navigation_exact_rate": 0.875,
+          "vacuum_rate": 0.125,
+          "no_emission_rate": 0.125
+        },
+        "beats_unigram": true,
+        "wall_seconds": 12.493
+      },
+      "code": {
+        "listen_experts": 3169,
+        "gate_experts": 10128,
+        "positions": 65533,
+        "ambiguous_gate_rate": 0.2837677597999573,
+        "gate_displacement_mean_abs": 2.037914752960205,
+        "single_support_rate": 1.0,
+        "status": "ok",
+        "corpus_source": "local_repo_files",
+        "corpus_files": [
+          "./audit_integrity_gate.py",
+          "./prepare_workspace.py",
+          "./read_log.py",
+          "./remote_bridge.py",
+          "./test_remote.py",
+          "penrose_v2/__init__.py",
+          "penrose_v2/elastic_trainer.py",
+          "penrose_v2/manifold_merge.py",
+          "penrose_v2/manifold_store.py",
+          "penrose_v2/mpu_engine.py",
+          "penrose_v2/torus_math.py"
+        ],
+        "corpus_sha256": "f49f6233f02a81fcf14d10a3b8e53266a0ab444df48fd7d4146a917e57643834",
+        "train_file": "workspace\\_stage3_local\\code.bytes",
+        "eval_file": "workspace\\_stage3_local\\code.bytes",
+        "eval_disjoint_region": true,
+        "file_bytes": 256471,
+        "train_bytes": 65536,
+        "eval_bytes": 65536,
+        "distinct_train_bytes": 165,
+        "unigram_symbol": 32,
+        "unigram_accuracy": 0.1302083283662796,
+        "solo": {
+          "positions": 192,
+          "accuracy": 0.453125,
+          "navigation_exact_rate": 0.8333333333333334,
+          "vacuum_rate": 0.16666666666666666,
+          "no_emission_rate": 0.16666666666666666
+        },
+        "beats_unigram": true,
+        "wall_seconds": 10.094
+      }
+    },
+    "merge": {
+      "schur_diag": {
+        "common_count": 5154,
+        "a_only": 12617,
+        "b_only": 8143,
+        "residual_a": 0.0,
+        "residual_b": 0.0,
+        "residual_a_full": 0.0,
+        "residual_b_full": 0.0,
+        "cross_leak_a": 0.0,
+        "cross_leak_b": 0.0,
+        "support_independent": true,
+        "saturation_rate": 0.0,
+        "cond_number": 701225.5,
+        "p_shift_norm": 0.0,
+        "q_shift_norm": 0.0
+      },
+      "probes": {
+        "math": 256,
+        "code": 256
+      },
+      "methods": {
+        "direct_sum": {
+          "experts": 25914,
+          "domains": {
+            "math": {
+              "positions": 192,
+              "accuracy": 0.3229166666666667,
+              "navigation_exact_rate": 0.46875,
+              "vacuum_rate": 0.11458333333333333,
+              "no_emission_rate": 0.11458333333333333,
+              "retention": 0.8493150684931507
+            },
+            "code": {
+              "positions": 192,
+              "accuracy": 0.453125,
+              "navigation_exact_rate": 0.4583333333333333,
+              "vacuum_rate": 0.15625,
+              "no_emission_rate": 0.15625,
+              "retention": 1.0
+            }
+          }
+        },
+        "average": {
+          "experts": 25914,
+          "domains": {
+            "math": {
+              "positions": 192,
+              "accuracy": 0.3802083333333333,
+              "navigation_exact_rate": 0.8854166666666666,
+              "vacuum_rate": 0.11458333333333333,
+              "no_emission_rate": 0.11458333333333333,
+              "retention": 1.0
+            },
+            "code": {
+              "positions": 192,
+              "accuracy": 0.328125,
+              "navigation_exact_rate": 0.84375,
+              "vacuum_rate": 0.15625,
+              "no_emission_rate": 0.15625,
+              "retention": 0.7241379310344828
+            }
+          }
+        },
+        "schur_modulated": {
+          "experts": 25914,
+          "domains": {
+            "math": {
+              "positions": 192,
+              "accuracy": 0.3802083333333333,
+              "navigation_exact_rate": 0.4895833333333333,
+              "vacuum_rate": 0.11458333333333333,
+              "no_emission_rate": 0.11458333333333333,
+              "retention": 1.0
+            },
+            "code": {
+              "positions": 192,
+              "accuracy": 0.328125,
+              "navigation_exact_rate": 0.4635416666666667,
+              "vacuum_rate": 0.15625,
+              "no_emission_rate": 0.15625,
+              "retention": 0.7241379310344828
+            }
+          }
+        }
+      },
+      "min_retention": {
+        "direct_sum": 0.8493150684931507,
+        "average": 0.7241379310344828,
+        "schur_modulated": 0.7241379310344828
+      }
+    },
+    "shortcut": {
+      "status": "ok",
+      "start_index": 0,
+      "steps": 8,
+      "base_ticks": 16,
+      "shortcut_ticks": 1,
+      "speedup": 16.0,
+      "state_exact": true,
+      "skipped_emissions": [
+        229,
+        164,
+        177,
+        232,
+        32,
+        123,
+        114,
+        99
+      ],
+      "jump_emitted_none": true,
+      "continuation_match": true,
+      "resume_state_match": true,
+      "continuation_emitted": [],
+      "shortcut_v_norm": 81.58431243896484,
+      "pass": true
+    },
+    "verdict": {
+      "both_domains_real": true,
+      "solo_beats_unigram": true,
+      "schur_best_min_retention": false,
+      "shortcut_pass": true
+    }
+  },
+  "stage_pass": false,
+  "_meta": {
+    "script": "test_remote.py",
+    "script_sha256": "01023a0ee80ed9a7d3593a08edb4b49954c2e9c9f063236e77cc9aa1ad0b4ff1",
+    "device": "cpu",
+    "torch_version": "2.9.1+cu130",
+    "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "wall_seconds": 157.046,
+    "timestamp_utc": "2026-12-04T10:31:19Z"
+  }
+}
