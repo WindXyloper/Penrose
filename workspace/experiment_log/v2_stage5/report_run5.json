@@ -1,0 +1,2192 @@
+{
+  "stage": 5,
+  "exp_5": {
+    "w1": {
+      "dim": 64,
+      "train_samples": 512,
+      "heldout_samples": 512,
+      "wavepacket_diffused": {
+        "train_rel_err": 2.9168764478205484e-05,
+        "heldout_total_rel_err": 3.12775463256231e-05,
+        "heldout_wave_rel_err": 2.115731186632608e-06,
+        "heldout_oblique_rel_err": 0.00010266584370037713,
+        "heldout_xor_rel_err": 3.6340673461515532e-06,
+        "heldout_max_abs_err": 0.0039818335885069955,
+        "packets": 16,
+        "localized_packets": 0,
+        "focused_packets": 3,
+        "noise_omega_zero_frac": 1.0,
+        "noise_a_zero_frac": 1.0,
+        "noise_kappa_zero_frac": 1.0,
+        "wall_seconds": 20.077
+      },
+      "wavepacket_no_diffusion": {
+        "train_rel_err": 0.0002110655868649341,
+        "heldout_total_rel_err": 0.0002182174686411234,
+        "heldout_wave_rel_err": 2.107674531893184e-06,
+        "heldout_oblique_rel_err": 7.930541733753783e-05,
+        "heldout_xor_rel_err": 0.000289384742724799,
+        "heldout_max_abs_err": 0.02898627644166396,
+        "packets": 16,
+        "localized_packets": 0,
+        "focused_packets": 3,
+        "noise_omega_zero_frac": 1.0,
+        "noise_a_zero_frac": 1.0,
+        "noise_kappa_zero_frac": 1.0,
+        "wall_seconds": 4.911
+      },
+      "bitplane_forest": {
+        "train_rel_err": 0.8124038035528621,
+        "heldout_total_rel_err": 0.8197091847283032,
+        "heldout_wave_rel_err": 0.30710974534650004,
+        "heldout_oblique_rel_err": 0.89389330926351,
+        "heldout_xor_rel_err": 1.0036191155772145,
+        "heldout_max_abs_err": 50.83070659637451,
+        "trees": 2,
+        "tree_split_dims": [
+          [
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "tree_depths": [
+          1,
+          1
+        ],
+        "hit_rate": 1.0,
+        "wall_seconds": 0.239
+      },
+      "diffusion_ablation_delta": 0.0001869399223155003,
+      "verdict": {
+        "diffused_total_below_020": true,
+        "diffused_half_of_forest": true,
+        "diffused_beats_forest_oblique": true,
+        "diffused_beats_forest_xor": true,
+        "noise_zero_frac_ok": true
+      },
+      "pass": true
+    },
+    "w2": {
+      "dim": 32,
+      "train_samples": 262,
+      "packets": 9,
+      "localized_packet_count": 6,
+      "focused_packet_count": 6,
+      "macro_heldout_rel_err": 0.0006124701682374167,
+      "special_rel_err": 0.0002292848949980607,
+      "macro_heldout_rel_err_int8": 0.011108150776627424,
+      "special_rel_err_int8": 0.004615582778558717,
+      "localized_vacuum_max_abs": 0.04139201188731123,
+      "train_rel_err": 7.012476014425187e-05,
+      "wall_seconds": 2.037,
+      "verdict": {
+        "macro_below_008": true,
+        "special_below_005": true,
+        "localized_at_least_6": true,
+        "vacuum_strictly_zero": false,
+        "macro_int8_below_012": true,
+        "special_int8_below_008": true
+      },
+      "pass": false
+    },
+    "w3": {
+      "wrap_max_abs_err": 1.6342482922482304e-13,
+      "wrap_probes": 128,
+      "perm_dup_max_abs_diff": 0.0,
+      "perm_dup_param_max_abs_diff": 0.0,
+      "perm_dup_rows": 1351,
+      "identity_err": 9.88649266620012e-13,
+      "mean_A_far_same": 0.012607695614563114,
+      "mean_A_diff": 1.9671909505174533e-08,
+      "far_same_pairs": 5700,
+      "mixed_pairs": 33136,
+      "verdict": {
+        "wrap_zero_error": true,
+        "perm_dup_zero_drift": true,
+        "effective_coupling_identity": true,
+        "far_same_more_coupled": true
+      },
+      "pass": true
+    },
+    "w4": {
+      "dim": 16,
+      "train_sequences": 24,
+      "heldout_sequences": 8,
+      "pairs_rows": 168,
+      "unique_pairs": 47,
+      "packets": 24,
+      "train_rel_err": 0.02155547714656362,
+      "wavepacket_wall_seconds": 8.009,
+      "wavepacket_train_accuracy": 0.0,
+      "wavepacket_heldout_accuracy": 0.0,
+      "wavepacket_train_correct": 0,
+      "wavepacket_heldout_correct": 0,
+      "max_stall_drift": 16.0,
+      "heldout_records": [
+        {
+          "sequence": [
+            0,
+            4,
+            4
+          ],
+          "expected": 1,
+          "emitted": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            50,
+            -47,
+            70,
+            -45,
+            106,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:4",
+            "t4:listen:4",
+            "t5:emit:0",
+            "t7:emit:0",
+            "t9:emit:1",
+            "t10:emit:0",
+            "t13:emit:0",
+            "t17:emit:1",
+            "t22:emit:0",
+            "t24:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            5,
+            5
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            -99,
+            -120,
+            -119,
+            -26,
+            89,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:5",
+            "t4:listen:5",
+            "t5:emit:1",
+            "t8:emit:0",
+            "t11:emit:1",
+            "t14:emit:1",
+            "t17:emit:1",
+            "t20:emit:0",
+            "t24:emit:0",
+            "t26:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            2,
+            3
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            -125,
+            73,
+            109,
+            86,
+            115,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:2",
+            "t4:listen:3",
+            "t5:emit:1",
+            "t7:emit:0",
+            "t10:emit:1",
+            "t13:emit:0",
+            "t16:emit:1",
+            "t17:emit:1",
+            "t19:emit:1",
+            "t25:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            2,
+            3
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            66,
+            110,
+            -22,
+            11,
+            125,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:2",
+            "t5:listen:3",
+            "t6:emit:1",
+            "t9:emit:1",
+            "t12:emit:0",
+            "t14:emit:1",
+            "t15:emit:1",
+            "t19:emit:0",
+            "t22:emit:0",
+            "t28:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            3,
+            5
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            79,
+            73,
+            8,
+            108,
+            61,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:3",
+            "t4:listen:5",
+            "t7:emit:1",
+            "t9:emit:0",
+            "t15:emit:1",
+            "t19:emit:1",
+            "t22:emit:0",
+            "t25:emit:0",
+            "t28:emit:0",
+            "t31:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            4,
+            2
+          ],
+          "expected": 1,
+          "emitted": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            0,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            -28,
+            63,
+            -43,
+            -30,
+            -5,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:4",
+            "t4:listen:2",
+            "t5:emit:0",
+            "t11:emit:1",
+            "t14:emit:0",
+            "t18:emit:1",
+            "t21:emit:0",
+            "t26:emit:1",
+            "t29:emit:0",
+            "t32:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            5,
+            2
+          ],
+          "expected": 0,
+          "emitted": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -35,
+            -20,
+            115,
+            -30,
+            89,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:5",
+            "t4:listen:2",
+            "t7:emit:0",
+            "t10:emit:0",
+            "t12:emit:0",
+            "t16:emit:1",
+            "t19:emit:0",
+            "t21:emit:1",
+            "t22:emit:0",
+            "t28:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            3,
+            4
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            0,
+            1,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            122,
+            -117,
+            85,
+            42,
+            -81,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:3",
+            "t4:listen:4",
+            "t7:emit:1",
+            "t10:emit:0",
+            "t11:emit:1",
+            "t14:emit:1",
+            "t16:emit:1",
+            "t17:emit:0",
+            "t24:emit:0",
+            "t27:emit:0"
+          ]
+        }
+      ],
+      "train_records": [
+        {
+          "sequence": [
+            0,
+            2,
+            2
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            122,
+            16,
+            -3,
+            -117,
+            -13,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:2",
+            "t4:listen:2",
+            "t5:emit:1",
+            "t7:emit:1",
+            "t10:emit:1",
+            "t14:emit:1",
+            "t17:emit:1",
+            "t23:emit:1",
+            "t26:emit:1",
+            "t29:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            2,
+            4
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            -42,
+            120,
+            -74,
+            -124,
+            60,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:2",
+            "t4:listen:4",
+            "t6:emit:1",
+            "t7:emit:0",
+            "t11:emit:0",
+            "t13:emit:1",
+            "t15:emit:1",
+            "t18:emit:1",
+            "t19:emit:1",
+            "t21:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            2,
+            5
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -42,
+            88,
+            38,
+            88,
+            -6,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:2",
+            "t4:listen:5",
+            "t5:emit:1",
+            "t8:emit:1",
+            "t13:emit:0",
+            "t20:emit:0",
+            "t23:emit:1",
+            "t25:emit:1",
+            "t28:emit:1",
+            "t32:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            3,
+            2
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            1,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            6,
+            8,
+            92,
+            36,
+            91,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:3",
+            "t4:listen:2",
+            "t9:emit:1",
+            "t11:emit:0",
+            "t14:emit:1",
+            "t17:emit:1",
+            "t22:emit:0",
+            "t24:emit:0",
+            "t27:emit:1",
+            "t29:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            3,
+            3
+          ],
+          "expected": 1,
+          "emitted": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            13,
+            31,
+            82,
+            -39,
+            76,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:3",
+            "t4:listen:3",
+            "t9:emit:0",
+            "t14:emit:0",
+            "t20:emit:0",
+            "t21:emit:1",
+            "t23:emit:0",
+            "t25:emit:0",
+            "t30:emit:0",
+            "t31:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            3,
+            4
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -56,
+            51,
+            -116,
+            -44,
+            -37,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:3",
+            "t4:listen:4",
+            "t7:emit:1",
+            "t12:emit:1",
+            "t14:emit:1",
+            "t20:emit:1",
+            "t22:emit:0",
+            "t25:emit:1",
+            "t29:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            4,
+            2
+          ],
+          "expected": 0,
+          "emitted": [
+            0,
+            0,
+            1,
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            121,
+            103,
+            39,
+            41,
+            75,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:4",
+            "t4:listen:2",
+            "t5:emit:0",
+            "t7:emit:0",
+            "t11:emit:1",
+            "t12:emit:1",
+            "t15:emit:0",
+            "t17:emit:1",
+            "t20:emit:1",
+            "t21:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            4,
+            3
+          ],
+          "expected": 0,
+          "emitted": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -50,
+            10,
+            -49,
+            114,
+            -80,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:4",
+            "t4:listen:3",
+            "t5:emit:0",
+            "t7:emit:0",
+            "t11:emit:0",
+            "t15:emit:1",
+            "t21:emit:0",
+            "t24:emit:1",
+            "t27:emit:0",
+            "t30:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            4,
+            5
+          ],
+          "expected": 0,
+          "emitted": [
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -37,
+            -30,
+            -4,
+            -14,
+            126,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:4",
+            "t4:listen:5",
+            "t5:emit:0",
+            "t8:emit:0",
+            "t11:emit:1",
+            "t12:emit:1",
+            "t17:emit:1",
+            "t20:emit:1",
+            "t23:emit:0",
+            "t26:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            5,
+            3
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            0,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -35,
+            37,
+            -7,
+            97,
+            20,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:5",
+            "t4:listen:3",
+            "t6:emit:1",
+            "t8:emit:0",
+            "t11:emit:1",
+            "t16:emit:1",
+            "t19:emit:1",
+            "t24:emit:0",
+            "t27:emit:1",
+            "t32:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            5,
+            4
+          ],
+          "expected": 0,
+          "emitted": [
+            0,
+            1,
+            0,
+            1,
+            1,
+            0,
+            1,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            51,
+            -22,
+            -19,
+            -19,
+            -51,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:5",
+            "t4:listen:4",
+            "t5:emit:0",
+            "t8:emit:1",
+            "t11:emit:0",
+            "t15:emit:1",
+            "t23:emit:1",
+            "t26:emit:0",
+            "t27:emit:1",
+            "t28:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            0,
+            5,
+            5
+          ],
+          "expected": 1,
+          "emitted": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1,
+            1,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            -17,
+            -102,
+            44,
+            -80,
+            -127,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 13.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:0",
+            "t2:stall",
+            "t3:listen:5",
+            "t4:listen:5",
+            "t5:emit:0",
+            "t8:emit:0",
+            "t10:emit:0",
+            "t14:emit:1",
+            "t16:emit:0",
+            "t22:emit:1",
+            "t25:emit:1",
+            "t27:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            2,
+            2
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            3,
+            -53,
+            -22,
+            113,
+            36,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:2",
+            "t5:listen:2",
+            "t9:emit:1",
+            "t11:emit:1",
+            "t13:emit:1",
+            "t16:emit:1",
+            "t19:emit:0",
+            "t20:emit:1",
+            "t23:emit:0",
+            "t24:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            2,
+            4
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            -42,
+            2,
+            31,
+            -44,
+            -56,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:2",
+            "t5:listen:4",
+            "t6:emit:1",
+            "t9:emit:1",
+            "t10:emit:1",
+            "t13:emit:0",
+            "t16:emit:0",
+            "t22:emit:0",
+            "t24:emit:0",
+            "t27:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            2,
+            5
+          ],
+          "expected": 1,
+          "emitted": [
+            0,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -4,
+            11,
+            -85,
+            49,
+            -49,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:2",
+            "t5:listen:5",
+            "t6:emit:0",
+            "t9:emit:1",
+            "t12:emit:0",
+            "t15:emit:0",
+            "t17:emit:0",
+            "t20:emit:1",
+            "t23:emit:0",
+            "t26:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            3,
+            2
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -43,
+            -61,
+            10,
+            -66,
+            125,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:3",
+            "t4:listen:2",
+            "t7:emit:1",
+            "t13:emit:1",
+            "t15:emit:1",
+            "t16:emit:1",
+            "t19:emit:1",
+            "t24:emit:1",
+            "t25:emit:1",
+            "t27:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            3,
+            3
+          ],
+          "expected": 0,
+          "emitted": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1,
+            0,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            -80,
+            -108,
+            -81,
+            68,
+            -105,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:3",
+            "t4:listen:3",
+            "t6:emit:0",
+            "t10:emit:0",
+            "t13:emit:1",
+            "t18:emit:0",
+            "t19:emit:0",
+            "t22:emit:1",
+            "t25:emit:0",
+            "t28:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            3,
+            5
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            43,
+            42,
+            92,
+            12,
+            -29,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:3",
+            "t4:listen:5",
+            "t7:emit:1",
+            "t10:emit:0",
+            "t12:emit:1",
+            "t14:emit:1",
+            "t20:emit:0",
+            "t24:emit:0",
+            "t27:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            4,
+            3
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            1,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            -48,
+            124,
+            -1,
+            109,
+            -80,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:4",
+            "t4:listen:3",
+            "t5:emit:1",
+            "t8:emit:1",
+            "t9:emit:0",
+            "t14:emit:0",
+            "t15:emit:1",
+            "t17:emit:1",
+            "t20:emit:1",
+            "t22:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            4,
+            4
+          ],
+          "expected": 0,
+          "emitted": [
+            1,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          "correct": false,
+          "final_h": [
+            84,
+            -105,
+            2,
+            112,
+            101,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:4",
+            "t4:listen:4",
+            "t5:emit:1",
+            "t6:emit:0",
+            "t8:emit:1",
+            "t11:emit:0",
+            "t15:emit:0",
+            "t18:emit:0",
+            "t20:emit:0",
+            "t24:emit:1"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            4,
+            5
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            0,
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -80,
+            10,
+            65,
+            52,
+            125,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:4",
+            "t4:listen:5",
+            "t5:emit:1",
+            "t8:emit:0",
+            "t11:emit:1",
+            "t13:emit:1",
+            "t14:emit:0",
+            "t19:emit:0",
+            "t23:emit:0",
+            "t25:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            5,
+            2
+          ],
+          "expected": 1,
+          "emitted": [
+            0,
+            1,
+            0,
+            1,
+            0,
+            1,
+            1,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            -117,
+            113,
+            87,
+            10,
+            -16,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:5",
+            "t4:listen:2",
+            "t5:emit:0",
+            "t8:emit:1",
+            "t11:emit:0",
+            "t14:emit:1",
+            "t19:emit:0",
+            "t21:emit:1",
+            "t24:emit:1",
+            "t27:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            5,
+            3
+          ],
+          "expected": 1,
+          "emitted": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            40,
+            88,
+            64,
+            72,
+            127,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:5",
+            "t4:listen:3",
+            "t6:emit:0",
+            "t13:emit:0",
+            "t15:emit:0",
+            "t22:emit:0",
+            "t26:emit:0",
+            "t29:emit:1",
+            "t30:emit:0",
+            "t32:emit:0"
+          ]
+        },
+        {
+          "sequence": [
+            1,
+            5,
+            4
+          ],
+          "expected": 1,
+          "emitted": [
+            1,
+            1,
+            1,
+            1,
+            0,
+            1,
+            0,
+            0
+          ],
+          "correct": false,
+          "final_h": [
+            51,
+            16,
+            53,
+            -55,
+            -48,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "max_stall_drift": 16.0,
+          "ticks": 32,
+          "pin_trace": [
+            "t1:listen:1",
+            "t2:stall",
+            "t3:listen:5",
+            "t4:listen:4",
+            "t7:emit:1",
+            "t10:emit:1",
+            "t13:emit:1",
+            "t18:emit:1",
+            "t20:emit:0",
+            "t24:emit:1",
+            "t28:emit:0",
+            "t31:emit:0"
+          ]
+        }
+      ],
+      "bitplane_forest": {
+        "trees": 2,
+        "tree_split_dims": [
+          [
+            0,
+            1,
+            2,
+            3,
+            4
+          ],
+          [
+            0,
+            1,
+            2
+          ]
+        ],
+        "tree_depths": [
+          5,
+          4
+        ],
+        "train_rel_err": 0.1439360769587637,
+        "train_accuracy": 0.7916666666666666,
+        "heldout_accuracy": 0.25,
+        "heldout_correct": 2,
+        "max_stall_drift": 0.0,
+        "heldout_records": [
+          {
+            "sequence": [
+              0,
+              4,
+              4
+            ],
+            "expected": 1,
+            "emitted": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "correct": false,
+            "final_h": [
+              -21,
+              0,
+              -21,
+              -21,
+              -96,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "max_stall_drift": 0.0,
+            "ticks": 32,
+            "pin_trace": [
+              "t1:listen:0",
+              "t2:stall",
+              "t3:listen:4",
+              "t4:listen:4",
+              "t5:emit:0",
+              "t6:emit:0",
+              "t7:emit:0",
+              "t8:emit:0",
+              "t9:emit:0",
+              "t10:emit:0",
+              "t11:emit:0",
+              "t12:emit:0"
+            ]
+          },
+          {
+            "sequence": [
+              1,
+              5,
+              5
+            ],
+            "expected": 0,
+            "emitted": [
+              1
+            ],
+            "correct": false,
+            "final_h": [
+              16,
+              0,
+              16,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "max_stall_drift": 0.0,
+            "ticks": 5,
+            "pin_trace": [
+              "t1:listen:1",
+              "t2:stall",
+              "t3:listen:5",
+              "t4:listen:5",
+              "t5:emit:1"
+            ]
+          },
+          {
+            "sequence": [
+              0,
+              2,
+              3
+            ],
+            "expected": 0,
+            "emitted": [
+              1
+            ],
+            "correct": false,
+            "final_h": [
+              0,
+              0,
+              -64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "max_stall_drift": 0.0,
+            "ticks": 32,
+            "pin_trace": [
+              "t1:listen:0",
+              "t2:stall",
+              "t3:listen:2",
+              "t4:listen:3",
+              "t5:emit:1"
+            ]
+          },
+          {
+            "sequence": [
+              1,
+              2,
+              3
+            ],
+            "expected": 1,
+            "emitted": [
+              0
+            ],
+            "correct": false,
+            "final_h": [
+              0,
+              0,
+              -64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "max_stall_drift": 0.0,
+            "ticks": 32,
+            "pin_trace": [
+              "t1:listen:1",
+              "t2:stall",
+              "t3:listen:2",
+              "t4:listen:3",
+              "t5:emit:0"
+            ]
+          },
+          {
+            "sequence": [
+              0,
+              3,
+              5
+            ],
+            "expected": 0,
+            "emitted": [
+              0
+            ],
+            "correct": true,
+            "final_h": [
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "max_stall_drift": 0.0,
+            "ticks": 32
+          },
+          {
+            "sequence": [
+              1,
+              4,
+              2
+            ],
+            "expected": 1,
+            "emitted": [
+              0
+            ],
+            "correct": false,
+            "final_h": [
+              13,
+              3,
+              14,
+              0,
+              25,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "max_stall_drift": 0.0,
+            "ticks": 32,
+            "pin_trace": [
+              "t1:listen:1",
+              "t2:stall",
+              "t3:listen:4",
+              "t4:listen:2",
+              "t6:emit:0"
+            ]
+          },
+          {
+            "sequence": [
+              0,
+              5,
+              2
+            ],
+            "expected": 0,
+            "emitted": [
+              0
+            ],
+            "correct": true,
+            "final_h": [
+              0,
+              0,
+              32,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "max_stall_drift": 0.0,
+            "ticks": 32
+          },
+          {
+            "sequence": [
+              1,
+              3,
+              4
+            ],
+            "expected": 1,
+            "emitted": [
+              1,
+              1
+            ],
+            "correct": false,
+            "final_h": [
+              8,
+              -29,
+              41,
+              0,
+              25,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "max_stall_drift": 0.0,
+            "ticks": 32,
+            "pin_trace": [
+              "t1:listen:1",
+              "t2:stall",
+              "t3:listen:3",
+              "t4:listen:4",
+              "t5:emit:1",
+              "t6:emit:1"
+            ]
+          }
+        ],
+        "wall_seconds": 2.957
+      },
+      "verdict": {
+        "train_closed_loop_perfect": false,
+        "heldout_at_least_7_of_8": false,
+        "stall_drift_zero": false
+      },
+      "pass": false
+    },
+    "verdict": {
+      "w1_wavepacket_beats_forest": true,
+      "w2_wave_particle_unification": false,
+      "w3_algebraic_laws": true,
+      "w4_closed_loop_sequence": false,
+      "all_pass": false
+    },
+    "wall_seconds": 41.202
+  },
+  "stage_pass": false,
+  "_meta": {
+    "script": "test_remote.py",
+    "script_sha256": "79ce114cb5c124d387ab83f74accb9b149672a81d772ffbd6a7a7291c9bc9aca",
+    "device": "cpu",
+    "torch_version": "2.9.1+cu130",
+    "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "wall_seconds": 41.209,
+    "timestamp_utc": "2026-12-05T07:20:52Z"
+  }
+}

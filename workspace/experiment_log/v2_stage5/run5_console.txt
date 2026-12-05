@@ -1,0 +1,80 @@
+stage_pass False
+verdict {"w1_wavepacket_beats_forest": true, "w2_wave_particle_unification": false, "w3_algebraic_laws": true, "w4_closed_loop_sequence": false, "all_pass": false}
+wall 41.209
+
+=== W1 (diffused / no-diffusion / forest) ===
+  verdict {"diffused_total_below_020": true, "diffused_half_of_forest": true, "diffused_beats_forest_oblique": true, "diffused_beats_forest_xor": true, "noise_zero_frac_ok": true}
+  wavepacket_diffused      {"train_rel_err": 2.9168764478205484e-05, "heldout_total_rel_err": 3.12775463256231e-05, "heldout_wave_rel_err": 2.115731186632608e-06, "heldout_oblique_rel_err": 0.00010266584370037713, "heldout_xor_rel_err": 3.6340673461515532e-06, "heldout_max_abs_err": 0.0039818335885069955, "packets": 16, "localized_packets": 0, "focused_packets": 3, "noise_omega_zero_frac": 1.0, "noise_a_zero_frac": 1.0, "noise_kappa_zero_frac": 1.0, "wall_seconds": 20.077}
+  wavepacket_no_diffusion  {"train_rel_err": 0.0002110655868649341, "heldout_total_rel_err": 0.0002182174686411234, "heldout_wave_rel_err": 2.107674531893184e-06, "heldout_oblique_rel_err": 7.930541733753783e-05, "heldout_xor_rel_err": 0.000289384742724799, "heldout_max_abs_err": 0.02898627644166396, "packets": 16, "localized_packets": 0, "focused_packets": 3, "noise_omega_zero_frac": 1.0, "noise_a_zero_frac": 1.0, "noise_kappa_zero_frac": 1.0, "wall_seconds": 4.911}
+  bitplane_forest          {"train_rel_err": 0.8124038035528621, "heldout_total_rel_err": 0.8197091847283032, "heldout_wave_rel_err": 0.30710974534650004, "heldout_oblique_rel_err": 0.89389330926351, "heldout_xor_rel_err": 1.0036191155772145, "heldout_max_abs_err": 50.83070659637451, "wall_seconds": 0.239}
+  diffusion_ablation_delta 0.0001869399223155003
+
+=== W2 ===
+  packets                          9
+  localized_packet_count           6
+  focused_packet_count             6
+  train_rel_err                    7.012476014425187e-05
+  macro_heldout_rel_err            0.0006124701682374167
+  special_rel_err                  0.0002292848949980607
+  macro_heldout_rel_err_int8       0.011108150776627424
+  special_rel_err_int8             0.004615582778558717
+  localized_vacuum_max_abs         0.04139201188731123
+  wall_seconds                     2.037
+  verdict {"macro_below_008": true, "special_below_005": true, "localized_at_least_6": true, "vacuum_strictly_zero": false, "macro_int8_below_012": true, "special_int8_below_008": true}
+
+=== W3 ===
+  verdict {"wrap_zero_error": true, "perm_dup_zero_drift": true, "effective_coupling_identity": true, "far_same_more_coupled": true}
+  wrap_max_abs_err                 1.6342482922482304e-13
+  wrap_probes                      128
+  perm_dup_max_abs_diff            0.0
+  perm_dup_param_max_abs_diff      0.0
+  perm_dup_rows                    1351
+  identity_err                     9.88649266620012e-13
+  mean_A_far_same                  0.012607695614563114
+  mean_A_diff                      1.9671909505174533e-08
+  far_same_pairs                   5700
+  mixed_pairs                      33136
+  pass                             True
+
+=== W4 ===
+  packets                          24
+  unique_pairs                     47
+  train_rel_err                    0.02155547714656362
+  wavepacket_train_correct         0
+  wavepacket_heldout_correct       0
+  max_stall_drift                  16.0
+  wavepacket_wall_seconds          8.009
+  verdict {"train_closed_loop_perfect": false, "heldout_at_least_7_of_8": false, "stall_drift_zero": false}
+  forest {"trees": 2, "train_rel_err": 0.1439360769587637, "heldout_accuracy": 0.25, "max_stall_drift": 0.0}
+  tr [0, 2, 2] exp 1 emitted [1, 1, 1, 1, 1, 1, 1, 1] drift 13.0 ticks 32
+  tr [0, 2, 4] exp 0 emitted [1, 0, 0, 1, 1, 1, 1, 1] drift 13.0 ticks 32
+  tr [0, 2, 5] exp 0 emitted [1, 1, 0, 0, 1, 1, 1, 0] drift 13.0 ticks 32
+  tr [0, 3, 2] exp 0 emitted [1, 0, 1, 1, 0, 0, 1, 1] drift 13.0 ticks 32
+  tr [0, 3, 3] exp 1 emitted [0, 0, 0, 1, 0, 0, 0, 1] drift 13.0 ticks 32
+  tr [0, 3, 4] exp 0 emitted [1, 1, 1, 1, 0, 1, 0] drift 13.0 ticks 32
+  tr [0, 4, 2] exp 0 emitted [0, 0, 1, 1, 0, 1, 1, 0] drift 13.0 ticks 32
+  tr [0, 4, 3] exp 0 emitted [0, 0, 0, 1, 0, 1, 0, 0] drift 13.0 ticks 32
+  tr [0, 4, 5] exp 0 emitted [0, 0, 1, 1, 1, 1, 0, 0] drift 13.0 ticks 32
+  tr [0, 5, 3] exp 0 emitted [1, 0, 1, 1, 1, 0, 1, 0] drift 13.0 ticks 32
+  tr [0, 5, 4] exp 0 emitted [0, 1, 0, 1, 1, 0, 1, 0] drift 13.0 ticks 32
+  tr [0, 5, 5] exp 1 emitted [0, 0, 0, 1, 0, 1, 1, 1] drift 13.0 ticks 32
+  tr [1, 2, 2] exp 0 emitted [1, 1, 1, 1, 0, 1, 0, 0] drift 16.0 ticks 32
+  tr [1, 2, 4] exp 1 emitted [1, 1, 1, 0, 0, 0, 0, 1] drift 16.0 ticks 32
+  tr [1, 2, 5] exp 1 emitted [0, 1, 0, 0, 0, 1, 0, 0] drift 16.0 ticks 32
+  tr [1, 3, 2] exp 1 emitted [1, 1, 1, 1, 1, 1, 1, 0] drift 16.0 ticks 32
+  tr [1, 3, 3] exp 0 emitted [0, 0, 1, 0, 0, 1, 0, 1] drift 16.0 ticks 32
+  tr [1, 3, 5] exp 1 emitted [1, 0, 1, 1, 0, 0, 0] drift 16.0 ticks 32
+  tr [1, 4, 3] exp 1 emitted [1, 1, 0, 0, 1, 1, 1, 1] drift 16.0 ticks 32
+  tr [1, 4, 4] exp 0 emitted [1, 0, 1, 0, 0, 0, 0, 1] drift 16.0 ticks 32
+  tr [1, 4, 5] exp 1 emitted [1, 0, 1, 1, 0, 0, 0, 0] drift 16.0 ticks 32
+  tr [1, 5, 2] exp 1 emitted [0, 1, 0, 1, 0, 1, 1, 0] drift 16.0 ticks 32
+  tr [1, 5, 3] exp 1 emitted [0, 0, 0, 0, 0, 1, 0, 0] drift 16.0 ticks 32
+  tr [1, 5, 4] exp 1 emitted [1, 1, 1, 1, 0, 1, 0, 0] drift 16.0 ticks 32
+  ho [0, 4, 4] exp 1 emitted [0, 0, 1, 0, 0, 1, 0, 0] drift 13.0 ticks 32
+  ho [1, 5, 5] exp 0 emitted [1, 0, 1, 1, 1, 0, 0, 1] drift 16.0 ticks 32
+  ho [0, 2, 3] exp 0 emitted [1, 0, 1, 0, 1, 1, 1, 1] drift 13.0 ticks 32
+  ho [1, 2, 3] exp 1 emitted [1, 1, 0, 1, 1, 0, 0, 0] drift 16.0 ticks 32
+  ho [0, 3, 5] exp 0 emitted [1, 0, 1, 1, 0, 0, 0, 1] drift 13.0 ticks 32
+  ho [1, 4, 2] exp 1 emitted [0, 1, 0, 1, 0, 1, 0, 1] drift 16.0 ticks 32
+  ho [0, 5, 2] exp 0 emitted [0, 0, 0, 1, 0, 1, 0, 0] drift 13.0 ticks 32
+  ho [1, 3, 4] exp 1 emitted [1, 0, 1, 1, 1, 0, 0, 0] drift 16.0 ticks 32

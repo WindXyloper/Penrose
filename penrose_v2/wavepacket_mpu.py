@@ -35,6 +35,12 @@ import torch
 TWO_PI_OVER_MOD = 2.0 * math.pi / 256.0
 PI_OVER_MOD = math.pi / 256.0
 _TINY = 1e-12
+# 族守卫（几何定律，零超参）：低维门控的语义是「切出一**族**（≥2 个样本）共享同一坐标的
+# 样本」。目标权重 / 切片权重的有效支撑 N_eff = (Σw)²/Σw² 低于阈值即说明「残差由单个孤立点
+# 主导」，那是 0 维粒态，必须交给 σ ≤ 8 的全维有界粒子；用低维无界细管去抠单点只会伪造出
+# 「训练集上像粒子、远场到处泄漏」的假粒子（W2 的 6 根 3 自由度细管）。
+_MIN_GATE_SUPPORT = 2.0
+_MIN_SLICE_SUPPORT = 1.5
 
 
 def canonicalize_unique_samples(
@@ -474,24 +480,28 @@ class DiffusionWavepacketTrainer:
 
         for stage_idx, sigma in enumerate(self.sigma_schedule):
             stage_start = clock.time()
+            is_final = int(stage_idx) >= len(self.sigma_schedule) - 1
+            eta_ref = float(self.eta_final) if is_final else 0.0
             cap = self._stage_cap(len(layer), stage_idx)
             grown = 0
             while grown < cap and len(layer) < self.max_packets:
-                resid = layer.solve_closed_form(u_u, v_u, eta=0.0)
+                resid = layer.solve_closed_form(u_u, v_u, eta=eta_ref)
                 if self._rel_err(v_u, resid) <= self.stop_rel_err:
                     break
-                cand = self._propose_best_packet(layer, u_u, v_u, float(sigma), grown)
+                cand = self._propose_best_packet(
+                    layer, u_u, v_u, float(sigma), grown, eta=eta_ref
+                )
                 if cand is None:
                     break
                 layer.append_packet(**cand)
                 grown += 1
-            layer.solve_closed_form(u_u, v_u, eta=0.0)
+            layer.solve_closed_form(u_u, v_u, eta=eta_ref)
             refine = (
                 self._refine_varpro(layer, u_u, v_u, float(sigma), stage_idx)
                 if len(layer) > 0
                 else {}
             )
-            resid = layer.solve_closed_form(u_u, v_u, eta=0.0)
+            resid = layer.solve_closed_form(u_u, v_u, eta=eta_ref)
             history.append(
                 {
                     "stage": int(stage_idx),
@@ -558,27 +568,33 @@ class DiffusionWavepacketTrainer:
         v_u: torch.Tensor,
         sigma: float,
         tag: int,
+        eta: float = 0.0,
     ) -> Optional[Dict[str, torch.Tensor]]:
-        """残差驱动孕育（两级尺子）：
+        """残差驱动孕育（两级尺子 + 共线性拒绝）：
 
         * 第一级（波态/斜向/门控，候选 A/B/C）：判据是 Sherman–Morrison 精确闭式 **LOOCV**
-          （留一法泛化误差）。只有能把「未见点」误差也降下来的统一规律才会被选中——
-          宏观连续场必须先解释完，高杠杆的孤立点记忆项在这里天然被 `1/(1−h_ii)` 放大淘汰；
+          （留一法泛化误差），且**必须在去重清洁集 `(u_u, v_u)` 上评估**：扩散批 `u_b` 是
+          同一行拷贝 2·mc_pairs 份，杠杆被虚高 8 倍、`1−h_ii` 下界 1e-3 又会把 $Nλ<10^{-3}$
+          的假增益当成真改进（W2 第一版根因）。只有能把「未见点」误差降下来的统一规律才会
+          被选中——宏观连续场必须先解释完，高杠杆的孤立点记忆项在这里天然被放大淘汰；
         * 第二级（粒态，候选 D）：仅当 σ ≤ 8、且第一级已无任何候选能再降 LOOCV、而清洁残差
           仍显著高于 `stop_rel_err` 时，才回落到训练均方误差尺子，用严格有界支撑的结晶粒子
-          吃掉「宏观规律解释完后残留的不可压缩特例」。
+          吃掉「宏观规律解释完后残留的不可压缩特例」；
+        * 两级共用 `_is_collinear_last`：新包的 cos/sin 两列若已落在旧列空间内（或整列恒零），
+          直接判死——杜绝 W4 里「5/20 波包退化成重复直流列」把有效秩吃光。
         """
-        resid = layer.solve_closed_form(u_u, v_u, eta=0.0)
+        resid = layer.solve_closed_form(u_u, v_u, eta=eta)
         if int(resid.numel()) == 0:
             return None
-        u_b, v_b = self._diffused_batch(u_u, v_u, sigma, tag)
-        base_mse, base_loocv = self._closed_form_scores(layer, u_b, v_b)
+        base_mse, base_loocv = self._closed_form_scores(layer, u_u, v_u, eta=eta)
         cands, particles = self._candidates(layer, u_u, resid, sigma)
 
         best: Optional[Dict[str, torch.Tensor]] = None
         best_loocv = base_loocv * (1.0 - self.rel_improve)
         for cand in cands:
-            _mse, loocv = self._closed_form_scores(layer, u_b, v_b, extra=cand)
+            _mse, loocv = self._closed_form_scores(
+                layer, u_u, v_u, extra=cand, eta=eta, check_collinear=True
+            )
             if loocv < best_loocv:
                 best_loocv = loocv
                 best = cand
@@ -587,11 +603,39 @@ class DiffusionWavepacketTrainer:
 
         best_mse = base_mse * (1.0 - self.rel_improve)
         for cand in particles:
-            mse, _loocv = self._closed_form_scores(layer, u_b, v_b, extra=cand)
+            mse, _loocv = self._closed_form_scores(
+                layer, u_u, v_u, extra=cand, eta=eta, check_collinear=True
+            )
             if mse < best_mse:
                 best_mse = mse
                 best = cand
         return best
+
+    def _is_collinear_last(self, phi: torch.Tensor, num_packets: int) -> bool:
+        """检查最后追加的 1 颗波包（cos/sin 两列）是否落在已有列空间内或整列恒零。
+
+        用正规方程 `Φ_oldᵀΦ_old + 1e-12·I` 求投影（CPU/CUDA 双安全，绝不碰
+        `torch.linalg.lstsq` 的 rank-deficient 'gels' 路径），剩余能量占比 < 1e-4 即判冗余。
+        """
+        m = int(num_packets)
+        m0 = m - 1
+        phi_new = torch.stack([phi[:, m0], phi[:, 2 * m - 1]], dim=1)  # [N, 2]
+        norms2 = (phi_new ** 2).sum(dim=0)
+        if float(norms2.max().item()) <= _TINY:
+            return True
+        if m0 <= 0:
+            return False
+        phi_old = torch.cat([phi[:, :m0], phi[:, m : m + m0]], dim=1)  # [N, 2*m0]
+        eye_old = torch.eye(2 * m0, dtype=torch.float64, device=phi.device)
+        gram_old = phi_old.t() @ phi_old + _TINY * eye_old
+        coef = torch.linalg.solve(gram_old, phi_old.t() @ phi_new)
+        orth_norms2 = ((phi_new - phi_old @ coef) ** 2).sum(dim=0)
+        max_ratio = 0.0
+        for col in range(2):
+            n2 = float(norms2[col].item())
+            if n2 > _TINY:
+                max_ratio = max(max_ratio, float(orth_norms2[col].item()) / n2)
+        return max_ratio < 1e-4
 
     def _closed_form_scores(
         self,
@@ -599,22 +643,26 @@ class DiffusionWavepacketTrainer:
         u_b: torch.Tensor,
         v_b: torch.Tensor,
         extra: Optional[Dict[str, torch.Tensor]] = None,
+        eta: float = 0.0,
+        check_collinear: bool = False,
     ) -> Tuple[float, float]:
-        """临时并入一颗候选，返回 (训练 MSE, 留一法 LOOCV)，随后原样弹回（纯函数式试算）。
+        """临时并入一颗候选，返回 (训练 MSE, 精确 LOOCV)，随后原样弹回（纯函数式试算）。
 
         LOOCV 用岭回归的帽子矩阵闭式恒等式（Sherman–Morrison）：
             H = Φ(ΦᵀΦ/N + λI)⁻¹Φᵀ/N,  h_ii = φ_iᵀ(ΦᵀΦ/N + λI)⁻¹φ_i/N
             LOOCV_MSE = mean_i ( (v_i − v̂_i) / (1 − h_ii) )²
-        零额外前向、零随机性、零超参：分母 1−h_ii 严格等于「去掉该点后预测会变化多少」，
-        因此死记单个训练点的高杠杆候选会被放大成巨大惩罚，而全局谐波/斜向带带宽极低、
-        杠杆 ≈ 2M/N ≪ 1，训练误差降多少泛化误差就降多少。
+        分母下界必须是 `1e-12` 而不是 `1e-3`：`1−h_ii` 天然量级 ≈ 1 − 2M/N，只在
+        近奇异（重复列 / 完全拷贝的扩散批）时才会跌到 1e-3 以下；把它截断在 1e-3
+        等于主动放弃惩罚，重复列就会冒充「改进」混进波包层。
         """
         pushed = extra is not None
         if pushed:
             assert extra is not None
             layer.append_packet(**extra)
         try:
-            phi = layer.features(u_b, eta=0.0)
+            phi = layer.features(u_b, eta=eta)
+            if pushed and check_collinear and self._is_collinear_last(phi, layer.num_packets):
+                return float("inf"), float("inf")
             scale = float(max(1, int(u_b.shape[0])))
             eye = torch.eye(2 * layer.num_packets, dtype=torch.float64, device=self.device)
             gram = (phi.t() @ phi) / scale + self.ridge * eye
@@ -624,7 +672,7 @@ class DiffusionWavepacketTrainer:
             resid = v_b - pred
             mse = float((resid ** 2).mean().item())
             lev = ((phi @ gram_inv) * phi).sum(dim=1) / scale
-            denom = torch.clamp(1.0 - lev, min=1e-3).unsqueeze(-1)
+            denom = torch.clamp(1.0 - lev, min=_TINY).unsqueeze(-1)
             loocv = float(((resid / denom) ** 2).mean().item())
             return mse, loocv
         finally:
@@ -676,6 +724,190 @@ class DiffusionWavepacketTrainer:
         if vxx <= 1e-12:
             return 1.0
         return float(min(max(-0.5 * (vxy / vxx), 1e-3), 4096.0))
+
+    @staticmethod
+    def _effective_support(w: torch.Tensor) -> float:
+        """权重向量的有效支撑样本数 N_eff = (Σw)² / Σw²（参与率倒数，纯几何，零计数/零频次）。
+
+        一族 k 个等权样本 ⇒ N_eff = k；单个孤立点 ⇒ N_eff = 1。它衡量的是「这段权重到底
+        铺在多少个样本上」，与样本重复次数、出现顺序、被枚举的先后完全无关。
+        """
+        w_pos = w.clamp(min=0.0)
+        s1 = float(w_pos.sum().item())
+        s2 = float((w_pos * w_pos).sum().item())
+        if s2 <= 0.0:
+            return 0.0
+        return (s1 * s1) / s2
+
+    def _geometric_kappa(
+        self,
+        u64: torch.Tensor,
+        center: torch.Tensor,
+        sigma: float,
+        dims: Sequence[int],
+    ) -> Tuple[torch.Tensor, List[int]]:
+        """按数据自身的层级间距闭式给出聚焦强度 κ_d，并筛掉「本尺度下不可分辨」的维。
+
+        对维度 d，取中心 c_d 到**最近异值层级**的环面距离
+            Δ_d = min_{i: u_{i,d} ≠ c_d} sin²((π/256)(u_{i,d} − c_d))
+        要让包络恰好在最近邻层级处衰减到真空阈值之下，最小聚焦强度是闭式解
+            κ_d = −ln(η_final) / Δ_d
+        这就是「门控/聚焦」的唯一正确尺度（零超参、零搜索）：W4 的 h_4 层级间距 48
+        ⇒ κ≈9.7、符号维间距 32 ⇒ κ≈20.5，而不是原来盲目的 1/sin²(π·σ_eff/256)≈104——
+        后者在邻近层级虽仍归零，但在本层级 ±1 格点内就陡变 ~20%，一旦量化的不动点漂 1 格，
+        闭环立刻炸开（W4 的 max_stall_drift=1 → 0/24）。
+
+        同时设「扩散解析地板」sin²(π·σ_eff/256)（σ_eff = clamp(σ, 8, 64)）：
+          * Δ_d ≥ 地板 ⇒ 该维在本尺度下是**可分辨的离散层级** ⇒ 允许门控/聚焦；
+          * Δ_d <  地板 ⇒ 该维在本尺度下是**连续变量**（W2 的 32 维均匀随机坐标 Δ_d≈1e-4），
+            根本不存在可切的「层」。此时若仍强行给 κ≫1，得到的就是一根只在 1~3 维上衰减、
+            其余 D−3 维无限铺开的「细管」——它在训练集上偶然很像粒子，远场却处处泄漏。
+            因此这些维**一律不参与门控/聚焦**，残差只能由全维有界粒子（候选 D）吸收。
+        """
+        kappa = torch.zeros((self.dim,), dtype=torch.float64, device=self.device)
+        eta = max(float(self.eta_final), 1e-3)
+        floor = math.sin(PI_OVER_MOD * min(max(float(sigma), 8.0), 64.0)) ** 2
+        accepted: List[int] = []
+        for d in dims:
+            d = int(d)
+            col = (u64[:, d] - center[d]).abs()
+            dist = torch.sin(PI_OVER_MOD * col).pow(2)
+            off = dist[col > 0.0]
+            if int(off.numel()) <= 0:
+                continue
+            delta = float(off.min().item())
+            if delta < floor:
+                continue
+            kappa[d] = -math.log(eta) / delta
+            accepted.append(d)
+        return kappa, accepted
+
+    def _scan_axis(
+        self,
+        u64: torch.Tensor,
+        resid: torch.Tensor,
+        freqs: Sequence[int],
+        top_k: int = 4,
+    ) -> List[Tuple[float, int, int]]:
+        """1D 轴向残差频谱扫描，返回按 (-score, f, d) 排序的 top_k。
+
+        纯 DFT 投影 `‖z_fᴴ r‖²`（z_f = exp(+iθ)），不做任何归一化，因此残差量级
+        直接决定排序，无需额外超参。全局残差与门控切片残差共用此尺子。
+        """
+        resid_c = resid.to(torch.complex128)
+        scores: List[Tuple[float, int, int]] = []
+        for f in freqs:
+            ang = (TWO_PI_OVER_MOD * float(f)) * u64
+            phase = torch.complex(torch.cos(ang), -torch.sin(ang))  # exp(-iθ)
+            corr = phase.t() @ resid_c  # [D, D]
+            energy = corr.abs().pow(2).sum(dim=1)
+            for d in range(self.dim):
+                val = float(energy[d].item())
+                if val > 0.0:
+                    scores.append((val, int(f), int(d)))
+        scores.sort(key=lambda item: (-item[0], item[1], item[2]))
+        return scores[: int(top_k)]
+
+    def _scan_pairs(
+        self,
+        u64: torch.Tensor,
+        resid: torch.Tensor,
+        freqs: Sequence[int],
+        top_k: int = 4,
+    ) -> List[Tuple[float, int, int, int, int, int]]:
+        """2D 同频/有序异频残差频谱扫描（严格乘奇异值 Σ_R），返回 top_k。"""
+        dim = self.dim
+        dev = self.device
+        n = int(u64.shape[0])
+        rank = int(min(8, dim, n))
+        if rank <= 0:
+            return []
+        u_svd, s_svd, _ = torch.linalg.svd(resid, full_matrices=False)
+        u_r = (u_svd[:, :rank] * s_svd[:rank].unsqueeze(0)).to(torch.complex128)
+        tri = torch.triu(torch.ones((dim, dim), dtype=torch.bool, device=dev), diagonal=1)
+        keep = int(min(2, max(1, int(tri.sum().item()))))
+        freq_list = [int(ff) for ff in freqs if int(ff) <= 4]
+        z_cache: Dict[int, torch.Tensor] = {}
+
+        def z_of(f: int) -> torch.Tensor:
+            cached = z_cache.get(f)
+            if cached is None:
+                ang = (TWO_PI_OVER_MOD * float(f)) * u64
+                cached = torch.complex(torch.cos(ang), torch.sin(ang))
+                z_cache[f] = cached
+            return cached
+
+        pair_scores: List[Tuple[float, int, int, int, int, int]] = []
+        for f in freq_list:
+            z_c = z_of(f)
+            e_sum = torch.einsum("na,nb,nr->abr", z_c, z_c, u_r).abs().pow(2).sum(dim=-1)
+            e_diff = torch.einsum("na,nb,nr->abr", z_c, z_c.conj(), u_r).abs().pow(2).sum(dim=-1)
+            for sign, energy in ((1, e_sum), (-1, e_diff)):
+                masked = energy.masked_fill(~tri, -1.0).reshape(-1)
+                values, flats = torch.topk(masked, keep)
+                for value, flat in zip(values.tolist(), flats.tolist()):
+                    if float(value) <= 0.0:
+                        continue
+                    a_idx, b_idx = divmod(int(flat), dim)
+                    pair_scores.append((float(value), a_idx, b_idx, sign, f, f))
+        for f_a in freq_list:
+            za = z_of(f_a)
+            for f_b in freq_list:
+                if f_b == f_a:
+                    continue
+                zb = z_of(f_b)
+                e_het = torch.einsum("na,nb,nr->abr", za, zb, u_r).abs().pow(2).sum(dim=-1)
+                e_het_c = torch.einsum("na,nb,nr->abr", za, zb.conj(), u_r).abs().pow(2).sum(dim=-1)
+                for sign, energy in ((1, e_het), (-1, e_het_c)):
+                    masked = energy.masked_fill(~tri, -1.0).reshape(-1)
+                    values, flats = torch.topk(masked, keep)
+                    for value, flat in zip(values.tolist(), flats.tolist()):
+                        if float(value) <= 0.0:
+                            continue
+                        a_idx, b_idx = divmod(int(flat), dim)
+                        pair_scores.append((float(value), a_idx, b_idx, sign, f_a, f_b))
+        pair_scores.sort(
+            key=lambda item: (-item[0], item[1], item[2], -item[3], item[4], item[5])
+        )
+        return pair_scores[: int(top_k)]
+
+    def _concentrated_dims(
+        self,
+        u64: torch.Tensor,
+        w_target: torch.Tensor,
+        w_ref: torch.Tensor,
+        active: torch.Tensor,
+        exclude: Sequence[int] = (),
+        top_k: int = 2,
+    ) -> List[int]:
+        """纯几何不变量：在参考切片 `w_ref` 内，找出目标权重 `w_target` 加权方差比最小的维。
+
+        这就是「门控维」与「次级门控维」的唯一判据（零计数、零频次、零硬编码维名）：
+          * 目标权重在该维上几乎恒定 ⇒ `var_t / var_r` → 0 ⇒ 它是把目标集从参考集里
+            「切出来」的那根轴（W4 的 h_4 ∈ {0,48,96}、h_1 ∈ {−96,−64}）；
+          * 若目标集在全维均匀铺开（W1 宏观连续场），所有维比值接近 1，排序无偏好；
+          * `var_r ≤ 1e-6` 的维在参考切片内已是常量，完全没有切分能力，直接排除
+            （这正是「切片内恒定维」——W4 的 h_3 在 h_4=96 切片内恒等于 −64）。
+        """
+        ref_sum = float(w_ref.sum().item())
+        tgt_sum = float(w_target.sum().item())
+        if ref_sum <= 1e-12 or tgt_sum <= 1e-12:
+            return []
+        excl = set(int(x) for x in exclude)
+        conc: List[Tuple[float, int]] = []
+        for d in range(self.dim):
+            if d in excl or not bool(active[d]):
+                continue
+            col = u64[:, d]
+            mu_r = float((w_ref * col).sum().item()) / ref_sum
+            var_r = float((w_ref * (col - mu_r) ** 2).sum().item()) / ref_sum
+            if var_r <= 1e-6:
+                continue  # 该维在当前切片内已为常量，无切分能力
+            mu_t = float((w_target * col).sum().item()) / tgt_sum
+            var_t = float((w_target * (col - mu_t) ** 2).sum().item()) / tgt_sum
+            conc.append((var_t / var_r, d))
+        conc.sort(key=lambda it: (it[0], it[1]))
+        return [d for _ratio, d in conc[: int(top_k)]]
 
     def _candidates(
         self,
@@ -729,93 +961,14 @@ class DiffusionWavepacketTrainer:
             freqs = [1]
 
         # ------------------------------------------------------------ 候选 A
-        resid_c = resid.to(torch.complex128)
-        axis_scores: List[Tuple[float, int, int]] = []
-        for f in freqs:
-            ang = (TWO_PI_OVER_MOD * float(f)) * u64
-            phase = torch.complex(torch.cos(ang), -torch.sin(ang))  # exp(-iθ)
-            corr = phase.t() @ resid_c  # [D, D]
-            score = corr.abs().pow(2).sum(dim=1)  # [D]
-            for d in range(dim):
-                axis_scores.append((float(score[d].item()), int(f), int(d)))
-        axis_scores.sort(key=lambda item: (-item[0], item[1], item[2]))
-        top_axis = axis_scores[:4]
+        top_axis = self._scan_axis(u64, resid, freqs, top_k=4)
         for _score, f, d in top_axis:
             omega = zero_d.clone()
             omega[d] = float(f)
             cands.append(build(omega))
 
         # ------------------------------------------------------------ 候选 B
-        rank = int(min(8, dim, n))
-        _u_svd, _s_svd, _ = torch.linalg.svd(resid, full_matrices=False)
-        # 致命修正：必须乘上奇异值 Σ_R。精确恒等式是 ‖zᴴR‖² = ‖zᴴ(U_RΣ_R)‖²；
-        # 丢掉 Σ_R 会让 σ≈1e-14 的纯噪声奇异方向被归一化后放大约 1e16 倍，
-        # 与真实 oblique/xor 信号同权竞争，直接淹没真正的因果频率对。
-        u_r = (
-            _u_svd[:, :rank] * _s_svd[:rank].unsqueeze(0)
-        ).to(torch.complex128)  # [N, r]
-        tri = torch.triu(torch.ones((dim, dim), dtype=torch.bool, device=dev), diagonal=1)
-        keep = int(min(2, max(1, int(tri.sum().item()))))
-        pair_scores: List[Tuple[float, int, int, int, int, int]] = []
-        freq_list = [ff for ff in freqs if ff <= 4]
-        z_cache: Dict[int, torch.Tensor] = {}
-
-        def z_of(f: int) -> torch.Tensor:
-            key = int(f)
-            cached = z_cache.get(key)
-            if cached is None:
-                ang = (TWO_PI_OVER_MOD * float(key)) * u64
-                cached = torch.complex(torch.cos(ang), torch.sin(ang))
-                z_cache[key] = cached
-            return cached
-
-        # (a) 同频耦合：ω_a = f, ω_b = ±f
-        for f in freq_list:
-            z_c = z_of(f)
-            e_sum = (
-                torch.einsum("na,nb,nr->abr", z_c, z_c, u_r).abs().pow(2).sum(dim=-1)
-            )
-            e_diff = (
-                torch.einsum("na,nb,nr->abr", z_c, z_c.conj(), u_r).abs().pow(2).sum(dim=-1)
-            )
-            for sign, energy in ((1, e_sum), (-1, e_diff)):
-                masked = energy.masked_fill(~tri, -1.0).reshape(-1)
-                values, flats = torch.topk(masked, keep)
-                for value, flat in zip(values.tolist(), flats.tolist()):
-                    if float(value) <= 0.0:
-                        continue
-                    a_idx, b_idx = divmod(int(flat), dim)
-                    pair_scores.append((float(value), a_idx, b_idx, sign, int(f), int(f)))
-        # (b) 异频耦合：ω_a = f1, ω_b = ±f2 —— **有序**枚举全部 f1 ≠ f2。
-        # sign(h_a)·sign(h_b) 这类积型交互在 8 点网格上的精确展开同时包含
-        # (1,±1), (1,±3), (3,±1), (3,±3) 四个分量；只枚举 f1 < f2 会整体丢掉 (3,±1)
-        # 这一"高维在前"的分量（约占该类交互 14% 能量），使泛化误差被钉死在 ≥0.5 的地板。
-        for f_a in freq_list:
-            za = z_of(int(f_a))
-            for f_b in freq_list:
-                if int(f_b) == int(f_a):
-                    continue
-                zb = z_of(int(f_b))
-                e_het = (
-                    torch.einsum("na,nb,nr->abr", za, zb, u_r).abs().pow(2).sum(dim=-1)
-                )
-                e_het_c = (
-                    torch.einsum("na,nb,nr->abr", za, zb.conj(), u_r).abs().pow(2).sum(dim=-1)
-                )
-                for sign, energy in ((1, e_het), (-1, e_het_c)):
-                    masked = energy.masked_fill(~tri, -1.0).reshape(-1)
-                    values, flats = torch.topk(masked, keep)
-                    for value, flat in zip(values.tolist(), flats.tolist()):
-                        if float(value) <= 0.0:
-                            continue
-                        a_idx, b_idx = divmod(int(flat), dim)
-                        pair_scores.append(
-                            (float(value), a_idx, b_idx, sign, int(f_a), int(f_b))
-                        )
-        pair_scores.sort(
-            key=lambda item: (-item[0], item[1], item[2], -item[3], item[4], item[5])
-        )
-        top_pairs = pair_scores[:4]
+        top_pairs = self._scan_pairs(u64, resid, freqs, top_k=4)
         for _score, a_idx, b_idx, sign, f_a, f_b in top_pairs:
             omega = zero_d.clone()
             omega[a_idx] = float(f_a)
@@ -827,6 +980,15 @@ class DiffusionWavepacketTrainer:
         sigma_eff = min(max(float(sigma), 8.0), 64.0)
         k_focus = 1.0 / max(math.sin(PI_OVER_MOD * sigma_eff) ** 2, 1e-6)
         resid_mag = (resid ** 2).sum(dim=1)
+
+        # 同向正相关高亮权重：q = clamp(⟨r, r_{i*}⟩, 0)² —— 纯乘法平方，零计数零频次。
+        # 三元规则 (A==B ? 1 : 0)^M 在环面对称取值下正负残差等量抵消（W4 的 h_1 = −96 / −64
+        # 两族在输出维上完全反号），只看平方幅值永远发现不了 h_1；取「正相关部分」后
+        # 两族之和不再归零，符号盲区被纯粹几何地打开。
+        proj_star = (resid * resid[i_star].unsqueeze(0)).sum(dim=1)
+        q_pos = torch.clamp(proj_star, min=0.0).pow(2)
+        if float(q_pos.sum().item()) <= 1e-12:
+            q_pos = resid_mag
 
         # 斜向相等带：h_a ± h_b = 0 是「两维取值相等/相反」这类布尔判定在环面上的连续几何原型。
         # 中心取环面原点（脊线天然关于 0 对称）+ 残差最大点 + 当前 σ 尺度，三个尺度同时给出，
@@ -848,82 +1010,154 @@ class DiffusionWavepacketTrainer:
                 cands.append(
                     build(zero_d.clone(), center=c_val, oblique_a=obj_a, kappa_obl=obj_k)
                 )
-        best_axis = top_axis[0]
-        kappa_focus_axis = zero_d.clone()
-        kappa_focus_axis[int(best_axis[2])] = k_focus
-        omega_axis = zero_d.clone()
-        omega_axis[int(best_axis[2])] = float(best_axis[1])
-        cands.append(
-            build(omega_axis, center=c_star, kappa_axis=kappa_focus_axis)
-        )
-        cands.append(build(zero_d.clone(), center=c_star, kappa_axis=kappa_focus_axis))
+        if top_axis:
+            _score_ax, f_ax, d_ax = top_axis[0]
+            kappa_focus_axis, ok_axis = self._geometric_kappa(
+                u64, c_star, sigma, (int(d_ax),)
+            )
+            if ok_axis:
+                omega_axis = zero_d.clone()
+                omega_axis[int(d_ax)] = float(f_ax)
+                cands.append(build(omega_axis, center=c_star, kappa_axis=kappa_focus_axis))
+                cands.append(build(zero_d.clone(), center=c_star, kappa_axis=kappa_focus_axis))
 
-        # 阶段门控维：残差能量加权后**最集中**（加权方差 / 总方差 最小）的活跃维。
-        # 纯几何不变量（零计数、零频次、零硬编码维度名）：
-        #   * 若同一「阶段」的多条轨迹共享某个坐标取值（W4 的 h_4 ∈ {0, 48, 96}），
-        #     该维在残差加权下的方差严格为 0，必然排到第一；
-        #   * 若残差在全维上均匀铺开（W1 的宏观连续场），所有维接近 1，排序无偏好。
-        # 由它派生出「门控 × 载波」「门控 × 斜向」「门控 × 斜向 × 载波」三类联合候选，
-        # 正是 ψ_m 原生能同时开启 κ_axis / κ_obl / ω 的直接产物。
+        # 门控切片（单轴 + 二轴）：先用 `_concentrated_dims` 找出「把目标集从全体里切出来」
+        # 的轴（目标加权方差 / 参考加权方差 最小；切片内恒定维被 var_r 判据自动排除），
+        # 再在切片残差内**独立重新扫描** 1D 载波与 2D 斜向带。这正是 W4 那个
+        # 「阶段维 gate × 相等带 × 模式载波」的联合波包，ψ_m 原生能同时开 κ_axis / κ_obl / ω。
+        #
+        # 族守卫：目标权重的有效支撑 N_eff < 2 说明残差由单个孤立点主导 ⇒ 那是 0 维粒态，
+        # 必须留给 σ ≤ 8 的全维有界粒子（候选 D），绝不能用低维门控去抠单点。
+        ones_n = torch.ones((n,), dtype=torch.float64, device=dev)
+        gate_dims_mag = (
+            self._concentrated_dims(u64, resid_mag, ones_n, active, top_k=2)
+            if self._effective_support(resid_mag) >= _MIN_GATE_SUPPORT
+            else []
+        )
+        gate_dims_pos = (
+            self._concentrated_dims(u64, q_pos, ones_n, active, top_k=2)
+            if self._effective_support(q_pos) >= _MIN_GATE_SUPPORT
+            else []
+        )
         gate_dims: List[int] = []
-        w_sum = float(resid_mag.sum().item())
-        if w_sum > 0.0:
-            conc: List[Tuple[float, int]] = []
-            for d in range(dim):
-                if not bool(active[d]):
-                    continue
-                col = u64[:, d]
-                var_all = float(col.var(unbiased=False).item())
-                if var_all <= 1e-9:
-                    continue
-                mu = float((col * resid_mag).sum().item() / w_sum)
-                var_w = float((resid_mag * (col - mu) ** 2).sum().item() / w_sum)
-                conc.append((var_w / var_all, d))
-            conc.sort(key=lambda it: (it[0], it[1]))
-            gate_dims = [d for _c, d in conc[:2]]
-        for d_gate in gate_dims:
-            k_gate = zero_d.clone()
-            k_gate[d_gate] = k_focus
+        for d in gate_dims_mag + gate_dims_pos:
+            if d not in gate_dims:
+                gate_dims.append(d)
+        gate_dims = gate_dims[:3]
+        slice_freqs = [f for f in freqs if f <= 4] or [1]
+
+        def add_gated_family(
+            k_gate: torch.Tensor,
+            w_slice: torch.Tensor,
+            used_dims: Sequence[int],
+        ) -> None:
+            """在门控切片 `w_slice` 内补齐载波/斜向自由度（切片残差独立扫描）。"""
+            if self._effective_support(w_slice * resid_mag) < _MIN_SLICE_SUPPORT:
+                return  # 该切片内残差由孤立点主导，没有「族」可解释
+            used_set = set(int(x) for x in used_dims)
             cands.append(build(zero_d.clone(), center=c_star, kappa_axis=k_gate))
-            for _s, f, d_c in top_axis[:2]:
-                if int(d_c) == int(d_gate):
+            r_slice = resid * w_slice.unsqueeze(-1)
+            s_axis = self._scan_axis(u64, r_slice, slice_freqs, top_k=3)
+            added_c = 0
+            for _sc, f_c, d_c in s_axis:
+                if d_c in used_set:
                     continue
-                omega = zero_d.clone()
-                omega[int(d_c)] = float(f)
-                cands.append(build(omega, center=c_star, kappa_axis=k_gate))
-            for a_idx, b_idx, sign in oblique_specs[:1]:
-                if int(d_gate) in (a_idx, b_idx):
+                om = zero_d.clone()
+                om[d_c] = float(f_c)
+                cands.append(build(om, center=c_star, kappa_axis=k_gate))
+                added_c += 1
+                if added_c >= 2:
+                    break
+            if num_obl <= 0:
+                return
+            s_pairs = self._scan_pairs(u64, r_slice, slice_freqs, top_k=4)
+            added_o = 0
+            for _sp, a_i, b_i, sgn, _fa, _fb in s_pairs:
+                if a_i in used_set or b_i in used_set or int(a_i) == int(b_i):
                     continue
                 a_row = zero_d.clone()
-                a_row[a_idx] = 1.0
-                a_row[b_idx] = float(sign)
+                a_row[a_i] = 1.0
+                a_row[b_i] = float(sgn)
                 obj_a = zero_a.clone()
                 obj_a[0] = a_row
-                obj_k = zero_k.clone()
-                obj_k[0] = float(self._oblique_kappa_estimate(u64, resid_mag, a_row, c_star))
-                cands.append(
-                    build(
-                        zero_d.clone(),
-                        center=c_star,
-                        kappa_axis=k_gate,
-                        oblique_a=obj_a,
-                        kappa_obl=obj_k,
-                    )
-                )
-                for _s2, f2, d_c2 in top_axis[:1]:
-                    if int(d_c2) in (int(d_gate), a_idx, b_idx):
-                        continue
-                    omega2 = zero_d.clone()
-                    omega2[int(d_c2)] = float(f2)
+                # 斜向相等/相反带的两个几何中心：
+                #   c_star —— 经过残差最大点的斜线（拟合一般位置的斜向残差）；
+                #   c_sym  —— 把 a_i / b_i 两维置 0 的对称中心，即 h_a ± h_b = 0 这条
+                #             **过原点的相等带**（W4 的 A == B 布尔判定在环面上的连续原型）。
+                # 只给 c_star 时，中心会被占比更大的 A ≠ B 点拽离原点，永远瞄不准相等带
+                # —— 这正是 Round-4 里 24 颗波包全是死记单个 (h_0,h_2) 坐标的针、
+                # 一颗 a = e_0 − e_2 相等带都没有的直接原因。
+                c_sym = c_star.clone()
+                c_sym[int(a_i)] = 0.0
+                c_sym[int(b_i)] = 0.0
+                for c_val in (c_star, c_sym):
+                    k_est = self._oblique_kappa_estimate(u64, w_slice * q_pos, a_row, c_val)
+                    obj_k = zero_k.clone()
+                    obj_k[0] = float(k_est)
                     cands.append(
                         build(
-                            omega2,
-                            center=c_star,
+                            zero_d.clone(),
+                            center=c_val,
                             kappa_axis=k_gate,
                             oblique_a=obj_a,
                             kappa_obl=obj_k,
                         )
                     )
+                    # 门控 × 斜向 × 切片内 top-1 载波：ψ_m 原生可同时开 κ_axis/κ_obl/ω，
+                    # 这是「阶段门控 ∧ 相等带 ∧ 模式翻转」三元组合的唯一打包形式。
+                    if s_axis:
+                        _sc2, f_o, d_o = s_axis[0]
+                        om = zero_d.clone()
+                        om[int(d_o)] = float(f_o)
+                        cands.append(
+                            build(
+                                om,
+                                center=c_val,
+                                kappa_axis=k_gate,
+                                oblique_a=obj_a,
+                                kappa_obl=obj_k,
+                            )
+                        )
+                added_o += 1
+                if added_o >= 2:
+                    break
+
+        seen_pairs: set = set()
+        for d_gate in gate_dims:
+            # κ_d 由「该维到最近异值层级的距离 Δ_d」闭式给出 ⇒ 包络恰好在邻近层级衰减到
+            # η_final；若最近异值间距小于当前扩散解析地板，该维在本尺度下是连续变量、
+            # 根本不存在可切的「层」，直接放弃门控（W2 的 32 维均匀随机坐标全部落在此类）。
+            k_gate, ok_gate = self._geometric_kappa(u64, c_star, sigma, (int(d_gate),))
+            if not ok_gate:
+                continue
+            w_g = torch.exp(
+                -k_gate[d_gate]
+                * torch.sin(PI_OVER_MOD * (u64[:, d_gate] - c_star[d_gate])).pow(2)
+            )
+            add_gated_family(k_gate, w_g, (int(d_gate),))
+            # 次级门控维：在「首轴已切开」的切片里再找一根最集中的轴（二轴门控）。
+            # 同时纳入 `w_g·resid_mag`（幅值口径）与 `w_g·q_pos`（同向正相关口径，
+            # 后者专门打开三元异或在环面对称取值下的正负抵消盲区）。
+            sub_dims = self._concentrated_dims(
+                u64, w_g * resid_mag, w_g, active, exclude=(int(d_gate),), top_k=1
+            )
+            sub_dims += self._concentrated_dims(
+                u64, w_g * q_pos, w_g, active, exclude=(int(d_gate),), top_k=1
+            )
+            for d_sub in sub_dims:
+                pair_key = (min(int(d_gate), int(d_sub)), max(int(d_gate), int(d_sub)))
+                if pair_key in seen_pairs:
+                    continue
+                k_sub, ok_sub = self._geometric_kappa(u64, c_star, sigma, (int(d_sub),))
+                if not ok_sub:
+                    continue
+                seen_pairs.add(pair_key)
+                k_gate2 = k_gate + k_sub
+                w_g2 = w_g * torch.exp(
+                    -k_sub[d_sub]
+                    * torch.sin(PI_OVER_MOD * (u64[:, d_sub] - c_star[d_sub])).pow(2)
+                )
+                add_gated_family(k_gate2, w_g2, (int(d_gate), int(d_sub)))
 
         # ------------------------------------------------------------ 候选 D
         # 结晶粒子只在活跃维上长出 κ：死维（样本间恒定）没有任何信息可学，
@@ -955,21 +1189,28 @@ class DiffusionWavepacketTrainer:
         sigma: float,
         stage_idx: int,
     ) -> Dict[str, object]:
-        """扩散 VarPro 可微精调：内层一步闭式解全可微，外层 Adam 更新波包几何参数。
+        """扩散 VarPro 连续几何精调（Round-4 四处修正）：
 
-        四处关键修正（全部来自对 Stage-5 前两轮实测的第一性原理复盘）：
-        1. **每步重采样扩散噪声**（梯度用），但**快照判据用固定验证批**：
-           原实现拿「当前随机噪声批次上的 loss」跨步比较，等价于挑选「恰好抽到低噪声的那一步」，
-           在 σ=40/20 时噪声方差远大于真实改进量，会选出走歪的参数。
-        2. **四重结构支撑掩码**：κ_axis / ω / oblique_a / κ_obl 的梯度全部乘上各自孕育时冻结的
-           支撑掩码，纯载波永远不会被污染成病态局域粒子，噪声维永不长出假频率。
-        3. **centers 只对聚焦波包开放**：纯全局载波的 centers 只是相位平移，完全被闭式 cos/sin
-           权重吸收，让 Adam 推它只会引入数值抖动；只有真正带 κ 的聚焦波包才需要移动中心。
-        4. **收口阶段直接用 eta_final**：原先 σ=0 阶段按 eta=0 精调、收口时突跳到 eta=0.05，
-           等于把训练目标与验收目标错位（误差断崖）。现在最后一阶段全程用 eta_final 精调。
+        1. **离散整数绕数 ω / oblique_a 全程冻结**：它们是环面格点上的整数，Adam 在
+           `sin(π ω)` 上推出来的 0.51 / 0.49 这类半格值毫无意义，收口整格化时必然跳变
+           （W4 的 train_rel 0.331 断崖根因之一）。现在只优化连续几何
+           `(centers, kappa_axis, kappa_obl)`，整格性由孕育期保证、收口期只做 round。
+        2. **无聚焦波包直接早退**：纯载波（κ≡0）的 centers 只是相位平移，完全被闭式
+           cos/sin 权重吸收，跑 40 步 Adam 只换来数值抖动与 30% 的墙钟浪费。
+        3. **初值即 best_state**：先把「当前参数的固定验证批 loss」记为 best，再进入
+           优化循环，从结构上保证「精调绝不比不精调更差」（单调不恶化）。
+        4. **删除每步硬乘零**：原实现 `kappa.mul_(kappa >= 1e-3)` 会把任何在 Adam 步中
+           飘过 0 附近的参数**永久置零**，波包于是塌缩成直流列（与初始直流列完全共线），
+           有效秩被吃光（W4 根因 4）。现改为「掩码内软下界 2e-3、掩码外严格 0」：
+           既保住有界支撑判据（> 1e-3），又保住列空间秩。
         """
         if self.varpro_steps <= 0 or len(layer) == 0:
             return {}
+        focus = (
+            (layer.kappa_mask > 0.0).any(dim=-1) | (layer.kappa_obl_mask > 0.0).any(dim=-1)
+        ).to(torch.float64).unsqueeze(-1)
+        if not bool(focus.any()):
+            return {"steps": 0, "sigma": float(sigma), "skipped": "no_focused_packets"}
         clock = time
         started = clock.time()
         eta_ref = (
@@ -977,25 +1218,13 @@ class DiffusionWavepacketTrainer:
             if int(stage_idx) >= len(self.sigma_schedule) - 1
             else 0.0
         )
-        params = layer._params()
-        for p in params:
+        cont_params = [layer.centers, layer.kappa_axis, layer.kappa_obl]
+        for p in cont_params:
             p.requires_grad_(True)
-        focus = (
-            (layer.kappa_axis.clamp(min=0.0) > 0.0).any(dim=-1)
-            | (layer.kappa_obl.clamp(min=0.0) > 0.0).any(dim=-1)
-        ).to(torch.float64).unsqueeze(-1)
         opt = torch.optim.Adam(
             [
                 {"params": [layer.centers], "lr": self.lr * 4.0},
-                {
-                    "params": [
-                        layer.omega,
-                        layer.kappa_axis,
-                        layer.oblique_a,
-                        layer.kappa_obl,
-                    ],
-                    "lr": self.lr,
-                },
+                {"params": [layer.kappa_axis, layer.kappa_obl], "lr": self.lr},
             ]
         )
         eye = torch.eye(2 * layer.num_packets, dtype=torch.float64, device=self.device)
@@ -1004,8 +1233,12 @@ class DiffusionWavepacketTrainer:
             u_u, v_u, float(sigma), 5551 + int(stage_idx) * 17011
         )
         val_rows = float(u_val.shape[0])
-        best_state: Optional[List[torch.Tensor]] = None
-        best_loss = float("inf")
+        with torch.no_grad():
+            phi_0 = layer.features(u_val, eta=eta_ref)
+            gram_0 = (phi_0.t() @ phi_0) / val_rows + self.ridge * eye
+            weights_0 = torch.linalg.solve(gram_0, (phi_0.t() @ v_val) / val_rows)
+            best_loss = float(((phi_0 @ weights_0 - v_val) ** 2).mean().item())
+            best_state: Optional[List[torch.Tensor]] = layer.snapshot_params()
         for _step in range(self.varpro_steps):
             u_b, v_b = self._diffused_batch(
                 u_u, v_u, float(sigma), 977 + int(stage_idx) * 131 + int(_step)
@@ -1017,29 +1250,30 @@ class DiffusionWavepacketTrainer:
             weights = torch.linalg.solve(gram, (phi.t() @ v_b) / rows)
             pred = phi @ weights
             loss = ((pred - v_b) ** 2).mean()
-            if self.grid_reg > 0.0:
-                loss = loss + self.grid_reg * (
-                    torch.sin(math.pi * layer.omega).pow(2).sum()
-                    + torch.sin(math.pi * layer.oblique_a).pow(2).sum()
-                )
             loss.backward()
-            for param, mask in (
-                (layer.omega, layer.omega_mask),
-                (layer.kappa_axis, layer.kappa_mask),
-                (layer.oblique_a, layer.oblique_mask),
-                (layer.kappa_obl, layer.kappa_obl_mask),
-            ):
-                if param.grad is not None:
-                    param.grad.mul_(mask)
+            if layer.kappa_axis.grad is not None:
+                layer.kappa_axis.grad.mul_(layer.kappa_mask)
+            if layer.kappa_obl.grad is not None:
+                layer.kappa_obl.grad.mul_(layer.kappa_obl_mask)
             if layer.centers.grad is not None:
                 layer.centers.grad.mul_(focus)
             opt.step()
             with torch.no_grad():
-                layer.kappa_axis.clamp_(min=0.0)
-                layer.kappa_obl.clamp_(min=0.0)
-                layer.kappa_axis.mul_((layer.kappa_axis >= 1e-3).to(torch.float64))
-                layer.kappa_obl.mul_((layer.kappa_obl >= 1e-3).to(torch.float64))
-                layer.omega.mul_((layer.omega.abs() >= 1e-3).to(torch.float64))
+                # 掩码内软下界（严格 > 有界支撑判据 1e-3）、掩码外严格 0：绝不硬乘零。
+                layer.kappa_axis.copy_(
+                    torch.where(
+                        layer.kappa_mask > 0.0,
+                        layer.kappa_axis.clamp(min=2e-3),
+                        torch.zeros_like(layer.kappa_axis),
+                    )
+                )
+                layer.kappa_obl.copy_(
+                    torch.where(
+                        layer.kappa_obl_mask > 0.0,
+                        layer.kappa_obl.clamp(min=2e-3),
+                        torch.zeros_like(layer.kappa_obl),
+                    )
+                )
                 phi_v = layer.features(u_val, eta=eta_ref)
                 gram_v = (phi_v.t() @ phi_v) / val_rows + self.ridge * eye
                 weights_v = torch.linalg.solve(gram_v, (phi_v.t() @ v_val) / val_rows)
@@ -1049,7 +1283,7 @@ class DiffusionWavepacketTrainer:
                 best_state = layer.snapshot_params()
         if best_state is not None:
             layer.load_params(best_state)
-        for p in params:
+        for p in cont_params:
             p.requires_grad_(False)
         return {
             "steps": int(self.varpro_steps),
