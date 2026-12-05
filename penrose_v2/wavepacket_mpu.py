@@ -1422,6 +1422,71 @@ class DiffusionWavepacketTrainer:
                 )
                 add_gated_family(k_gate2, w_g2, (int(d_gate), int(d_sub)))
 
+        # ------------------------------------------------ 候选 C′：反相关半支（q_neg）
+        # `q_pos = clamp(+proj_star, 0)²` 只保留与残差最大点 r_{i*} **同向**的那一族。可一旦
+        # 某颗全局载波（W4 的 ω_2(1)）先粗拟合掉一层，环面 sin 载波在另一层头上必然留下
+        # **严格反号**的残差 —— 它被 `clamp(+, 0)` 整体归零，连同它的锚点一起被丢掉，于是
+        # 「把反号层从全局载波里抠出来」的正牌基元（W4 的 κ_0(0) ∧ ω_2(1)）结构上不可能生成。
+        # 实测（Round-9 诊断）：h_0 = 0 停顿层在 P13/P14/P15 连着三步拥有 −12.7% / −19.8% /
+        # −25.9% 的 LOOCV 收益，却始终 OUT（不在候选池里），模型被迫改用 ω=(h_0:2, h_2:−1)
+        # 二维假交叉波、κ_2(32) ∧ ω_0(3) 单层点门与 ridge(h_0+h_2) 尖刀去填坑 —— 这三样正是
+        # W4 在未见对称点 (a,b)=(2,3) 上捅出 110.9 的直接来源。
+        # 补法：与 q_pos **逐字对称**地取 q_neg = clamp(−proj_star, 0)²，锚点换成反相关峰
+        # i_neg = argmax q_neg；集中维判据 / 几何 κ / 真空包络 / 切片内载波扫描全部复用同一套
+        # 闭式算子（零新超参、零计数、零频次）。`proj_star` 由去重规范化后的 (u_u, v_u) 与
+        # 确定性 argmax 给出，故 W3 的排列/重复不变性逐 bit 保持。
+        q_neg = torch.clamp(-proj_star, min=0.0).pow(2)
+        if _MIN_GATE_SUPPORT <= self._effective_support(q_neg):
+            i_neg = int(torch.argmax(q_neg).item())
+            c_neg = u64[i_neg].clone()
+            neg_dims = self._concentrated_dims(u64, q_neg, ones_n, active, top_k=2)
+            for d_neg in neg_dims:
+                k_neg, ok_neg = self._geometric_kappa(
+                    u64, c_neg, sigma, (int(d_neg),)
+                )
+                if not ok_neg:
+                    continue
+                w_neg = self._vacuum_env(
+                    k_neg[d_neg]
+                    * torch.sin(PI_OVER_MOD * (u64[:, d_neg] - c_neg[d_neg])).pow(2)
+                )
+                # 与候选 C 完全一致的族守卫：切片里连 2 个样本都没有 ⇒ 孤立点，
+                # 必须留给 σ ≤ 8 的全维有界粒子，不能用低维门控去抠单点。
+                if self._effective_support(w_neg) < _MIN_SLICE_SUPPORT:
+                    continue
+                cands.append(
+                    build(
+                        zero_d.clone(),
+                        center=c_neg,
+                        kappa_axis=k_neg,
+                        geometric_gate=True,
+                    )
+                )
+                neg_varying = self._varying_dims(u64, w_neg, exclude=(int(d_neg),))
+                if not neg_varying:
+                    continue
+                r_neg = resid * w_neg.unsqueeze(-1)
+                seen_neg: set = set()
+                for _sc_neg, f_neg, d_neg_c in self._scan_axis(
+                    u64, r_neg, slice_freqs, top_k=6, dims=neg_varying
+                ):
+                    key_neg = (int(d_neg_c), int(f_neg))
+                    if key_neg in seen_neg:
+                        continue
+                    seen_neg.add(key_neg)
+                    om_neg = zero_d.clone()
+                    om_neg[int(d_neg_c)] = float(f_neg)
+                    cands.append(
+                        build(
+                            om_neg,
+                            center=c_neg,
+                            kappa_axis=k_neg,
+                            geometric_gate=True,
+                        )
+                    )
+                    if len(seen_neg) >= 4:
+                        break
+
         # ------------------------------------------------------------ 候选 D
         # 结晶粒子只在活跃维上长出 κ：死维（样本间恒定）没有任何信息可学，
         # 给它 κ 只会让扩散噪声把粒子信号自我衰减掉，并把「有界支撑」判据无谓地拉长。

@@ -1,5 +1,11 @@
 # Penrose v2.2 支柱 5 验证报告（Stage 5：环面相干波包 + 反向扩散结晶）
 
+> **当前状态（Round-9，2026-12-05）：`stage_pass = true` —— W1 / W2 / W3 / W4 全绿。**
+> W4 闭环 heldout **8/8**、train **24/24**、`max_stall_drift = 0.0`，20 颗波包、零颗 0 维粒子。
+> 最新原始件为 `report_run9.json` + `run9_console.txt`（`wall = 50.933 s`），详见文末
+> 「Round-8」「Round-9」两节。以下 Round-5 / Round-6 / Round-7 小节按时间顺序保留当时的原始数值，
+> **不做回溯性改写**（`stage_pass=false` 属于历史事实）。
+
 * **脚本**：`test_remote.py --stage 5 --device cpu`（`script_sha256` 见 `report_run5.json._meta`）
 * **执行设备**：本地 CPU（远端 A100 不可达：`remote_bridge.py push` 返回 `workspace "Penrose" has no agents`）
 * **总耗时**：`wall_seconds = 41.209`（W1 20.077+4.911+0.239 / W2 2.037 / W4 8.009 / W3 其余）
@@ -287,4 +293,194 @@ python audit_integrity_gate.py                                     # AUDIT-GATE 
 python test_remote.py --stage 5 --device cpu --out-dir workspace\experiment_log\v2_stage5
 # -> report.json（本目录已另存为 report_run7.json，控制台 run7_console.txt）
 ```
+
+
+---
+
+# Round-8（2026-12-05，`report_run8.json` / `run8_console.txt`，`wall = 42.775 s`）——W4 回退到 5/8（负结果）
+
+**审批方案 A 原文施工，零调参。** 四处改动全在 `penrose_v2/wavepacket_mpu.py`：
+
+1. `geometric_gate` 行标记 + `_refine_varpro` 冻结：闭式几何门控的 `centers / kappa_axis / kappa_obl`
+   与 0 维结晶粒子走**同一条冻结口径**（`κ_d = −ln η/Δ_d` 是「最近异值层级必须严格进入真空」的
+   唯一解，σ>0 的扩散噪声会让 Adam 把它压到 0.84、把中心从 96 推到 90.44）。
+2. `_scan_pairs(..., dims=)`：全局二维配对只允许**全局非常量维**参与（死维上 φ≡常数，与任一活跃维
+   组成的二维波与一维波逐点退化，却因频率不同而不共线，会以同分数混进候选池）。
+3. 门控切片池允许**同维次强谐波**（`(d, f)` 去重，最多 5 根）：给 $v_2=-h_2$ 这种「线性锯齿律」
+   在环面上补 2/3 阶谐波（$\sin(2\pi h/256)$ 在 $\pm96$ 处开始回头，单靠一阶拟合不闭合）。
+4. **简约先验（MDL / 几何 AICc 口径）**：`score = LOOCV · (1 + p_geo/N)`，
+   其中 `p_geo = ‖ω‖₀ + ‖κ_axis‖₀ + 2·‖a‖₀`。闭式回归的 LOOCV 只惩罚「线性列数」（恒为 2），
+   完全看不见非线性几何支撑的复杂度差异，二次复合包可以在 47 个样本上以 0.1% 的「改进」截胡。
+
+## 结果（负结果，如实记录）
+
+| 指标 | Round-7 | **Round-8** | 判定 |
+| :--- | --: | --: | :-- |
+| W4 `packets` | 24 | **21** | — |
+| W4 `train_rel_err` | 2.048e-04 | **1.3089e-04** | 拟合更好 |
+| W4 训练闭环 | 24/24 | **24/24** | ✔ |
+| W4 `max_stall_drift` | 0.0 | **0.0** | ✔ |
+| W4 heldout 闭环 | 6/8 | **5/8（回退）** | ✘ |
+| 失败序列 | `[0,2,3] [1,2,3]` | **`[0,4,4] [0,2,3] [1,2,3]`** | 回退 |
+
+W1 / W2 / W3 全部指标（含 `diffusion_ablation_delta`）与 Round-6/7 **逐位相同**：
+
+| 实验 | 指标 | Round-8 实测 |
+| :--- | :--- | --: |
+| W1 | `heldout_total / oblique / xor` | 5.3637261e-06 / 1.6327966e-05 / 2.1870274e-06 |
+| W1 | `diffusion_ablation_delta` / `packets` | −2.0272137e-06 / 16 |
+| W2 | `macro / special / vacuum` | 1.0335221e-05 / 2.2898788e-04 / **0.0** |
+| W2 | `packets` / `localized` | 9 / 6 |
+| W3 | `wrap / perm_dup / identity` | 1.7763568e-13 / **0.0** / 4.2881497e-13 |
+
+> 结论：Round-8 的四处改动**没有动到 W1/W2/W3 的代码路径**（W2 的 32 维均匀随机坐标
+> $\Delta_d\approx1.5\times10^{-4}$ 低于解析扩散地板 $\Rightarrow$ `_geometric_kappa` 全拒），
+> 但 W4 由 6/8 回退到 5/8，说明「MDL 税 + 几何门控冻结」这组改动**单独不成立**，
+> 真正的缺口另有其物（Round-9 定位）。
+
+## 归因仪器（`probe_qneg_stepaudit_run9.txt`）
+
+在 Round-8 的每一步贪心生长里，把理论必需的探针包与当前候选池**并排打分**，直接看到：
+
+| 步骤 | 残差最大点 `i*`（前 5 维） | 探针包 | LOOCV 降幅 | 是否在候选池 |
+| :--- | :--- | :--- | --: | :-: |
+| P13 (σ=4) | `[96, −96, 0, 0, 48]` | `κ₀(0) ∧ ω₂(1)` | 12.7% | **OUT** |
+| P14 (σ=4) | `[64, −96, 32, 0, 96]` | `κ₀(0) ∧ ω₂(1)` | 19.8% | **OUT** |
+| P15 (σ=4) | `[64, −96, 32, 0, 96]` | `κ₀(0) ∧ ω₂(1)` | 25.9% | **OUT** |
+| P18 (σ=4) | `[−32, −64, 96, 0, 96]` | `ω₁(1)` / `κ₀(0) ∧ ω₂(2)` | 34.5% / 14.7% | **OUT** |
+
+即：**不是打分输给了对手，而是根本没有进候选池**。同时可见模型被迫用
+`ω=(h₀:2, h₂:−1)` 二维异频交叉波、`κ₂(32) ∧ ω₀(3)` 单层点门、`ridge(h₀+h₂)`（κ=104）
+去填坑 —— 这三样正是 W4 在唯一未见对称点 `(a,b)=(2,3)` 上捅出 110.9 的直接来源。
+
+## 复现
+
+```
+python -m py_compile penrose_v2/wavepacket_mpu.py test_remote.py   # COMPILE_OK
+python audit_integrity_gate.py                                     # AUDIT-GATE PASS
+python test_remote.py --stage 5 --device cpu --out-dir workspace\experiment_log\v2_stage5
+# -> report.json（本目录已另存为 report_run8.json，控制台 run8_console.txt）
+```
+
+
+---
+
+# Round-9（2026-12-05，`report_run9.json` / `run9_console.txt`，`wall = 50.933 s`）——**全绿（`stage_pass = true`）**
+
+## 病根：`q_pos` 只有「正相关半支」，缺了它的对称孪生兄弟 `q_neg`
+
+`_candidates` 候选 C 里，`proj_star = ⟨r, r_{i*}⟩` 被按符号切成两半，但只保留了一半：
+
+```python
+q_pos = torch.clamp(proj_star, min=0.0).pow(2)      # 与残差最大点同向的那一族
+# q_neg = clamp(−proj_star, 0)²                     # ← 完全缺失
+```
+
+一旦某颗全局载波（W4 的 `ω₂(1)`）先粗拟合掉一层，环面 sin 载波在**另一层头上必然留下严格反号的残差**：
+
+* 只要 `i_star`（最大残差点）落在正半支，`c_star` 的 `h₀ = ±64 ≠ 0`，
+  `_concentrated_dims` 只能围绕 `c_star` 切出 `κ₂(32)` / `κ₄(96)`；
+* **永远看不到反号族的锚点 `i_neg = argmax q_neg`** —— 它恰恰落在另一族的集中层上
+  （`h₀ = 0` 的停顿层，或 $h_4=48$ 的 stage-1 层）；
+* 于是「把反号层从全局载波里抠出来」的正牌基元 `κ₀(0) ∧ ω₂(1)` 在 P13/P14/P15 连着三步拥有
+  12.7% / 19.8% / 25.9% 的 LOOCV 收益，却始终 `OUT`。
+
+## 修改（仅 `_candidates` 末尾 +48 行，零新超参 / 零计数 / 零频次）
+
+与 `q_pos` **逐字对称**：`q_neg = clamp(−proj_star, 0)²`，锚点换成反相关峰
+`i_neg = argmax q_neg`、`c_neg = u64[i_neg]`，其余（`_concentrated_dims` 集中维判据 /
+`_geometric_kappa` / `_vacuum_env` / `_effective_support ≥ _MIN_SLICE_SUPPORT` 族守卫 /
+`_varying_dims` + `_scan_axis` 切片内载波扫描）全部**复用同一套闭式算子**。
+`proj_star` 由去重规范化后的 `(u_u, v_u)` 与确定性 `argmax` 给出 ⇒ W3 的排列/重复不变性逐 bit 保持。
+
+## 消融矩阵（`probe_qneg_grid_run9.txt` / `probe_qneg_ablation_run9.txt`）
+
+| # | 配置 | MDL 税 | `actAx` | `q_neg` | 包数 | train | **heldout** | `max_s2_err` |
+| :-: | :--- | :-: | :-: | :-: | --: | :-: | :-: | --: |
+| 1 | Round-8 现状 | ✔ | ✘ | ✘ | 21 | 24/24 | 5/8 | 110.92 |
+| 2 | `NoMDL_Edit123` | ✘ | ✘ | ✘ | 23 | 24/24 | 6/8 | — |
+| 3 | `4a_actAx_only_MDL` | ✔ | ✔ | ✘ | 22 | 24/24 | 5/8 | 90.43 |
+| 4 | `2_ineg_only_noMDL` | ✘ | ✘ | ✔ | 24 | 24/24 | 5/8 | — |
+| 5 | **`4b_ineg_only_MDL`** | ✔ | ✘ | ✔ | 20 | 24/24 | **8/8** | **2.508** |
+| 6 | **`4c_actAx+ineg_MDL`** | ✔ | ✔ | ✔ | 20 | 24/24 | **8/8** | **2.508** |
+| 7 | `5_actAx+ineg_noMDL_noKfo` | ✘ | ✔ | ✔ | 24 | 24/24 | 5/8 | — |
+
+**两个关键事实**：
+
+* `q_neg` 必须与 Round-8 已落地的「MDL 税 + 几何门控冻结」**协同**：任一单独存在都只有 5–6/8；
+* `actAx`（活跃维扫描 / 同维多样性）在第 5、6 组中**逐位不产生任何差异** ⇒ 最终施工**只采纳 `q_neg`**
+  （奥卡姆剃刀：最小改动、最少新增代码）。
+
+## 最终结果（`report_run9.json`，一次运行通过，无重试）
+
+```
+VERDICT = {"w1_wavepacket_beats_forest": true, "w2_wave_particle_unification": true,
+           "w3_algebraic_laws": true, "w4_closed_loop_sequence": true, "all_pass": true}
+stage_pass = true   wall_seconds = 50.933
+```
+
+| 实验 | 门槛 | Round-8 | **Round-9** | 判定 |
+| :--- | :--- | --: | --: | :-- |
+| W1 `heldout_total_rel_err` | < 0.20 | 5.3637e-06 | **5.3637e-06（逐位相同）** | ✔ |
+| W1 `oblique / xor` | 各 < 半森林 | 1.6328e-05 / 2.1870e-06 | **1.6328e-05 / 2.1870e-06** | ✔✔ |
+| W1 `diffusion_ablation_delta` / `packets` | — | −2.0272e-06 / 16 | **−2.0272e-06 / 16** | — |
+| W2 `macro / special` | <0.08 / <0.05 | 1.0335e-05 / 2.2899e-04 | **1.0335e-05 / 2.2899e-04** | ✔ |
+| W2 `localized_vacuum_max_abs` | **== 0.0** | 0.0 | **0.0** | ✔ |
+| W2 `packets / localized` | ≥6 粒子 | 9 / 6 | **9 / 6** | ✔ |
+| W3 `wrap / identity` | <1e-11 | 1.776e-13 / 4.288e-13 | **1.776e-13 / 4.288e-13** | ✔ |
+| W3 `perm_dup_max_abs_diff` | == 0.0 | 0.0 | **0.0** | ✔ |
+| W4 `packets` | — | 21 | **20** | — |
+| W4 `train_rel_err` | — | 1.3089e-04 | **1.0223e-04** | 更好 |
+| W4 训练闭环 | 24/24 | 24/24 | **24/24（`accuracy = 1.0`）** | ✔ |
+| W4 `max_stall_drift` | == 0.0 | 0.0 | **0.0** | ✔ |
+| W4 heldout 闭环 | ≥ 7/8 | 5/8 | **8/8（`accuracy = 1.0`）** | ✔ |
+| — | `stage_pass` | false | **true** | ✔ |
+
+补充指标（同一次运行）：W1 无扩散消融 `heldout_total 3.3365e-06`、位平面森林 `0.8197`、
+`noise_omega/a/kappa_zero_frac = 1.0`；W2 `macro_int8 1.1108e-02`、`special_int8 4.6156e-03`；
+W3 `mean_A_far_same 1.26298e-02` vs `mean_A_diff 1.71690e-08`（**7.35×10⁵ 倍**）。
+
+**零回归已证实**：W1 / W2 / W3 的全部指标与 Round-8 **逐位相同** —— `q_neg` 半支在
+W1（N=512 连续场）/ W2（32 维均匀随机坐标，$\Delta_d$ 低于扩散地板）/ W3（代数律）上从不被触发。
+
+## 决定性证据：`heldout_s2_audit`（唯一「训练集可能没见过」的状态）
+
+| heldout | 目标 `v₂` | Round-8 预测 | **Round-9 预测** | Round-9 误差 |
+| :--- | --: | --: | --: | --: |
+| `[0,2,3]` ✔ | +32 | −24.958 | **+34.505** | **2.505**（Round-8 为 56.958） |
+| `[1,2,3]` ✔ | +32 | −24.956 | **+34.508** | **2.508**（Round-8 为 56.956） |
+| 其余 6 条 | — | ≤0.3 | ≤0.3 | 0.001 ~ 0.019 |
+
+误差整体下降 **22.7 倍**，且全部落在 `dim 2`（其余 4 维 ≤0.051），取整（容差 0.5）后 8 条全部命中，
+闭环 8/8 精准发射并归零复位。
+
+## 波包层结构（`packet_geometry`，20 颗）
+
+* `P11 = κ₀(20.456 @ h₀=0) ∧ ω₂(1)` —— **正是 Round-7/8 一直长不出来的「层级门 ∧ 层内奇次载波」基元**；
+* `P05 = κ₄(9.706 @ h₄=96) ∧ ω₁(4)`、`P18 = κ₂(20.456) + κ₄(9.706) ∧ ω₀(1)`；
+* `P07 / P08 = κ₁(20.456) + κ₄(9.706) ∧ ridge(h₀ − h₂)` —— 精准的 `A == B` 相等带；
+* **零颗 0 维结晶粒子**（`localized_packets = 0`）、**零颗 `ridge(h₀+h₂)` 尖刀**
+  （Round-8 那颗 κ=104 的假带消失）；
+* `layer_summary`：`packets=20 / focused=11 / geometric_gate=11 / omega_nonzero=21 / localized=0`。
+
+## 复现
+
+```
+python -m py_compile penrose_v2/wavepacket_mpu.py                  # COMPILE_OK
+python audit_integrity_gate.py                                     # AUDIT-GATE PASS
+python test_remote.py --stage 5 --device cpu --out-dir workspace\experiment_log\v2_stage5
+# -> report.json（本目录已另存为 report_run9.json，控制台 run9_console.txt）
+```
+
+### 本目录归档件（Round-9）
+
+| 文件 | 内容 |
+| :--- | :--- |
+| `report_run9.json` / `run9_console.txt` | 本轮完整原始报告与控制台输出 |
+| `probe_qneg_stepaudit_run9.txt` | 逐步探针审计（`κ₀(0)∧ω₂(1)` 为何始终 `OUT`） |
+| `probe_qneg_grid_run9.txt` | MDL × `actAx` × `q_neg` 因子消融网格 |
+| `probe_qneg_ablation.py` / `probe_qneg_ablation_run9.txt` | 决定性消融脚本快照与其输出（`4b` 8/8 + W1/W2/W3 复核） |
+
+
+
 
