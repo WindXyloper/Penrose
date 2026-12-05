@@ -2338,6 +2338,79 @@ def _v22_exp_w4(
     layer, audit = trainer.fit(u_pairs.to(device), v_pairs.to(device))
     wavepacket_wall = round(time.time() - started, 3)
 
+    def packet_geometry() -> List[Dict[str, object]]:
+        """只读审计（不参与任何训练/判决）：每颗波包的支撑热力学。
+
+        用来一眼分辨模型到底长出了「门控 ∧ 相等带 × 载波」的三元统一波包，
+        还是退化成了死记单个 (h₀,h₂) 坐标的针：三元组的特征是同一颗包里
+        同时出现 κ_axis（层门控）+ oblique（相等带 a=e_i±e_j）+ ω（载波维）。
+        """
+        rows: List[Dict[str, object]] = []
+        for idx in range(len(layer)):
+            om = layer.omega[idx]
+            ks = layer.kappa_axis[idx]
+            ob = layer.oblique_a[idx]
+            kb = layer.kappa_obl[idx]
+            rows.append(
+                {
+                    "omega": [
+                        [int(d), float(om[d])] for d in range(dim) if abs(float(om[d])) > 0.5
+                    ],
+                    "kappa_axis": [
+                        [int(d), round(float(ks[d]), 3)] for d in range(dim) if float(ks[d]) > 1e-3
+                    ],
+                    "oblique": [
+                        [
+                            [int(d), float(ob[r][d])]
+                            for d in range(dim)
+                            if abs(float(ob[r][d])) > 0.5
+                        ]
+                        for r in range(int(ob.shape[0]))
+                        if float(kb[r]) > 1e-3
+                    ],
+                    "kappa_obl": [
+                        round(float(kb[r]), 3)
+                        for r in range(int(kb.shape[0]))
+                        if float(kb[r]) > 1e-3
+                    ],
+                    "center": [
+                        [int(d), round(float(layer.centers[idx][d]), 2)]
+                        for d in range(dim)
+                        if abs(float(layer.centers[idx][d])) > 1e-6
+                    ],
+                }
+            )
+        return rows
+
+    def heldout_s2_audit() -> List[Dict[str, object]]:
+        """只读审计：8 条 heldout 序列在**唯一可能没见过的状态 s2** 上的逐维预测 vs 目标。
+
+        s2 是整条闭环轨迹里唯一会随 (m,a,b) 变化的 u（其余 zero/s0/s1/stage1/stage2 的
+        同类状态都在训练集里出现过），因此 s2 处的逐维误差直接指出第一次跳轨发生在哪一维。
+        """
+        rows: List[Dict[str, object]] = []
+        for m, a, b in held:
+            s2 = torch.zeros(dim, dtype=torch.int8)
+            s2[0] = V22_SYM_VAL[int(b)]
+            s2[1] = V22_SYM_VAL[int(m)]
+            s2[2] = V22_SYM_VAL[int(a)]
+            s2[4] = 96
+            y = _v22_task_label(int(m), int(a), int(b))
+            tgt = torch.zeros(dim, dtype=torch.int8)
+            tgt[3] = -64 if y == 0 else 64
+            tgt[4] = -96
+            want = torus_diff(tgt, s2).to(torch.float64)
+            got = layer.forward(s2.unsqueeze(0).to(device))[0].detach().to("cpu")
+            rows.append(
+                {
+                    "sequence": [int(m), int(a), int(b)],
+                    "target": [int(x) for x in want.tolist()],
+                    "pred": [round(float(x), 3) for x in got.tolist()],
+                    "abs_err": [round(float(x), 3) for x in (got - want).abs().tolist()],
+                }
+            )
+        return rows
+
     def layer_step(h_in: torch.Tensor) -> torch.Tensor:
         return layer.forward(h_in.unsqueeze(0), quantize_step=True)[0]
 
@@ -2409,6 +2482,8 @@ def _v22_exp_w4(
         "max_stall_drift": float(max_stall),
         "heldout_records": wp_held_records,
         "train_records": wp_train_records,
+        "packet_geometry": packet_geometry(),
+        "heldout_s2_audit": heldout_s2_audit(),
         "bitplane_forest": {
             "trees": int(forest_audit["num_trees"]),
             "tree_split_dims": forest_audit["tree_split_dims"],

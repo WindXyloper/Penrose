@@ -742,6 +742,20 @@ class DiffusionWavepacketTrainer:
             return 0.0
         return (s1 * s1) / s2
 
+    def _vacuum_env(self, q: torch.Tensor) -> torch.Tensor:
+        """与 `TorusWavepacketLayer.features` **逐点同口径**的真空截断包络（已平方）。
+
+        切片权重 `w_slice` 的语义是「这颗门在自己的层级上到底开着多大」，因此它必须就是
+        前向里的那个包络 `(clamp(exp(−Q)−η,0)/(1−η))²`，而不是裸的 `exp(−Q)`：后者在
+        相邻层级处留着 η 长尾（W4 的 h₄=48/0 对 h₄=96 门恰好各留 ≈0.05），`r_slice`
+        于是把邻层残差当成本层残差去拟合，`_effective_support(w_slice)` 也不再等于
+        「本层样本数」（层守卫用它的有效支撑判族，长尾会让 1 个孤立点冒充 2 点族）。
+        """
+        eta = float(self.eta_final)
+        denom = max(1.0 - eta, _TINY)
+        env = torch.clamp(torch.exp(-q) - eta, min=0.0) / denom
+        return env * env
+
     def _geometric_kappa(
         self,
         u64: torch.Tensor,
@@ -824,20 +838,27 @@ class DiffusionWavepacketTrainer:
         resid: torch.Tensor,
         freqs: Sequence[int],
         top_k: int = 4,
+        dims: Optional[Sequence[int]] = None,
     ) -> List[Tuple[float, int, int]]:
         """1D 轴向残差频谱扫描，返回按 (-score, f, d) 排序的 top_k。
 
         纯 DFT 投影 `‖z_fᴴ r‖²`（z_f = exp(+iθ)），不做任何归一化，因此残差量级
         直接决定排序，无需额外超参。全局残差与门控切片残差共用此尺子。
+
+        `dims` 限定扫描哪些维（默认全体）。**门控切片内的扫描必须传入
+        `_varying_dims(...)`**：恒定维的相位因子在切片内是常数，其打分与 f 无关、
+        全部退化成「切片残差的直流和」，于是十几根恒定维并列霸占 top-k（见
+        `add_gated_family` 的推导注释），把真正在该层内变化的载波维挤出候选池。
         """
         resid_c = resid.to(torch.complex128)
         scores: List[Tuple[float, int, int]] = []
+        scan_dims = range(self.dim) if dims is None else [int(d) for d in dims]
         for f in freqs:
             ang = (TWO_PI_OVER_MOD * float(f)) * u64
             phase = torch.complex(torch.cos(ang), -torch.sin(ang))  # exp(-iθ)
             corr = phase.t() @ resid_c  # [D, D]
             energy = corr.abs().pow(2).sum(dim=1)
-            for d in range(self.dim):
+            for d in scan_dims:
                 val = float(energy[d].item())
                 if val > 0.0:
                     scores.append((val, int(f), int(d)))
@@ -944,6 +965,34 @@ class DiffusionWavepacketTrainer:
             conc.append((var_t / var_r, d))
         conc.sort(key=lambda it: (it[0], it[1]))
         return [d for _ratio, d in conc[: int(top_k)]]
+
+    def _varying_dims(
+        self,
+        u64: torch.Tensor,
+        w: torch.Tensor,
+        exclude: Sequence[int] = (),
+    ) -> List[int]:
+        """切片 `w` 内**真正在变化**的维（加权方差 > 1e-6）——载波扫描的合法定义域。
+
+        这是 `_concentrated_dims` 里 `var_r ≤ 1e-6 ⇒ 无切分能力` 那条几何判据的另一半用法：
+        恒定维既不可能是门控轴，也不可能是载波轴。在恒定维上开 ω 得到的列与直流列逐点
+        共线（`_is_collinear_last` 必然判死），却会先占满 `_scan_axis` 的 top-k 名额。
+        """
+        w_pos = w.clamp(min=0.0)
+        total = float(w_pos.sum().item())
+        if total <= 1e-12:
+            return []
+        excl = set(int(x) for x in exclude)
+        out: List[int] = []
+        for d in range(self.dim):
+            if d in excl:
+                continue
+            col = u64[:, d]
+            mu = float((w_pos * col).sum().item()) / total
+            var = float((w_pos * (col - mu) ** 2).sum().item()) / total
+            if var > 1e-6:
+                out.append(d)
+        return out
 
     def _candidates(
         self,
@@ -1096,8 +1145,33 @@ class DiffusionWavepacketTrainer:
                 return  # 切片里连 2 个样本都没有 ⇒ 孤立点，交给候选 D 的全维有界粒子
             used_set = set(int(x) for x in used_dims)
             cands.append(build(zero_d.clone(), center=c_star, kappa_axis=k_gate))
+            # 切片内的载波扫描必须**先剔掉切片内恒定的维**（`_varying_dims`）：恒定维的相位
+            # 因子在切片内是常数，其 DFT 打分与 f 完全无关、全部退化成「切片残差的直流和」，
+            # 于是十几根恒定维（W4 的 h₄=96 切片里 h₃ 与 h₅…h₁₅ 共 12 根）以同一分数并列
+            # 霸占 top-k，真正在该层内变化的 h₀/h₁/h₂ 被挤出候选池。在恒定维上开 ω 得到的列
+            # 与直流列逐点共线（必被 `_is_collinear_last` 判死），却先占掉名额 —— 结果就是
+            # 「阶段门控 ∧ 相等带 ∧ 模式载波」三元组里的 ω 永远是废列，三元波包在结构上
+            # 根本生不出来，模型只能退化成「门控直流 + 全局正弦」的插值器（W4 的 6/8 根因）。
+            varying = self._varying_dims(u64, w_slice, exclude=used_set)
+            if not varying:
+                return
             r_slice = resid * w_slice.unsqueeze(-1)
-            s_axis = self._scan_axis(u64, r_slice, slice_freqs, top_k=3)
+            # 两条互补的尺子：幅值口径 `r_slice`（同相叠加的残差）+ 同向正相关口径
+            # `r_slice_pos`（只保留与残差最大点 r_{i*} 同向的部分，撤掉反号族）。
+            # W4 的 h₄=96 切片里 m=0 / m=1 两族的 v₁ / v₃ 完全反号，幅值扫描让它们相互抵消，
+            # 只有同向投影才看得见 h₁ 这根载波；A==B 的等值脊线也是靠它才冲得上榜首。
+            r_slice_pos = resid * (w_slice * torch.clamp(proj_star, min=0.0)).unsqueeze(-1)
+            s_axis: List[Tuple[float, int, int]] = []
+            seen_ax: set = set()
+            for _item in list(
+                self._scan_axis(u64, r_slice, slice_freqs, top_k=3, dims=varying)
+            ) + list(self._scan_axis(u64, r_slice_pos, slice_freqs, top_k=3, dims=varying)):
+                key_ax = int(_item[2])
+                # 同一维只留其最强频率：一维的多阶谐波不得把别的待清理维挤出候选池，
+                # 各维的 2/3/4 阶谐波交给后续贪心轮次继续补（残差会自己把它们顶上来）。
+                if key_ax not in seen_ax:
+                    seen_ax.add(key_ax)
+                    s_axis.append(_item)
             added_c = 0
             for _sc, f_c, d_c in s_axis:
                 if d_c in used_set:
@@ -1106,16 +1180,12 @@ class DiffusionWavepacketTrainer:
                 om[d_c] = float(f_c)
                 cands.append(build(om, center=c_star, kappa_axis=k_gate))
                 added_c += 1
-                if added_c >= 2:
+                if added_c >= 3:
                     break
             if num_obl <= 0:
                 return
             # 切片内 2D 载波扫描：`r_slice` 走原始残差（幅值口径），`r_slice_pos` 只保留与
-            # 「残差最大点 r_{i*}」**同向**的部分（纯几何内积符号，零计数零频次）。后者是必需的：
-            # W4 的 h₄=96 切片里 m=0 / m=1 两族的 v₃ 完全反号，原始残差扫描让二者相互抵消，
-            # (h₀, h₂) 这条「相等带」永远排不进 top-4；同向投影撤掉反号族后，A==B 的等值脊线
-            # 一次就能冲到榜首，ψ = 阶段门控 ∧ 相等带 ∧ 模式载波 的三元组合才真正被提出来。
-            r_slice_pos = resid * (w_slice * torch.clamp(proj_star, min=0.0)).unsqueeze(-1)
+            # 「残差最大点 r_{i*}」**同向**的部分（纯几何内积符号，零计数零频次）。
             s_pairs: List[Tuple[float, int, int, int, int, int]] = []
             seen_sp: set = set()
             for _item in list(self._scan_pairs(u64, r_slice_pos, slice_freqs, top_k=2)) + list(
@@ -1163,10 +1233,15 @@ class DiffusionWavepacketTrainer:
                                 kappa_obl=obj_k,
                             )
                         )
-                        # 门控 × 斜向 × 切片内 top-1 载波：ψ_m 原生可同时开 κ_axis/κ_obl/ω，
+                        # 门控 × 斜向 × 切片内载波：ψ_m 原生可同时开 κ_axis/κ_obl/ω，
                         # 这是「阶段门控 ∧ 相等带 ∧ 模式翻转」三元组合的唯一打包形式。
-                        if s_axis:
-                            _sc2, f_o, d_o = s_axis[0]
+                        # 载波维必须避开门控维（`used_set`）与斜向带自身的两维（a_i / b_i）：
+                        # 在带自身的两维上开 ω 会把「相等带」变成斜纹，它在训练集里只覆盖
+                        # (−32, +32) 一侧，(32, −32) 就成了无法外推的死角（W4 那两个 6/8 失败点）。
+                        added_t = 0
+                        for _sc2, f_o, d_o in s_axis:
+                            if int(d_o) in used_set or int(d_o) in (int(a_i), int(b_i)):
+                                continue
                             om = zero_d.clone()
                             om[int(d_o)] = float(f_o)
                             cands.append(
@@ -1178,6 +1253,9 @@ class DiffusionWavepacketTrainer:
                                     kappa_obl=obj_k,
                                 )
                             )
+                            added_t += 1
+                            if added_t >= 2:
+                                break
                 added_o += 1
                 if added_o >= 2:
                     break
@@ -1190,8 +1268,8 @@ class DiffusionWavepacketTrainer:
             k_gate, ok_gate = self._geometric_kappa(u64, c_star, sigma, (int(d_gate),))
             if not ok_gate:
                 continue
-            w_g = torch.exp(
-                -k_gate[d_gate]
+            w_g = self._vacuum_env(
+                k_gate[d_gate]
                 * torch.sin(PI_OVER_MOD * (u64[:, d_gate] - c_star[d_gate])).pow(2)
             )
             add_gated_family(k_gate, w_g, (int(d_gate),))
@@ -1213,8 +1291,8 @@ class DiffusionWavepacketTrainer:
                     continue
                 seen_pairs.add(pair_key)
                 k_gate2 = k_gate + k_sub
-                w_g2 = w_g * torch.exp(
-                    -k_sub[d_sub]
+                w_g2 = w_g * self._vacuum_env(
+                    k_sub[d_sub]
                     * torch.sin(PI_OVER_MOD * (u64[:, d_sub] - c_star[d_sub])).pow(2)
                 )
                 add_gated_family(k_gate2, w_g2, (int(d_gate), int(d_sub)))
