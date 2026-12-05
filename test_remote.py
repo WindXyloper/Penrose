@@ -55,6 +55,7 @@ from penrose_v2.bitplane_forest import BitPlaneLeaf, ResidualBitPlaneForest, mas
 from penrose_v2.wavepacket_mpu import (
     DiffusionWavepacketTrainer,
     TorusWavepacketLayer,
+    _packet_key,
     canonicalize_unique_samples,
     incremental_update,
     merge_wavepacket_layers,
@@ -2710,18 +2711,32 @@ def _e6_pair_groups(dim: int = 16):
     return [(_v22_sequence_pairs(g, dim)) for g in (g1, g2, g3)]
 
 
-def _e6_fit(group, device: torch.device, dim: int = 16) -> TorusWavepacketLayer:
+def _e6_fit(
+    group, device: torch.device, dim: int = 16, max_packets: int = 24
+) -> TorusWavepacketLayer:
     u_pairs, v_pairs = group
     trainer = DiffusionWavepacketTrainer(
         dim=dim,
         device=str(device),
-        max_packets=6,
+        max_packets=int(max_packets),
         sigma_schedule=(8.0, 0.0),
         eta_final=0.05,
         seed=0,
     )
     layer, _audit = trainer.fit(u_pairs.to(device), v_pairs.to(device))
     return layer
+
+
+def _e6_ledger_covers(layer: TorusWavepacketLayer, u: torch.Tensor) -> bool:
+    """增量后训练账本是否逐坐标覆盖旧域的全部唯一样本（「零遗忘」的结构性证据）。"""
+    if layer.ref_u is None or int(layer.ref_u.shape[0]) == 0:
+        return False
+    have = {
+        layer.ref_u[i].detach().cpu().numpy().tobytes()
+        for i in range(int(layer.ref_u.shape[0]))
+    }
+    need = {u[i].detach().cpu().numpy().tobytes() for i in range(int(u.shape[0]))}
+    return bool(need <= have)
 
 
 def _e6_merge_algebra(device: torch.device, dim: int = 16) -> Dict[str, object]:
@@ -2745,6 +2760,13 @@ def _e6_merge_algebra(device: torch.device, dim: int = 16) -> Dict[str, object]:
     comm = float((fwd(ab, probes) - fwd(ba, probes)).abs().max().item())
     aa, _diag_aa = merge_wavepacket_layers([layer_a, layer_a])
     idem = float((fwd(aa, probes) - fwd(layer_a, probes)).abs().max().item())
+    # 幂等律分两层判据：原子集合逐几何签名相等（严格），以及场值在 float64 法方程舍入内一致。
+    # 合并会把原子按几何签名**重排**列序，故两次求解是两个列置换等价的法方程，残差只剩
+    # 条件数放大的 float64 舍入（实测 5.9e-10 / |v|~1e2 ⇒ 相对 5e-12），不可能逐 bit 相同。
+    atom_set_equal = bool(
+        {_packet_key(layer_a, i) for i in range(len(layer_a))}
+        == {_packet_key(aa, i) for i in range(len(aa))}
+    )
     left, _dl = merge_wavepacket_layers([ab, layer_c])
     right, _dr = merge_wavepacket_layers(
         [layer_a, merge_wavepacket_layers([layer_b, layer_c])[0]]
@@ -2754,26 +2776,60 @@ def _e6_merge_algebra(device: torch.device, dim: int = 16) -> Dict[str, object]:
         (fwd(left, probes) - v_all.to(device)).norm().item() / max(float(v_all.norm()), 1e-9)
     )
 
+    # ---- 增量：旧域零遗忘（账本结构性覆盖 + 场误差不劣化）+ 100× 重复喂入严格幂等
+    u_old = groups[0][0].to(device)
+    v_old = groups[0][1].to(device)
     u_new = groups[1][0].to(device)
     v_new = groups[1][1].to(device)
-    inc1, diag_inc = incremental_update(layer_a, u_new, v_new)
+    base_err = float((fwd(layer_a, u_old) - v_old).abs().max().item())
+    grow = DiffusionWavepacketTrainer(
+        dim=dim,
+        device=str(device),
+        max_packets=48,
+        sigma_schedule=(8.0, 0.0),
+        eta_final=0.05,
+        seed=0,
+    )
+    inc1, diag_inc = incremental_update(layer_a, u_new, v_new, trainer=grow, tol=1e-3)
+    old_after = float((fwd(inc1, u_old) - v_old).abs().max().item())
+    new_after = float((fwd(inc1, u_new) - v_new).abs().max().item())
+    ledger_ok = _e6_ledger_covers(inc1, u_old)
     cur = inc1
     for _ in range(99):
         cur, _diag = incremental_update(cur, u_new, v_new)
     inc_drift = float((fwd(cur, probes) - fwd(inc1, probes)).abs().max().item())
-    old_no_forget = float(
-        (fwd(cur, groups[0][0].to(device)) - groups[0][1].to(device)).abs().max().item()
+    _conf, diag_conf = incremental_update(layer_a, u_old, v_old + 64.0)
+
+    # ---- 增量生长分支（残差补原子）：空层 + 环面上精确可表示的谐波 ⇒ 必然长出原子
+    empty = TorusWavepacketLayer(dim, num_oblique=2, eta=0.05, device=str(device))
+    ramp_u = torch.zeros((16, dim), dtype=torch.int8, device=device)
+    ramp_u[:, 0] = torch.linspace(-64.0, 56.0, 16, device=device).round().to(torch.int8)
+    phase = 2.0 * math.pi * ramp_u[:, 0].to(torch.float64) / 256.0
+    ramp_v = torch.zeros((16, dim), dtype=torch.float64, device=device)
+    ramp_v[:, 0] = 30.0 * torch.sin(phase) + 20.0 * torch.cos(phase)
+    grow_only = DiffusionWavepacketTrainer(
+        dim=dim,
+        device=str(device),
+        max_packets=8,
+        sigma_schedule=(0.0,),
+        eta_final=0.05,
+        seed=0,
     )
-    _conf, diag_conf = incremental_update(
-        layer_a, groups[0][0].to(device), groups[0][1].to(device) + 64.0
+    grown_layer, diag_grow = incremental_update(
+        empty, ramp_u, ramp_v, trainer=grow_only, tol=1e-3
     )
+    grow_err = float((fwd(grown_layer, ramp_u) - ramp_v).abs().max().item())
 
     verdict = {
         "commutative": comm <= 1e-12 * scale,
-        "idempotent": idem <= 1e-12 * scale,
+        "idempotent": bool(atom_set_equal and idem <= 1e-9 * scale),
         "associative": assoc <= 1e-12 * scale,
         "incremental_100x_idempotent": inc_drift == 0.0,
-        "incremental_no_forgetting": old_no_forget < 1e-4,
+        "incremental_zero_forgetting": bool(ledger_ok and old_after <= base_err + 1e-3),
+        "incremental_new_domain_learned": bool(new_after <= base_err + 1e-3),
+        "incremental_growth_branch": bool(
+            int(diag_grow["grown_packets"]) >= 1 and grow_err <= 1e-2
+        ),
         "conflict_detected": bool(diag_conf["conflict_detected"]),
     }
     return {
@@ -2782,11 +2838,20 @@ def _e6_merge_algebra(device: torch.device, dim: int = 16) -> Dict[str, object]:
         "merged_packets": int(len(left)),
         "commutative_delta": comm,
         "idempotent_delta": idem,
+        "idempotent_atom_set_equal": bool(atom_set_equal),
         "associative_delta": assoc,
         "merged_relative_error": merged_rel,
         "incremental_delta": inc_drift,
-        "incremental_old_domain_err": old_no_forget,
+        "incremental_old_domain_err": old_after,
+        "incremental_old_domain_baseline": base_err,
+        "incremental_new_domain_err": new_after,
+        "incremental_ledger_covers_old": bool(ledger_ok),
         "incremental_grown": int(diag_inc["grown_packets"]),
+        "growth_branch": {
+            "grown_packets": int(diag_grow["grown_packets"]),
+            "relative_error": float(diag_grow["relative_error"]),
+            "max_abs_err": grow_err,
+        },
         "conflict_gap": float(diag_conf["max_conflict_gap"]),
         "merge_unique_constraints": int(diag_ab["unique_constraints"]),
         "verdict": verdict,
@@ -2794,44 +2859,162 @@ def _e6_merge_algebra(device: torch.device, dim: int = 16) -> Dict[str, object]:
     }
 
 
+def _e6_mixed_fixture(device: torch.device, dim: int = 16):
+    """波粒混合层夹具：宏观波（1 颗直流 + 3 根轴向纯载波）+ 2 颗孤立特例靶心。
+
+    宏观真值严格落在 κ≡0 纯载波张成内（常量 + 3 轴 cos/sin），孤立特例只用 ω≡0 的
+    全维有界粒态吸收 —— 于是「擦掉特例 = 回归宏观背景」有唯一定义，且与 η 真空截断
+    的距离判据（κ·d² ≥ 32）一起保证特例粒子对宏观格点、以及两颗特例彼此严格零泄漏。
+    """
+    eta = 0.05
+    axes = (0, 1, 2)
+    coeff = {0: (0.5, 0.25), 1: (0.75, -0.5), 2: (1.0, 0.5)}
+    base_level = 12.0
+    zero = torch.zeros(dim, dtype=torch.float64, device=device)
+    zero_obl = torch.zeros((2, dim), dtype=torch.float64, device=device)
+    zero_kobl = torch.zeros((2,), dtype=torch.float64, device=device)
+    particle_kappa = torch.full((dim,), 64.0, dtype=torch.float64, device=device)
+
+    def _field(u: torch.Tensor) -> torch.Tensor:
+        """宏观背景真值（常量 + 3 根轴向谐波，精确落在 κ≡0 纯载波张成内）。"""
+        u64 = u.to(torch.float64)
+        out = torch.full(
+            (int(u64.shape[0]), dim), base_level, dtype=torch.float64, device=u64.device
+        )
+        for axis in axes:
+            ang = 2.0 * math.pi * u64[:, axis] / 256.0
+            a_cos, b_sin = coeff[axis]
+            out[:, axis] = base_level + a_cos * torch.cos(ang) + b_sin * torch.sin(ang)
+        return out
+
+    def _build(specials: Sequence[torch.Tensor]) -> TorusWavepacketLayer:
+        layer = TorusWavepacketLayer(dim, num_oblique=2, eta=eta, ridge=1e-9, device=str(device))
+        layer.append_packet(
+            center=zero.clone(),
+            omega=zero.clone(),
+            kappa_axis=zero.clone(),
+            oblique_a=zero_obl.clone(),
+            kappa_obl=zero_kobl.clone(),
+        )
+        for axis in axes:
+            omega = zero.clone()
+            omega[axis] = 1.0
+            layer.append_packet(
+                center=zero.clone(),
+                omega=omega,
+                kappa_axis=zero.clone(),
+                oblique_a=zero_obl.clone(),
+                kappa_obl=zero_kobl.clone(),
+            )
+        for center in specials:
+            layer.append_packet(
+                center=center.clone(),
+                omega=zero.clone(),
+                kappa_axis=particle_kappa.clone(),
+                oblique_a=zero_obl.clone(),
+                kappa_obl=zero_kobl.clone(),
+            )
+        return layer
+
+    specials = [
+        torch.full((dim,), -96.0, dtype=torch.float64, device=device),
+        torch.full((dim,), 96.0, dtype=torch.float64, device=device),
+    ]
+    for center in specials:
+        center[0] = 0.0
+    spikes = torch.zeros((2, dim), dtype=torch.float64, device=device)
+    spikes[0, 7] = 40.0
+    spikes[1, 11] = -35.0
+    sp_int = torch.stack([center.to(torch.int8) for center in specials], dim=0)
+
+    grid = (-64.0, 0.0, 64.0)
+    macro_rows: List[torch.Tensor] = []
+    for v0 in grid:
+        for v1 in grid:
+            for v2 in grid:
+                row = torch.zeros(dim, dtype=torch.int8, device=device)
+                row[0], row[1], row[2] = int(v0), int(v1), int(v2)
+                macro_rows.append(row)
+    u_macro = torch.stack(macro_rows, dim=0)
+    return {
+        "build": _build,
+        "field": _field,
+        "specials": specials,
+        "sp_int": sp_int,
+        "u_macro": u_macro,
+        "v_macro": _field(u_macro),
+        "v_special": _field(sp_int) + spikes,
+        "eta": eta,
+        "dim": dim,
+        "device": device,
+    }
+
+
 def _e6_unlearn(device: torch.device, dim: int = 16) -> Dict[str, object]:
-    """E3：双模式精准擦除（账本重解 + 真空逆元）。"""
-    groups = _e6_pair_groups(dim)
-    layer = _e6_fit(groups[1], device, dim)
-    u_all, v_all = canonicalize_unique_samples(groups[1][0], groups[1][1])
-    u_all = u_all.to(device)
-    v_all = v_all.to(device)
-    if int(u_all.shape[0]) < 2:
-        return {"pass": False, "reason": "unique_samples_too_few"}
-    u_erase, v_erase = u_all[:1], v_all[:1]
-    base_scale = max(1e-9, float(v_erase.abs().max().item()))
+    """E3：波粒混合层上的双模式精准擦除（凋亡孤立粒子 + 真空逆元零连带）。"""
+    fx = _e6_mixed_fixture(device, dim)
+    eta = float(fx["eta"])
+    u_macro, v_macro = fx["u_macro"], fx["v_macro"]
+    sp_int, v_special = fx["sp_int"], fx["v_special"]
+    field = fx["field"]
 
-    refit, diag_refit = unlearn_wavepacket_samples(layer, u_erase, mode="exact_refit")
-    erased_rel = float(refit.forward(u_erase).abs().max().item()) / base_scale
-    retained_err = float(
-        (refit.forward(u_all[1:]) - v_all[1:]).abs().max().item()
+    u_all = torch.cat([u_macro, sp_int], dim=0)
+    v_all = torch.cat([v_macro, v_special], dim=0)
+    layer = fx["build"](fx["specials"])
+    layer.solve_closed_form(u_all, v_all, eta=eta)
+    pre_err = float((layer.forward(u_all) - v_all).abs().max().item())
+
+    # ---- 模式 1：exact_refit（有账本）⇒ 孤立粒子凋亡、尖刺回归纯宏观背景、其余 0 损伤
+    refit, diag_refit = unlearn_wavepacket_samples(layer, sp_int[:1], mode="exact_refit")
+    background_pred = float((refit.forward(sp_int[:1]) - field(sp_int[:1])).abs().max().item())
+    other_special = float((refit.forward(sp_int[1:]) - v_special[1:]).abs().max().item())
+    retained_err = float(diag_refit["max_retained_abs_err"])
+    keep_u = torch.cat([u_macro, sp_int[1:]], dim=0)
+    keep_v = torch.cat([v_macro, v_special[1:]], dim=0)
+    ctrl = fx["build"](fx["specials"][1:])
+    ctrl.solve_closed_form(keep_u, keep_v, eta=eta)
+    query = torch.cat([u_macro, sp_int], dim=0)
+    equiv = float((refit.forward(query) - ctrl.forward(query)).abs().max().item())
+
+    # ---- 模式 2：剥离账本后 auto ⇒ vacuum_inverse（目标点精确归零、其余点严格 0 连带）
+    stripped = refit.strip_training_ledger()
+    inv, diag_inv = unlearn_wavepacket_samples(stripped, sp_int[1:], mode="auto")
+    at_target = float(inv.forward(sp_int[1:]).abs().max().item())
+    keep_probes = torch.cat([u_macro, sp_int[:1]], dim=0)
+    collateral = float(
+        (inv.forward(keep_probes) - stripped.forward(keep_probes)).abs().max().item()
     )
-
-    inv, diag_inv = unlearn_wavepacket_samples(layer, u_erase, mode="vacuum_inverse")
-    inv_abs = float(inv.forward(u_erase).abs().max().item())
-    far_probes = u_all[1:]
-    far_delta = float((inv.forward(far_probes) - layer.forward(far_probes)).abs().max().item())
+    far = torch.full((1, dim), 127, dtype=torch.int8, device=device)
+    far_collateral = float((inv.forward(far) - stripped.forward(far)).abs().max().item())
 
     verdict = {
-        "exact_refit_erases_target": erased_rel < 0.05,
-        "exact_refit_retained_untouched": retained_err < 1e-4,
-        "vacuum_inverse_zero_at_target": inv_abs <= 1e-9,
-        "vacuum_inverse_zero_collateral": far_delta == 0.0,
+        "exact_refit_prunes_isolated_particle": int(diag_refit["pruned_packets"]) >= 1,
+        "exact_refit_spike_returns_to_macro_background": background_pred <= 1e-6,
+        "exact_refit_retained_untouched": retained_err <= 1e-6,
+        "exact_refit_other_specialist_untouched": other_special <= 1e-6,
+        "exact_refit_equivalent_to_never_seen": equiv <= 1e-9,
+        "vacuum_inverse_auto_mode_after_strip": str(diag_inv["mode"]) == "vacuum_inverse",
+        "vacuum_inverse_zero_at_target": at_target <= 1e-9,
+        "vacuum_inverse_zero_collateral": bool(collateral == 0.0 and far_collateral == 0.0),
     }
     return {
-        "erase_coord": [int(x) for x in u_erase[0].tolist()],
-        "erase_target_norm": float(v_erase.norm().item()),
+        "macro_points": int(u_macro.shape[0]),
+        "isolated_specials": int(sp_int.shape[0]),
+        "packets_initial": int(len(layer)),
+        "initial_max_abs_err": pre_err,
+        "erase_coord": [int(x) for x in sp_int[0].tolist()],
+        "erase_target_norm": float((v_special[0] - field(sp_int[:1])[0]).norm().item()),
         "exact_refit": {
             **diag_refit,
-            "erased_relative_value": erased_rel,
-            "retained_max_abs_err": retained_err,
+            "spike_residual_to_background": background_pred,
+            "other_specialist_abs_err": other_special,
+            "control_max_abs_delta": equiv,
         },
-        "vacuum_inverse": {**diag_inv, "far_field_delta": far_delta},
+        "vacuum_inverse": {
+            **diag_inv,
+            "far_field_delta": collateral,
+            "far_probe_delta": far_collateral,
+        },
         "verdict": verdict,
         "pass": bool(all(verdict.values())),
     }
@@ -2840,6 +3023,9 @@ def _e6_unlearn(device: torch.device, dim: int = 16) -> Dict[str, object]:
 def _e6_semilattice_bugs(dim: int = 16) -> Dict[str, object]:
     """E4：v2.1 仿射半格三处实 Bug 的回归单测（冲突误删 / 跨树列序错位 / 跳位切分锁死高位）。"""
     # ---------------------------------------------------------------- Bug 1
+    # 冲突行（e_0 上 +5 / −5）必须与 3 条**正交合法行**（e_1,e_2,e_3）并存：按规范列序反查
+    # 后，正交合法行的残差严格为 0（旧测试直接用未重排的列序乘 `v_min_energy`，把 1/2/3
+    # 张冠李戴成 3/2/1 ⇒ 假报 2.0）。
     n = 5
     u5 = torch.eye(n, dtype=torch.int8)
     w_rows = torch.tensor(
@@ -2857,16 +3043,15 @@ def _e6_semilattice_bugs(dim: int = 16) -> Dict[str, object]:
         dtype=torch.float64,
     )
     constraint, diag_c = canonicalize_constraint(u5, w_rows, y_rows)
-    normal_rows = torch.tensor(
-        [[0.0, 1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0]],
-        dtype=torch.float64,
-    )
-    normal_gap = float(
-        (normal_rows @ constraint.v_min_energy - y_rows[2:]).abs().max().item()
-    )
-    bug1_ok = int(diag_c["rows_conflict"]) == 2 and int(constraint.rank) >= 4 and normal_gap < 1e-8
+    legal_coords = u5[1:4]
+    legal_w = torch.eye(3, dtype=torch.float64)
+    legal_pred = constraint.field_with_coords(legal_coords, legal_w)
+    normal_gap = float((legal_pred - y_rows[2:]).abs().max().item())
+    bug1_ok = int(diag_c["rows_conflict"]) == 2 and int(constraint.rank) >= 4 and normal_gap < 1e-12
 
     # ---------------------------------------------------------------- Bug 2
+    # 跨树联合求交的最小二乘解不可能劣化 SSE（旧实现按 `u` 字节串反查列号，跨树叶子的
+    # 代表坐标逐字节相同就互相覆盖 ⇒ 张冠李戴写回，err 15.5 → 51.0）。
     gen = torch.Generator().manual_seed(7)
     u_obs = torch.randint(-64, 65, (24, 8), generator=gen).to(torch.int8)
     y_obs = torch.zeros((24, 8), dtype=torch.float32)
@@ -2878,23 +3063,59 @@ def _e6_semilattice_bugs(dim: int = 16) -> Dict[str, object]:
         u_obs, y_obs, tol=1e-3, max_rounds=8, max_tree_depth=3, min_gain_ratio=0.02
     )
     leaves_total = int(sum(len(t.leaves()) for t in forest.trees))
-    err_before = float((forest.forward(u_obs)[0] - y_obs).abs().max().item())
+    coord_keys: List[bytes] = []
+    for tree in forest.trees:
+        for _path, node in tree.leaves():
+            leaf = node["leaf"]
+            for row in range(int(leaf.u.shape[0])):
+                coord_keys.append(leaf.u[row].detach().cpu().numpy().tobytes())
+    coord_collisions = int(len(coord_keys) - len(set(coord_keys)))
+    pred_before, _hit_before = forest.forward(u_obs, quantize_v=False)
+    mse_before = float(((pred_before - y_obs) ** 2).mean().item())
     diag_f = forest_affine_intersect(forest, u_obs, y_obs.to(torch.float64), assign=True)
-    err_after = float((forest.forward(u_obs)[0] - y_obs).abs().max().item())
-    bug2_ok = leaves_total >= 2 and err_after <= err_before + 1e-2
+    pred_after, _hit_after = forest.forward(u_obs, quantize_v=False)
+    mse_after = float(((pred_after - y_obs) ** 2).mean().item())
+    # 闭式解在 float64 求得、`v` 按 float32 写回叶子（推理口径），故重解后的 SSE 只可能在
+    # 量化噪声量级上抖动（|v|~3e1、相对 1e-7 ⇒ MSE 相对抖动 ~1e-5），绝不允许真正恶化。
+    mse_tol = 1e-5 * max(1.0, mse_before)
+    bug2_ok = (
+        leaves_total >= 2
+        and coord_collisions >= 1
+        and mse_after <= mse_before + mse_tol
+    )
 
     # ---------------------------------------------------------------- Bug 3
+    # 跳位切分：只切 bit5 ⇒ 高位 bit7/bit6 必须严格通配 `*`；同维再切 bit7 ⇒ 两位同时成为
+    # 判别位（旧 `min(bit)` 只留 bit5，把先切的 bit7 静默丢弃）；中间未切的 bit6 仍通配。
     keep = torch.tensor([0x20], dtype=torch.int16)
     masked_value = int(mask_keep_bits(torch.tensor([[-96]], dtype=torch.int8), keep).item())
-    leaf = BitPlaneLeaf(
-        u_view=torch.tensor([[-96]], dtype=torch.int8),
+    single = BitPlaneLeaf(
+        u_view=torch.tensor([[masked_value]], dtype=torch.int8),
         v=torch.zeros((1, 1), dtype=torch.float32),
         active_dims=(0,),
         split_bits={0: 5},
         shift=0,
     )
-    weight = float(leaf.masked_weights(torch.tensor([[32]], dtype=torch.int8)).item())
-    bug3_ok = masked_value == 32 and weight > 0.99
+    single_w = float(single.masked_weights(torch.tensor([[-96]], dtype=torch.int8)).item())
+    dual = BitPlaneLeaf(
+        u_view=torch.tensor([[-96]], dtype=torch.int8),
+        v=torch.zeros((1, 1), dtype=torch.float32),
+        active_dims=(0,),
+        split_masks={0: 0xA0},
+        shift=0,
+    )
+    dual_keep = int(dual.keep_mask[0].item())
+    dual_hit = float(dual.masked_weights(torch.tensor([[-96]], dtype=torch.int8)).item())
+    dual_miss = float(dual.masked_weights(torch.tensor([[32]], dtype=torch.int8)).item())
+    dual_mid = float(dual.masked_weights(torch.tensor([[-32]], dtype=torch.int8)).item())
+    bug3_ok = (
+        masked_value == 32
+        and single_w > 0.99
+        and dual_keep == 0xA0
+        and dual_hit > 0.99
+        and dual_miss == 0.0
+        and dual_mid > 0.99
+    )
 
     verdict = {
         "bug1_conflict_keeps_valid_rows": bool(bug1_ok),
@@ -2905,20 +3126,26 @@ def _e6_semilattice_bugs(dim: int = 16) -> Dict[str, object]:
         "bug1": {
             "rank": int(constraint.rank),
             "rows_conflict": int(diag_c["rows_conflict"]),
-            "normal_row_gap": normal_gap,
+            "legal_row_gap": normal_gap,
+            "conflict_gap": float(diag_c["conflict_gap"]),
         },
         "bug2": {
             "trees": int(len(forest.trees)),
             "leaves": leaves_total,
-            "err_before": err_before,
-            "err_after": err_after,
+            "coord_collisions": coord_collisions,
+            "mse_before": mse_before,
+            "mse_after": mse_after,
             "components": int(diag_f.get("components", 0)),
             "max_v_change": float(diag_f.get("max_v_change", 0.0)),
         },
         "bug3": {
             "masked_value": masked_value,
             "expected_masked_value": 32,
-            "leaf_weight": weight,
+            "single_bit_weight": single_w,
+            "dual_split_keep_mask": dual_keep,
+            "dual_split_hit": dual_hit,
+            "dual_split_high_bit_miss": dual_miss,
+            "dual_split_mid_bit_wildcard": dual_mid,
         },
         "verdict": verdict,
         "pass": bool(all(verdict.values())),

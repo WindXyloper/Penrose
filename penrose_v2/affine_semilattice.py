@@ -358,18 +358,19 @@ def forest_affine_intersect(
             report["empty_intersection"] = True
         if not assign:
             continue
-        # `canonicalize_constraint` 内部按坐标字节序**重排**了行序，因此必须按规范坐标
-        # 反查列号再写回，绝不能用未重排的 `k` 直接索引（旧实现的跨树张冠李戴根因）。
-        canon_index = {
-            constraint.u[i].detach().cpu().numpy().tobytes(): i
-            for i in range(int(constraint.u.shape[0]))
-        }
-        for gid, _k in col_of.items():
+        # `canonicalize_constraint` 内部按坐标字节序 `_row_order` **重排**了列序，因此原第 k 列
+        # 在 `constraint.v_min_energy` 里的行号严格是逆置换 `inv_order[k]`。
+        # 绝不能用 `u` 字节串字典反查：跨树森林里不同树的叶子代表坐标极易逐字节相同
+        # （未被该树切分的维一律填 0），字典键会互相覆盖 ⇒ 张冠李戴写回、MSE 反而炸大
+        # （Stage-6 E4 的 err 15.5 → 51.0 根因，洞见 51-a）。
+        order = _row_order(coords)
+        inv_order = torch.empty_like(order)
+        inv_order[order] = torch.arange(
+            int(order.numel()), dtype=torch.int64, device=order.device
+        )
+        for gid, k in col_of.items():
             leaf_idx, row = gid_to_col[gid]
-            key = leaves[leaf_idx].u[row].detach().cpu().numpy().tobytes()  # type: ignore[attr-defined]
-            j = canon_index.get(key)
-            if j is None:
-                continue
+            j = int(inv_order[k].item())
             leaves[leaf_idx].v[row] = constraint.v_min_energy[j].to(torch.float32)  # type: ignore[attr-defined]
     if assign:
         total_change = 0.0

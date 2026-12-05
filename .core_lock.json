@@ -1,10 +1,10 @@
 {
-  "sealed_at_utc": "2026-12-05T12:59:28Z",
-  "seal_reason": "v2.2 gap4+gap5: PinTable generic MMIO pin registry + field_step backend plugin protocol + machine checkpoint; exports PinTable; version 2.2.0",
+  "sealed_at_utc": "2026-12-05T14:35:47Z",
+  "seal_reason": "v2.2.1 Stage-6 Run-2 (green): penrose_v2/__init__.py exports 51 public symbols (v2.1 pillars + v2.2 wavepacket + concept_growth)",
   "protected_files": {
     "penrose_v2/__init__.py": {
-      "sha256": "c7dd04c15c0c661dc4eb86f072fbc3d3c9e4cd980b91424b20648531de4e9b67",
-      "size_bytes": 1679,
+      "sha256": "7efe9c20adc0ecac95ae65ddf9aaf251563040b83ee87ef809a52f9ed5c7d693",
+      "size_bytes": 3595,
       "os_readonly": true
     },
     "penrose_v2/torus_math.py": {

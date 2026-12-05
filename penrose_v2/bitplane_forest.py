@@ -109,6 +109,12 @@ def _cell_key(u_row_masked: torch.Tensor) -> bytes:
     return u_row_masked.detach().to(torch.int8).cpu().numpy().tobytes()
 
 
+def _mask_lsb_bit(mask: int) -> int:
+    """位掩码 → 最低有效切分位 `b`（支持尺度即 `2^b`）；空掩码退化为 0。"""
+    m = int(mask) & 0xFF
+    return int((m & -m).bit_length() - 1) if m else 0
+
+
 # ----------------------------------------------------------------------------
 # 叶子：一个 cell 的纯 `(u, v)` 微专家集合（天然单颗，多颗仅为数值兜底）
 # ----------------------------------------------------------------------------
@@ -120,15 +126,24 @@ class BitPlaneLeaf:
         u_view: torch.Tensor,
         v: torch.Tensor,
         active_dims: Sequence[int],
-        split_bits: Dict[int, int],
-        shift: int,
+        split_bits: Optional[Dict[int, int]] = None,
+        shift: int = 0,
         fit_idx: Optional[torch.Tensor] = None,
         ledger_q: Optional[torch.Tensor] = None,
+        split_masks: Optional[Dict[int, int]] = None,
     ) -> None:
         self.u_view = u_view.to(torch.int8)
         self.v = v.to(torch.float32)
         self.active_dims = tuple(sorted(int(d) for d in active_dims))
-        self.split_bits: Dict[int, int] = {int(k): int(v) for k, v in split_bits.items()}
+        # 逐维「实际切分位掩码」：`split_masks[d]` 里每一个置位的 bit 都真实切过，未置位的
+        # bit 一律是半圆通配 `*`。同维多次跳位切分（先 bit7 后 bit5）必须按位 OR 累积，
+        # 旧实现 `min(bit)` 会把先切的高位静默丢弃（洞见 51-b）。
+        masks: Dict[int, int] = {int(d): int(m) & 0xFF for d, m in (split_masks or {}).items()}
+        for dim, bit in (split_bits or {}).items():
+            masks[int(dim)] = masks.get(int(dim), 0) | (1 << (int(bit) & 0xFF))
+        self.split_masks: Dict[int, int] = masks
+        # 兼容视图：每维最低有效切分位（支持尺度 `2^b` 与旧序列化字段的唯一依赖）
+        self.split_bits: Dict[int, int] = {d: _mask_lsb_bit(m) for d, m in masks.items()}
         self.shift = int(shift)
         self.fit_idx = fit_idx
         self.ledger_q = ledger_q
@@ -142,8 +157,8 @@ class BitPlaneLeaf:
 
     @property
     def half_span(self) -> float:
-        """该叶最细切分位平面半宽；未发生任何切分的通配叶取 128.0。"""
-        if not self.split_bits:
+        """该叶最细切分位平面半宽 `2^b`（`b` = 全部切分掩码里的最低有效位）；通配叶取 128.0。"""
+        if not self.split_masks:
             return WILDCARD_HALF_SPAN
         return float(1 << min(self.split_bits.values()))
 
@@ -161,10 +176,7 @@ class BitPlaneLeaf:
         """每维**实际切分过的位**掩码（未切分的维 = 0xFF，即半圆通配 `*`）。"""
         if self._keep_mask is None:
             vec = torch.full((self.dim,), 0xFF, dtype=torch.int16, device=self.u_view.device)
-            acc: Dict[int, int] = {}
-            for dim, bit in self.split_bits.items():
-                acc[int(dim)] = acc.get(int(dim), 0) | (1 << int(bit))
-            for dim, mask in acc.items():
+            for dim, mask in self.split_masks.items():
                 vec[int(dim)] = int(mask) & 0xFF
             self._keep_mask = vec
         return self._keep_mask
@@ -288,7 +300,7 @@ class BitPlaneTree:
         hv: torch.Tensor,
         idx: torch.Tensor,
         y: torch.Tensor,
-        used_bits: Dict[int, int],
+        used_masks: Dict[int, int],
         depth: int,
         max_depth: int,
         min_gain_ratio: float,
@@ -299,44 +311,44 @@ class BitPlaneTree:
                 _sse, bit, dim, _gain = split
                 col = hv.index_select(0, idx)[:, dim].to(torch.int16) & 0xFF
                 one = ((col >> bit) & 1).to(torch.bool)
-                child_bits = dict(used_bits)
-                child_bits[dim] = min(int(bit), int(child_bits.get(dim, bit)))
+                # 同维多次切分必须按位 OR 累积：先切 bit7 再切 bit5 ⇒ 0xA0（两个位都是判别位），
+                # 旧实现 `min(bit)` 只会留下 5 并把 bit7 静默丢弃（洞见 51-b）。
+                child_masks = dict(used_masks)
+                child_masks[int(dim)] = int(child_masks.get(int(dim), 0)) | (1 << int(bit))
                 return {
                     "type": "node",
                     "bit": int(bit),
                     "dim": int(dim),
                     "left": self._grow(
-                        hv, idx[~one], y, dict(child_bits), depth + 1, max_depth, min_gain_ratio
+                        hv, idx[~one], y, dict(child_masks), depth + 1, max_depth, min_gain_ratio
                     ),
                     "right": self._grow(
-                        hv, idx[one], y, dict(child_bits), depth + 1, max_depth, min_gain_ratio
+                        hv, idx[one], y, dict(child_masks), depth + 1, max_depth, min_gain_ratio
                     ),
                 }
-        return self._make_leaf(hv, idx, y, used_bits)
+        return self._make_leaf(hv, idx, y, used_masks)
 
     def _make_leaf(
         self,
         hv: torch.Tensor,
         idx: torch.Tensor,
         y: torch.Tensor,
-        used_bits: Dict[int, int],
+        used_masks: Dict[int, int],
     ) -> Dict[str, object]:
         """把样本集压成 cell 常量叶子：同 masked 坐标聚为一颗微专家，`v` = cell 均值。"""
         keep_vec = torch.full((self.dim,), 0xFF, dtype=torch.int16, device=hv.device)
-        acc_bits: Dict[int, int] = {}
-        for dim, bit in used_bits.items():
-            acc_bits[int(dim)] = acc_bits.get(int(dim), 0) | (1 << int(bit))
-        for dim, mask in acc_bits.items():
+        for dim, mask in used_masks.items():
             keep_vec[int(dim)] = int(mask) & 0xFF
-        active = tuple(sorted(int(d) for d in used_bits.keys()))
+        active = tuple(sorted(int(d) for d in used_masks.keys()))
         if idx.numel() == 0:
             leaf = BitPlaneLeaf(
                 torch.zeros((1, self.dim), dtype=torch.int8, device=hv.device),
                 torch.zeros((1, self.dim), dtype=torch.float32, device=hv.device),
                 active,
-                used_bits,
+                {},
                 self.shift,
                 torch.zeros((0,), dtype=torch.int64, device=hv.device),
+                split_masks=dict(used_masks),
             )
             return {"type": "leaf", "leaf": leaf}
         sub = hv.index_select(0, idx)
@@ -365,9 +377,10 @@ class BitPlaneTree:
             torch.stack(reps, dim=0),
             torch.stack(vs, dim=0),
             active,
-            used_bits,
+            {},
             self.shift,
             idx,
+            split_masks=dict(used_masks),
         )
         return {"type": "leaf", "leaf": leaf}
 
@@ -737,7 +750,7 @@ class ResidualBitPlaneForest:
                     tree.fit_hv,  # type: ignore[arg-type]
                     leaf.fit_idx,
                     r,
-                    dict(leaf.split_bits),
+                    dict(leaf.split_masks),
                     len(path),
                     len(path) + 1,
                     float(min_gain_ratio),

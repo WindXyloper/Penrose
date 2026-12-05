@@ -23,119 +23,146 @@
     "e2": {
       "layers": 3,
       "packets": [
-        6,
-        6,
-        6
+        12,
+        13,
+        17
       ],
-      "merged_packets": 15,
+      "merged_packets": 38,
       "commutative_delta": 0.0,
-      "idempotent_delta": 1.1368683772161603e-13,
+      "idempotent_delta": 5.893241450394271e-10,
+      "idempotent_atom_set_equal": true,
       "associative_delta": 0.0,
-      "merged_relative_error": 0.39214028806814577,
+      "merged_relative_error": 0.3015686544089595,
       "incremental_delta": 0.0,
-      "incremental_old_domain_err": 84.87057580634658,
-      "incremental_grown": 0,
+      "incremental_old_domain_err": 0.013298741739218854,
+      "incremental_old_domain_baseline": 0.01930459665084131,
+      "incremental_new_domain_err": 0.018771446469484032,
+      "incremental_ledger_covers_old": true,
+      "incremental_grown": 8,
+      "growth_branch": {
+        "grown_packets": 1,
+        "relative_error": 1.9999960001052195e-06,
+        "max_abs_err": 7.211084183467165e-05
+      },
       "conflict_gap": 64.0,
-      "merge_unique_constraints": 34,
+      "merge_unique_constraints": 29,
       "verdict": {
         "commutative": true,
         "idempotent": true,
         "associative": true,
         "incremental_100x_idempotent": true,
-        "incremental_no_forgetting": false,
+        "incremental_zero_forgetting": true,
+        "incremental_new_domain_learned": true,
+        "incremental_growth_branch": true,
         "conflict_detected": true
       },
-      "pass": false
+      "pass": true
     },
     "e3": {
+      "macro_points": 27,
+      "isolated_specials": 2,
+      "packets_initial": 6,
+      "initial_max_abs_err": 1.1599999467648558e-06,
       "erase_coord": [
         0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96
       ],
-      "erase_target_norm": 0.0,
+      "erase_target_norm": 40.0,
       "exact_refit": {
         "mode": "exact_refit",
         "erased_rows": 1,
-        "pruned_packets": 0,
-        "retained_rows": 16,
-        "max_retained_abs_err": 64.00017572659885,
-        "max_erased_abs_value": 73.62879578226249,
-        "erased_relative_value": 73628795782.26248,
-        "retained_max_abs_err": 64.00017572659885
+        "pruned_packets": 1,
+        "retained_rows": 28,
+        "max_retained_abs_err": 9.799999602932985e-07,
+        "max_erased_abs_value": 12.499999959601343,
+        "spike_residual_to_background": 4.4690929890123243e-07,
+        "other_specialist_abs_err": 9.799999602932985e-07,
+        "control_max_abs_delta": 0.0
       },
       "vacuum_inverse": {
         "mode": "vacuum_inverse",
         "injected_packets": 1,
-        "packets": 7,
-        "max_abs_at_erased": 1.0721148525880725e-48,
+        "packets": 6,
+        "max_abs_at_erased": 6.113102458474922e-16,
         "tol": 1e-12,
-        "far_field_delta": 0.0
+        "far_field_delta": 0.0,
+        "far_probe_delta": 0.0
       },
       "verdict": {
-        "exact_refit_erases_target": false,
-        "exact_refit_retained_untouched": false,
+        "exact_refit_prunes_isolated_particle": true,
+        "exact_refit_spike_returns_to_macro_background": true,
+        "exact_refit_retained_untouched": true,
+        "exact_refit_other_specialist_untouched": true,
+        "exact_refit_equivalent_to_never_seen": true,
+        "vacuum_inverse_auto_mode_after_strip": true,
         "vacuum_inverse_zero_at_target": true,
         "vacuum_inverse_zero_collateral": true
       },
-      "pass": false
+      "pass": true
     },
     "e4": {
       "bug1": {
         "rank": 4,
         "rows_conflict": 2,
-        "normal_row_gap": 2.0
+        "legal_row_gap": 0.0,
+        "conflict_gap": 7.5
       },
       "bug2": {
         "trees": 6,
         "leaves": 14,
-        "err_before": 15.5,
-        "err_after": 51.0,
+        "coord_collisions": 5,
+        "mse_before": 20.29021644592285,
+        "mse_after": 20.290220260620117,
         "components": 1,
-        "max_v_change": 25.608970642089844
+        "max_v_change": 16.769577026367188
       },
       "bug3": {
         "masked_value": 32,
         "expected_masked_value": 32,
-        "leaf_weight": 0.0
+        "single_bit_weight": 1.0,
+        "dual_split_keep_mask": 160,
+        "dual_split_hit": 1.0,
+        "dual_split_high_bit_miss": 0.0,
+        "dual_split_mid_bit_wildcard": 1.0
       },
       "verdict": {
-        "bug1_conflict_keeps_valid_rows": false,
-        "bug2_cross_tree_writeback_aligned": false,
-        "bug3_skip_bit_split_wildcards_high_bits": false
+        "bug1_conflict_keeps_valid_rows": true,
+        "bug2_cross_tree_writeback_aligned": true,
+        "bug3_skip_bit_split_wildcards_high_bits": true
       },
-      "pass": false
+      "pass": true
     },
     "verdict": {
       "e1_unified_engine_contract": true,
-      "e2_wavepacket_merge_algebra": false,
-      "e3_precise_unlearn": false,
-      "e4_semilattice_bugfix": false,
-      "all_pass": false
+      "e2_wavepacket_merge_algebra": true,
+      "e3_precise_unlearn": true,
+      "e4_semilattice_bugfix": true,
+      "all_pass": true
     },
-    "wall_seconds": 22.421
+    "wall_seconds": 33.127
   },
-  "stage_pass": false,
+  "stage_pass": true,
   "_meta": {
     "script": "test_remote.py",
-    "script_sha256": "1e54aa1b3b57a8130af11cca6f1b2edca18291daca939fc105ffe47ecd5b0ea0",
+    "script_sha256": "72316491cdba472d6f3c8ac143b61336eaed9a2672025506b9766ae36b2218b1",
     "device": "cpu",
     "torch_version": "2.9.1+cu130",
     "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
-    "wall_seconds": 22.427,
-    "timestamp_utc": "2026-12-05T13:12:52Z"
+    "wall_seconds": 33.131,
+    "timestamp_utc": "2026-12-05T14:27:36Z"
   }
 }

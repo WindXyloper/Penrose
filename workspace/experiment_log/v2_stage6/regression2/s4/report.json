@@ -1,0 +1,801 @@
+{
+  "stage": 4,
+  "exp_4": {
+    "exp_a": {
+      "a1": {
+        "dim": 64,
+        "factors": 4,
+        "combos": 256,
+        "train_combos": 102,
+        "heldout_combos": 154,
+        "noise_dims": 58,
+        "num_trees": 5,
+        "tree_depths": [
+          2,
+          1,
+          2,
+          2,
+          2
+        ],
+        "tree_split_dims": [
+          [
+            0
+          ],
+          [
+            3
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            4,
+            5
+          ],
+          [
+            1
+          ]
+        ],
+        "split_dims": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "split_dims_subset_of_causal": true,
+        "train_rel_error": 2.933610445914327e-05,
+        "heldout_rel_error_forest": 3.197612183248351e-05,
+        "heldout_max_abs_forest": 0.007488250732421875,
+        "heldout_rel_error_fixed_ball": 0.9989897891866367,
+        "ball_radius": 177.5740203857422,
+        "ball_mean_weight": 0.0016333864768967032,
+        "hit_rate": 1.0,
+        "wall_seconds": 4.91,
+        "pass": true
+      },
+      "a2": {
+        "design": "concept_crossing_table",
+        "animals": [
+          "cat ",
+          "bird ",
+          "bat ",
+          "fish "
+        ],
+        "mammal_signature_dims": [
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "flight_signature_dims": [
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21
+        ],
+        "num_trees": 2,
+        "tree_split_dims": [
+          [
+            0
+          ],
+          [
+            2
+          ]
+        ],
+        "bat_vs_cat_on_mammal_dims": 0.0,
+        "bat_vs_bird_on_flight_dims": 0.0,
+        "bat_mammal_component": 24.0,
+        "bat_flight_component": 24.0,
+        "additivity_identity_err": 0.0,
+        "fit_rel_error": 0.0,
+        "pass": true
+      }
+    },
+    "exp_b": {
+      "dim": 64,
+      "consensus_error": 3.019806626980426e-14,
+      "opposite_shared_zero": 2.7379010071502454e-14,
+      "opposite_cat_err": 2.1316282072803006e-14,
+      "opposite_dog_err": 4.973799150320701e-14,
+      "commutative_max_abs": 2.6645352591003757e-14,
+      "associative_max_abs": 6.394884621840902e-14,
+      "idempotent_max_abs": 0.0,
+      "idempotent_rows_dedup": 999,
+      "transfer_dog_field_err": 2.842170943040401e-14,
+      "rollback_shared_zero": 2.7379010071502454e-14,
+      "rollback_cat_field_err": 4.263256414560601e-14,
+      "rollback_dog_field_err": 2.842170943040401e-14,
+      "conflict_empty_intersection": true,
+      "conflict_gap": 128.0,
+      "forest_affine_intersect": {
+        "components": 1,
+        "empty_intersection": false,
+        "max_v_change": 0.0,
+        "refit_max_abs_err": 0.0,
+        "order_invariance_max_abs": 0.0
+      },
+      "verdict": {
+        "consensus_ok": true,
+        "opposite_ok": true,
+        "commutative_ok": true,
+        "associative_ok": true,
+        "idempotent_ok": true,
+        "transfer_ok": true,
+        "rollback_ok": true,
+        "conflict_ok": true,
+        "forest_intersect_ok": true
+      }
+    },
+    "exp_c": {
+      "cases": [
+        {
+          "dim": 64,
+          "states": 125,
+          "max_l0": 9,
+          "l0_bound": 15,
+          "sparsity_ok": true,
+          "axes_used": 60,
+          "cliques_assigned": 43,
+          "pulse_amplitude": 64,
+          "zero_collision": {
+            "states": 125,
+            "distinct_states": 82,
+            "identical_state_groups": 43,
+            "pairs": 1312,
+            "distinct_gates": 1312,
+            "collisions": 0,
+            "max_pair_delta": 100.0,
+            "pulse_amplitude": 64,
+            "precondition_ok": true,
+            "zero_collision": true
+          },
+          "forest_trees": 2,
+          "new_axes_lit": [
+            4,
+            23,
+            56,
+            62
+          ],
+          "old_concept_max_drift": 0.0,
+          "pass": true
+        },
+        {
+          "dim": 256,
+          "states": 125,
+          "max_l0": 9,
+          "l0_bound": 61,
+          "sparsity_ok": true,
+          "axes_used": 110,
+          "cliques_assigned": 43,
+          "pulse_amplitude": 64,
+          "zero_collision": {
+            "states": 125,
+            "distinct_states": 82,
+            "identical_state_groups": 43,
+            "pairs": 1312,
+            "distinct_gates": 1312,
+            "collisions": 0,
+            "max_pair_delta": 96.0,
+            "pulse_amplitude": 64,
+            "precondition_ok": true,
+            "zero_collision": true
+          },
+          "forest_trees": 1,
+          "new_axes_lit": [
+            0,
+            2,
+            3,
+            4,
+            5,
+            6,
+            9,
+            11,
+            13,
+            14
+          ],
+          "old_concept_max_drift": 0.0,
+          "pass": true
+        }
+      ],
+      "pass": true
+    },
+    "exp_d": {
+      "d1": {
+        "mammal_axes": [
+          5,
+          13,
+          14,
+          26,
+          32,
+          35,
+          43,
+          54
+        ],
+        "flight_axes": [
+          7,
+          19,
+          32,
+          54
+        ],
+        "bat_cat_shared_axes": [
+          26,
+          32,
+          43,
+          54
+        ],
+        "bat_bird_shared_axes": [
+          7,
+          19,
+          32,
+          54
+        ],
+        "cat_vs_dog_diff": {
+          "1": 4,
+          "16": 4
+        },
+        "cat_vs_dog_max_step": 4,
+        "max_l0": 9,
+        "l0_bound": 15,
+        "pass": true
+      },
+      "d2": {
+        "states_identical": true,
+        "coords_identical": true,
+        "coord_max_diff": 0.0,
+        "prediction_max_diff": 0.0,
+        "trees": [
+          2,
+          2
+        ],
+        "pass": true
+      },
+      "index": {
+        "b": 0,
+        "ba": 1,
+        "bat": 2,
+        "bat ": 3,
+        "bat c": 4,
+        "bat ca": 5,
+        "bat can": 6,
+        "bat can ": 7,
+        "bat can f": 8,
+        "bat can fl": 9,
+        "bat can fly": 10,
+        "bat can fly.": 11,
+        "bat h": 12,
+        "bat ha": 13,
+        "bat has": 14,
+        "bat has ": 15,
+        "bat has f": 16,
+        "bat has fu": 17,
+        "bat has fur": 18,
+        "bat has fur.": 19,
+        "bi": 20,
+        "bir": 21,
+        "bird": 22,
+        "bird ": 23,
+        "bird c": 24,
+        "bird ca": 25,
+        "bird can": 26,
+        "bird can ": 27,
+        "bird can f": 28,
+        "bird can fl": 29,
+        "bird can fly": 30,
+        "bird can fly.": 31,
+        "bird l": 32,
+        "bird la": 33,
+        "bird lay": 34,
+        "bird lays": 35,
+        "bird lays ": 36,
+        "bird lays e": 37,
+        "bird lays eg": 38,
+        "bird lays egg": 39,
+        "bird lays eggs": 40,
+        "bird lays eggs.": 41,
+        "c": 42,
+        "ca": 43,
+        "cat": 44,
+        "cat ": 45,
+        "cat c": 46,
+        "cat ca": 47,
+        "cat can": 48,
+        "cat can ": 49,
+        "cat can c": 50,
+        "cat can ca": 51,
+        "cat can cal": 52,
+        "cat can call": 53,
+        "cat can call.": 54,
+        "cat e": 55,
+        "cat ea": 56,
+        "cat eat": 57,
+        "cat eats": 58,
+        "cat eats ": 59,
+        "cat eats f": 60,
+        "cat eats fi": 61,
+        "cat eats fis": 62,
+        "cat eats fish": 63,
+        "cat eats fish.": 64,
+        "cat h": 65,
+        "cat ha": 66,
+        "cat has": 67,
+        "cat has ": 68,
+        "cat has f": 69,
+        "cat has fu": 70,
+        "cat has fur": 71,
+        "cat has fur.": 72,
+        "d": 73,
+        "do": 74,
+        "dog": 75,
+        "dog ": 76,
+        "dog c": 77,
+        "dog ca": 78,
+        "dog can": 79,
+        "dog can ": 80,
+        "dog can c": 81,
+        "dog can ca": 82,
+        "dog can cal": 83,
+        "dog can call": 84,
+        "dog can call.": 85,
+        "dog e": 86,
+        "dog ea": 87,
+        "dog eat": 88,
+        "dog eats": 89,
+        "dog eats ": 90,
+        "dog eats b": 91,
+        "dog eats bo": 92,
+        "dog eats bon": 93,
+        "dog eats bone": 94,
+        "dog eats bone.": 95,
+        "dog h": 96,
+        "dog ha": 97,
+        "dog has": 98,
+        "dog has ": 99,
+        "dog has f": 100,
+        "dog has fu": 101,
+        "dog has fur": 102,
+        "dog has fur.": 103,
+        "w": 104,
+        "we": 105,
+        "wea": 106,
+        "weat": 107,
+        "weath": 108,
+        "weathe": 109,
+        "weather": 110,
+        "weather ": 111,
+        "weather i": 112,
+        "weather is": 113,
+        "weather is ": 114,
+        "weather is c": 115,
+        "weather is co": 116,
+        "weather is col": 117,
+        "weather is cold": 118,
+        "weather is cold.": 119,
+        "weather is g": 120,
+        "weather is go": 121,
+        "weather is goo": 122,
+        "weather is good": 123,
+        "weather is good.": 124
+      },
+      "dim": 64,
+      "state_index": {
+        "b": 0,
+        "ba": 1,
+        "bat": 2,
+        "bat ": 3,
+        "bat c": 4,
+        "bat ca": 5,
+        "bat can": 6,
+        "bat can ": 7,
+        "bat can f": 8,
+        "bat can fl": 9,
+        "bat can fly": 10,
+        "bat can fly.": 11,
+        "bat h": 12,
+        "bat ha": 13,
+        "bat has": 14,
+        "bat has ": 15,
+        "bat has f": 16,
+        "bat has fu": 17,
+        "bat has fur": 18,
+        "bat has fur.": 19,
+        "bi": 20,
+        "bir": 21,
+        "bird": 22,
+        "bird ": 23,
+        "bird c": 24,
+        "bird ca": 25,
+        "bird can": 26,
+        "bird can ": 27,
+        "bird can f": 28,
+        "bird can fl": 29,
+        "bird can fly": 30,
+        "bird can fly.": 31,
+        "bird l": 32,
+        "bird la": 33,
+        "bird lay": 34,
+        "bird lays": 35,
+        "bird lays ": 36,
+        "bird lays e": 37,
+        "bird lays eg": 38,
+        "bird lays egg": 39,
+        "bird lays eggs": 40,
+        "bird lays eggs.": 41,
+        "c": 42,
+        "ca": 43,
+        "cat": 44,
+        "cat ": 45,
+        "cat c": 46,
+        "cat ca": 47,
+        "cat can": 48,
+        "cat can ": 49,
+        "cat can c": 50,
+        "cat can ca": 51,
+        "cat can cal": 52,
+        "cat can call": 53,
+        "cat can call.": 54,
+        "cat e": 55,
+        "cat ea": 56,
+        "cat eat": 57,
+        "cat eats": 58,
+        "cat eats ": 59,
+        "cat eats f": 60,
+        "cat eats fi": 61,
+        "cat eats fis": 62,
+        "cat eats fish": 63,
+        "cat eats fish.": 64,
+        "cat h": 65,
+        "cat ha": 66,
+        "cat has": 67,
+        "cat has ": 68,
+        "cat has f": 69,
+        "cat has fu": 70,
+        "cat has fur": 71,
+        "cat has fur.": 72,
+        "d": 73,
+        "do": 74,
+        "dog": 75,
+        "dog ": 76,
+        "dog c": 77,
+        "dog ca": 78,
+        "dog can": 79,
+        "dog can ": 80,
+        "dog can c": 81,
+        "dog can ca": 82,
+        "dog can cal": 83,
+        "dog can call": 84,
+        "dog can call.": 85,
+        "dog e": 86,
+        "dog ea": 87,
+        "dog eat": 88,
+        "dog eats": 89,
+        "dog eats ": 90,
+        "dog eats b": 91,
+        "dog eats bo": 92,
+        "dog eats bon": 93,
+        "dog eats bone": 94,
+        "dog eats bone.": 95,
+        "dog h": 96,
+        "dog ha": 97,
+        "dog has": 98,
+        "dog has ": 99,
+        "dog has f": 100,
+        "dog has fu": 101,
+        "dog has fur": 102,
+        "dog has fur.": 103,
+        "w": 104,
+        "we": 105,
+        "wea": 106,
+        "weat": 107,
+        "weath": 108,
+        "weathe": 109,
+        "weather": 110,
+        "weather ": 111,
+        "weather i": 112,
+        "weather is": 113,
+        "weather is ": 114,
+        "weather is c": 115,
+        "weather is co": 116,
+        "weather is col": 117,
+        "weather is cold": 118,
+        "weather is cold.": 119,
+        "weather is g": 120,
+        "weather is go": 121,
+        "weather is goo": 122,
+        "weather is good": 123,
+        "weather is good.": 124
+      },
+      "d3": {
+        "window_states": [
+          "cat ",
+          "dog ",
+          "bat ",
+          "bird "
+        ],
+        "transfer_dog_field_err": 2.842170943040401e-14,
+        "transfer_shared_expected": 1.3333333333333333,
+        "rollback_shared_component_abs": 1.5135596263583508e-14,
+        "rollback_cat_field_err": 4.263256414560601e-14,
+        "rollback_dog_field_err": 2.842170943040401e-14,
+        "rollback_empty_intersection": false,
+        "pass": true
+      },
+      "d4": {
+        "prefix": "weather is ",
+        "is_ambiguous": true,
+        "successor_bytes": [
+          99,
+          103
+        ],
+        "canonical_attractor": 99,
+        "attractor_is_real_successor": true,
+        "successor_coords_found": 2,
+        "coordinate_test_vacuous": false,
+        "midpoint_is_real_successor": false,
+        "ambiguous_prefix_count": 6,
+        "pass": true
+      }
+    },
+    "exp_e": {
+      "corpus_lines": 40,
+      "dim": 64,
+      "states": 380,
+      "features": 1219,
+      "cliques_total": 174,
+      "cliques_accepted": 110,
+      "cliques_assigned": 106,
+      "max_l0": 14,
+      "l0_bound": 15,
+      "sparsity_ok": true,
+      "top_cliques": [
+        {
+          "support_size": 38,
+          "feature_count": 3,
+          "span_total": 2,
+          "gain_bytes": 36,
+          "gain_edges": 73,
+          "extent_sample": [
+            "a = 7 - 8",
+            "arr[i] = 1",
+            "arr[i] = 2",
+            "arr[j] = 3",
+            "b = 9 / 3",
+            "f(x, y)"
+          ],
+          "intent_sample": [
+            "e:3b",
+            "e:3b->q263",
+            "t:3b->q263"
+          ]
+        },
+        {
+          "support_size": 38,
+          "feature_count": 2,
+          "span_total": 2,
+          "gain_bytes": 36,
+          "gain_edges": 36,
+          "extent_sample": [
+            "a = 7 - 8;",
+            "arr[i] = 1;",
+            "arr[i] = 2;",
+            "arr[j] = 3;",
+            "b = 9 / 3;",
+            "f(x, y);"
+          ],
+          "intent_sample": [
+            "end",
+            "p:3b"
+          ]
+        },
+        {
+          "support_size": 8,
+          "feature_count": 5,
+          "span_total": 4,
+          "gain_bytes": 20,
+          "gain_edges": 27,
+          "extent_sample": [
+            "arr[i] = ",
+            "if (a == b) x = ",
+            "int x = ",
+            "return ",
+            "return a + b + ",
+            "sum = sum + "
+          ],
+          "intent_sample": [
+            "e:31",
+            "e:31->q150",
+            "p:20",
+            "t:31->q150"
+          ]
+        },
+        {
+          "support_size": 21,
+          "feature_count": 2,
+          "span_total": 2,
+          "gain_bytes": 19,
+          "gain_edges": 19,
+          "extent_sample": [
+            "a =",
+            "arr[i] =",
+            "arr[j] =",
+            "b =",
+            "for (i =",
+            "for (i = 0; i < 4; i++) sum +="
+          ],
+          "intent_sample": [
+            "e:20",
+            "p:3d"
+          ]
+        },
+        {
+          "support_size": 4,
+          "feature_count": 5,
+          "span_total": 7,
+          "gain_bytes": 17,
+          "gain_edges": 11,
+          "extent_sample": [
+            "if (a == b) x ",
+            "int x ",
+            "while (n > 0) n -",
+            "x +"
+          ],
+          "intent_sample": [
+            "e:3d",
+            "e:3d->q25",
+            "t:3d->q25",
+            "t:3d20->q132"
+          ]
+        },
+        {
+          "support_size": 5,
+          "feature_count": 5,
+          "span_total": 5,
+          "gain_bytes": 15,
+          "gain_edges": 15,
+          "extent_sample": [
+            "if (a == b) x =",
+            "int x =",
+            "return a + b +",
+            "while (n > 0) n -=",
+            "x +="
+          ],
+          "intent_sample": [
+            "e:20",
+            "e:20->q132",
+            "t:20->q132",
+            "t:2031->q150"
+          ]
+        },
+        {
+          "support_size": 4,
+          "feature_count": 6,
+          "span_total": 6,
+          "gain_bytes": 14,
+          "gain_edges": 14,
+          "extent_sample": [
+            "if (a == b) x =",
+            "int x =",
+            "while (n > 0) n -=",
+            "x +="
+          ],
+          "intent_sample": [
+            "e:20",
+            "e:20->q132",
+            "p:3d",
+            "t:20->q132"
+          ]
+        },
+        {
+          "support_size": 15,
+          "feature_count": 2,
+          "span_total": 2,
+          "gain_bytes": 13,
+          "gain_edges": 13,
+          "extent_sample": [
+            "a ",
+            "arr[i] ",
+            "arr[j] ",
+            "b ",
+            "for (i ",
+            "if (a "
+          ],
+          "intent_sample": [
+            "e:3d",
+            "p:20"
+          ]
+        },
+        {
+          "support_size": 8,
+          "feature_count": 3,
+          "span_total": 3,
+          "gain_bytes": 13,
+          "gain_edges": 13,
+          "extent_sample": [
+            "arr[i] =",
+            "if (a == b) x =",
+            "int x =",
+            "return",
+            "return a + b +",
+            "sum = sum +"
+          ],
+          "intent_sample": [
+            "e:20",
+            "t:2031->q150",
+            "t:20313b->q263"
+          ]
+        },
+        {
+          "support_size": 8,
+          "feature_count": 4,
+          "span_total": 3,
+          "gain_bytes": 13,
+          "gain_edges": 20,
+          "extent_sample": [
+            "arr[i] = 1",
+            "if (a == b) x = 1",
+            "int x = 1",
+            "return 1",
+            "return a + b + 1",
+            "sum = sum + 1"
+          ],
+          "intent_sample": [
+            "e:3b",
+            "e:3b->q263",
+            "p:31",
+            "t:3b->q263"
+          ]
+        }
+      ],
+      "forest": {
+        "trees": 2,
+        "tree_split_dims": [
+          [
+            11,
+            23,
+            31,
+            61
+          ],
+          [
+            21,
+            63
+          ]
+        ],
+        "train_states": 266,
+        "heldout_states": 114,
+        "heldout_rel_error": 0.8963463725675698,
+        "hit_rate": 1.0,
+        "per_query_ms": 0.049
+      },
+      "pass": true
+    },
+    "verdict": {
+      "a1_forest_beats_ball": true,
+      "a2_multiple_inheritance": true,
+      "b_all_laws": true,
+      "c_zero_collision_and_forgetting": true,
+      "d_end_to_end": true,
+      "e_preview": true,
+      "all_pass": true
+    },
+    "wall_seconds": 8.193
+  },
+  "stage_pass": true,
+  "_meta": {
+    "script": "test_remote.py",
+    "script_sha256": "72316491cdba472d6f3c8ac143b61336eaed9a2672025506b9766ae36b2218b1",
+    "device": "cpu",
+    "torch_version": "2.9.1+cu130",
+    "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "wall_seconds": 8.228,
+    "timestamp_utc": "2026-12-05T14:29:11Z"
+  }
+}

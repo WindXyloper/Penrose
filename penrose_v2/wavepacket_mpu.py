@@ -2017,7 +2017,8 @@ def merge_wavepacket_layers(
             "layers": len(pool),
             "packets": int(len(merged)),
             "grown_packets": int(grown),
-            "unique_constraints": int(u_all.shape[0]),
+            # 去重后的真实约束数（旧实现统计的是拼接去重前的行数，重复喂入会被重复计数）
+            "unique_constraints": int(0 if merged.ref_u is None else merged.ref_u.shape[0]),
             "relative_error": rel,
             "eta": eta_val,
             "ridge": ridge_val,
