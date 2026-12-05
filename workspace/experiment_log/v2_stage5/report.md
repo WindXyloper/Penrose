@@ -165,3 +165,50 @@ python test_remote.py --stage 5 --device cpu   # 本地 CPU（41.2 s）
 | 1 | W2 真空严格 0 | `_candidates` 候选 D 的 `k_particle`：把 d_nn 换成「到最近**低残差样本**的距离」 | `localized_vacuum_max_abs == 0.0` |
 | 2 | W4 闭环离散性 | `fit` 的 `eta_ref` 与几何 κ 成对使用（真空截断不能只在末阶段） | `max_stall_drift == 0.0` 且 `train 24/24` |
 | 3 | 总门槛 | `stage_pass == true`（W1–W4 全绿） | `report_run6.json` |
+
+---
+
+# Round-6（2026-12-05，`report_run6.json` / `run6_console.txt`，`wall = 47.813 s`）
+
+**审批方案原文施工，零调参。** 三处纯几何修正全部落在 `penrose_v2/wavepacket_mpu.py`：
+
+1. `k_particle` 半径封顶：`-2lnη/max(0.25, d_nn)` → `-2lnη/min(d_nn, 0.25)`（`d_eff = max(min(d_nn,0.25), 1e-4)`）；
+2. `η_ref` 全阶段统一为 `η_final`（`fit` + `_refine_varpro` 各一处）；新增
+   `_oblique_geometric_kappa`（κ_obl = −ln η/Δ_obl），与数据回归斜率并列参赛；
+3. 切片族守卫改判 `N_eff(w_slice)`（切片本身铺在几个样本上）；切片内 2D 扫描增加「同向残差」
+   `r_slice_pos` 分支（破 m=0/1 反号抵消）；σ>0 阶段把全维有界粒子（结晶 δ）的 `centers`/`κ`
+   用快照回写方式**真冻结**（Adam 动量在 grad≡0 时仍会推动参数）。
+
+## 结果对照
+
+| 实验 | 门槛 | Round-5 | **Round-6** | 判定 |
+| :--- | :--- | --: | --: | :-- |
+| W1 `heldout_total_rel_err` | < 0.20 | 3.128e-05 | **6.395e-06** | ✔ |
+| W1 `oblique / xor` | 各 < 一半森林 | 1.027e-04 / 3.634e-06 | **1.742e-05 / 4.508e-06** | ✔✔ |
+| W2 `localized_vacuum_max_abs` | **== 0.0** | 0.041392 | **0.0** | ✔ |
+| W2 `macro_heldout_rel_err` | < 0.08 | 6.125e-04 | **1.034e-05** | ✔ |
+| W2 `special_rel_err` | < 0.05 | 2.293e-04 | **2.290e-04** | ✔ |
+| W3 `perm_dup_max_abs_diff` | == 0.0 | 0.0 | **0.0** | ✔ |
+| W4 `train_rel_err` | — | 0.021555 | **2.901e-04** | — |
+| W4 训练闭环 | 24/24 | **0/24** | **24/24** | ✔ |
+| W4 `max_stall_drift` | == 0.0 | 16.0 | **0.0** | ✔ |
+| W4 heldout 闭环 | ≥ 7/8 | 0/8 | **6/8** | ✘ |
+
+`stage_pass = false`（唯一未过项：`heldout_at_least_7_of_8`）。
+
+## 剩余缺口（待 Plan Mode 诊断，Act Mode 未做任何试错性改动）
+
+失败的两条 heldout 恰好都是 $(a,b)=(2,3)$：`[0,2,3]`（期望 0）与 `[1,2,3]`（期望 1），
+`pin_trace` 均为 `t1:listen -> t2:stall(漂移 0.0) -> t3:listen -> t4:listen -> t5:emit(正确!)`
+然后在 32 拍内继续吐到 8 个字符、`final_h` 停在 `[7,54,2,22,41]`（`h4=41` 落回 48 锚点、
+`|h0|=7≤16` 仍是 listen 态）⇒ **发射本身是对的，是发射后的"归零复位"没把 `h4` 送回 0 锚点**。
+其余 6 条（含 `[0,4,4]`、`[1,5,5]`、`[0,3,5]`、`[1,4,2]`、`[0,5,2]`、`[1,3,4]`）全部 5 拍内一次正确。
+
+## 复现
+
+```
+python -m py_compile penrose_v2/wavepacket_mpu.py      # COMPILE_OK
+python test_remote.py --stage 5 --device cpu --out-dir workspace\experiment_log\v2_stage5
+# -> report.json（本目录已另存为 report_run6.json，控制台 run6_console.txt）
+```
+

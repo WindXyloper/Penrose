@@ -480,8 +480,11 @@ class DiffusionWavepacketTrainer:
 
         for stage_idx, sigma in enumerate(self.sigma_schedule):
             stage_start = clock.time()
-            is_final = int(stage_idx) >= len(self.sigma_schedule) - 1
-            eta_ref = float(self.eta_final) if is_final else 0.0
+            # η 真空截断与几何 κ 必须**成对**：κ_d = −ln(η_final)/Δ_d 只有在前向里也用同一个 η
+            # 截断，才真正保证「邻近层级严格归零、本层级严格为 1」。若前几阶段取 η=0，包络残留的
+            # η 长尾会被闭式权重原样吸收 ⇒ 学到的是**平滑插值**而非**分段常量**，量化后每拍漂
+            # 13~16 格（W4 的 max_stall_drift=16、0/24 的直接来源）。
+            eta_ref = float(self.eta_final)
             cap = self._stage_cap(len(layer), stage_idx)
             grown = 0
             while grown < cap and len(layer) < self.max_packets:
@@ -782,6 +785,39 @@ class DiffusionWavepacketTrainer:
             accepted.append(d)
         return kappa, accepted
 
+    def _oblique_geometric_kappa(
+        self,
+        u64: torch.Tensor,
+        direction: torch.Tensor,
+        center: torch.Tensor,
+        sigma: float,
+    ) -> Optional[float]:
+        """斜向带强度的几何闭式标定：与 `_geometric_kappa` 同一个公式、同一把尺子。
+
+        对斜向方向 a，投影 t = ⟨a, h − c⟩，其「层」就是 t 取整数常数的那些等值脊线。要让包络在
+        **最近的异值脊线**处严格衰减到真空阈值之下，最小强度是闭式解
+
+            κ_obl = −ln(η_final) / Δ_obl,    Δ_obl = min_{t≠0} sin²(π t / 256)
+
+        与轴向门控唯一的差别只是「层」换成了「相等带」。Δ_obl 低于当前扩散解析地板时说明这些
+        脊线在本尺度下不可分辨（投影是连续变量）⇒ 返回 None，禁止门控。
+
+        这条闭式标定治的是 Round-5 的病根：`_oblique_kappa_estimate` 是用切片残差回归出的斜率，
+        而 W4 的 h₄=96 切片里 m=0 / m=1 两族的 v₃ **完全反号**、残余能量互相抵消，回归出的 κ_obl
+        贴地板（≈1e-3），A==B 相等带于是退化成又宽又软的斜坡，一颗真包络都没有。
+        """
+        eta = max(float(self.eta_final), 1e-3)
+        floor = math.sin(PI_OVER_MOD * min(max(float(sigma), 8.0), 64.0)) ** 2
+        proj = (u64 - center.reshape(1, -1)) @ direction
+        sin2 = torch.sin(PI_OVER_MOD * proj).pow(2)
+        off = sin2[sin2 > 1e-12]
+        if int(off.numel()) <= 0:
+            return None
+        delta = float(off.min().item())
+        if delta < floor:
+            return None
+        return -math.log(eta) / delta
+
     def _scan_axis(
         self,
         u64: torch.Tensor,
@@ -1052,8 +1088,12 @@ class DiffusionWavepacketTrainer:
             used_dims: Sequence[int],
         ) -> None:
             """在门控切片 `w_slice` 内补齐载波/斜向自由度（切片残差独立扫描）。"""
-            if self._effective_support(w_slice * resid_mag) < _MIN_SLICE_SUPPORT:
-                return  # 该切片内残差由孤立点主导，没有「族」可解释
+            # 族守卫看的是**切片本身**的支撑（w_slice 铺在多少个样本上），而不是
+            # 「w_slice × 残差幅值」：后者只要切片内有一个点残差偏大，N_eff 就会被压到 1.0
+            # 附近，把整个合法族（如 W4 的 h₄=48 阶段层，含 stage1 两个不动点）挡在门外，
+            # 那两个不动点于是永远修不到 0 —— 这就是 stall_drift 恒等于 13/16 的直接来源。
+            if self._effective_support(w_slice) < _MIN_SLICE_SUPPORT:
+                return  # 切片里连 2 个样本都没有 ⇒ 孤立点，交给候选 D 的全维有界粒子
             used_set = set(int(x) for x in used_dims)
             cands.append(build(zero_d.clone(), center=c_star, kappa_axis=k_gate))
             r_slice = resid * w_slice.unsqueeze(-1)
@@ -1070,7 +1110,21 @@ class DiffusionWavepacketTrainer:
                     break
             if num_obl <= 0:
                 return
-            s_pairs = self._scan_pairs(u64, r_slice, slice_freqs, top_k=4)
+            # 切片内 2D 载波扫描：`r_slice` 走原始残差（幅值口径），`r_slice_pos` 只保留与
+            # 「残差最大点 r_{i*}」**同向**的部分（纯几何内积符号，零计数零频次）。后者是必需的：
+            # W4 的 h₄=96 切片里 m=0 / m=1 两族的 v₃ 完全反号，原始残差扫描让二者相互抵消，
+            # (h₀, h₂) 这条「相等带」永远排不进 top-4；同向投影撤掉反号族后，A==B 的等值脊线
+            # 一次就能冲到榜首，ψ = 阶段门控 ∧ 相等带 ∧ 模式载波 的三元组合才真正被提出来。
+            r_slice_pos = resid * (w_slice * torch.clamp(proj_star, min=0.0)).unsqueeze(-1)
+            s_pairs: List[Tuple[float, int, int, int, int, int]] = []
+            seen_sp: set = set()
+            for _item in list(self._scan_pairs(u64, r_slice_pos, slice_freqs, top_k=2)) + list(
+                self._scan_pairs(u64, r_slice, slice_freqs, top_k=2)
+            ):
+                key_sp = (int(_item[1]), int(_item[2]), int(_item[3]))
+                if key_sp not in seen_sp:
+                    seen_sp.add(key_sp)
+                    s_pairs.append(_item)
             added_o = 0
             for _sp, a_i, b_i, sgn, _fa, _fb in s_pairs:
                 if a_i in used_set or b_i in used_set or int(a_i) == int(b_i):
@@ -1092,32 +1146,38 @@ class DiffusionWavepacketTrainer:
                 c_sym[int(b_i)] = 0.0
                 for c_val in (c_star, c_sym):
                     k_est = self._oblique_kappa_estimate(u64, w_slice * q_pos, a_row, c_val)
-                    obj_k = zero_k.clone()
-                    obj_k[0] = float(k_est)
-                    cands.append(
-                        build(
-                            zero_d.clone(),
-                            center=c_val,
-                            kappa_axis=k_gate,
-                            oblique_a=obj_a,
-                            kappa_obl=obj_k,
-                        )
-                    )
-                    # 门控 × 斜向 × 切片内 top-1 载波：ψ_m 原生可同时开 κ_axis/κ_obl/ω，
-                    # 这是「阶段门控 ∧ 相等带 ∧ 模式翻转」三元组合的唯一打包形式。
-                    if s_axis:
-                        _sc2, f_o, d_o = s_axis[0]
-                        om = zero_d.clone()
-                        om[int(d_o)] = float(f_o)
+                    k_geo = self._oblique_geometric_kappa(u64, a_row, c_val, sigma)
+                    k_vals: List[float] = [float(k_est)]
+                    if k_geo is not None and float(k_geo) != float(k_est):
+                        # 几何闭式标定与数据回归斜率并列参赛：打分尺子自己挑。
+                        k_vals.append(float(k_geo))
+                    for k_val in k_vals:
+                        obj_k = zero_k.clone()
+                        obj_k[0] = float(k_val)
                         cands.append(
                             build(
-                                om,
+                                zero_d.clone(),
                                 center=c_val,
                                 kappa_axis=k_gate,
                                 oblique_a=obj_a,
                                 kappa_obl=obj_k,
                             )
                         )
+                        # 门控 × 斜向 × 切片内 top-1 载波：ψ_m 原生可同时开 κ_axis/κ_obl/ω，
+                        # 这是「阶段门控 ∧ 相等带 ∧ 模式翻转」三元组合的唯一打包形式。
+                        if s_axis:
+                            _sc2, f_o, d_o = s_axis[0]
+                            om = zero_d.clone()
+                            om[int(d_o)] = float(f_o)
+                            cands.append(
+                                build(
+                                    om,
+                                    center=c_val,
+                                    kappa_axis=k_gate,
+                                    oblique_a=obj_a,
+                                    kappa_obl=obj_k,
+                                )
+                            )
                 added_o += 1
                 if added_o >= 2:
                     break
@@ -1168,7 +1228,13 @@ class DiffusionWavepacketTrainer:
             d_sin2 = d_sin2.clone()
             d_sin2[i_star] = float("inf")
             d_nn = float(d_sin2.min().item())
-            k_particle = -2.0 * math.log(max(self.eta_final, 1e-12)) / max(0.25, d_nn)
+            # 粒子半径由「当前离散孤点尺度」封顶，而**不能**由最近邻距离决定：0 维结晶粒子的
+            # 支撑语义是「一个格点邻域」，$d_{nn}$ 在高维随机坐标里动辄 6~8（W2 的 D=32 期望
+            # 距离即 16），用 max(0.25, d_nn) 做分母会把 δ 尖刺抹成半径 7 的绵羊，远场必然
+            # 泄漏（Round-5 的 0.0414）。d_eff = min(d_nn, 0.25)：训练集越密粒子越紧，
+            # 永远不比最近邻更宽，同时离中心 ≥0.25（≈42 格）处严格进入真空。
+            d_eff = max(min(d_nn, 0.25), 1e-4)
+            k_particle = -2.0 * math.log(max(self.eta_final, 1e-12)) / d_eff
             particles.append(
                 build(
                     zero_d.clone(),
@@ -1211,13 +1277,22 @@ class DiffusionWavepacketTrainer:
         ).to(torch.float64).unsqueeze(-1)
         if not bool(focus.any()):
             return {"steps": 0, "sigma": float(sigma), "skipped": "no_focused_packets"}
+        # 全维有界粒子（0 维结晶 δ）在 σ>0 阶段**完全冻结**：它是 η 真空截断已经标定好的
+        # Dirac 峰，用 σ=8~16 的高斯平滑去"改善"它只会把 κ 拉小、把中心推离整数层级，
+        # 于是远场重新泄漏（W2 的 0.0414）。σ=0 的清洁精调阶段照常放开。
+        frozen_rows: Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = None
+        if float(sigma) > 0.0:
+            mask_f = layer._bounded_support_mask(1e-3)
+            if bool(mask_f.any()):
+                frozen_rows = (
+                    mask_f.clone(),
+                    layer.centers[mask_f].clone(),
+                    layer.kappa_axis[mask_f].clone(),
+                )
         clock = time
         started = clock.time()
-        eta_ref = (
-            float(self.eta_final)
-            if int(stage_idx) >= len(self.sigma_schedule) - 1
-            else 0.0
-        )
+        # 与 fit() 完全一致的真空口径：η 与几何 κ 成对使用（见 fit 内的推导注释）。
+        eta_ref = float(self.eta_final)
         cont_params = [layer.centers, layer.kappa_axis, layer.kappa_obl]
         for p in cont_params:
             p.requires_grad_(True)
@@ -1259,6 +1334,11 @@ class DiffusionWavepacketTrainer:
                 layer.centers.grad.mul_(focus)
             opt.step()
             with torch.no_grad():
+                if frozen_rows is not None:
+                    # 真冻结：Adam 的动量项在 grad≡0 时仍会推动参数，故直接回写快照。
+                    mask_f, centers_f, kappa_f = frozen_rows
+                    layer.centers[mask_f] = centers_f
+                    layer.kappa_axis[mask_f] = kappa_f
                 # 掩码内软下界（严格 > 有界支撑判据 1e-3）、掩码外严格 0：绝不硬乘零。
                 layer.kappa_axis.copy_(
                     torch.where(
