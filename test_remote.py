@@ -29,6 +29,7 @@ from penrose_v2 import (
     ManifoldLayer,
     PinSpec,
     PenroseV2Machine,
+    PinTable,
     StdioBus,
     TorusBitPlaneIndex,
     clamp_v_int8,
@@ -50,11 +51,14 @@ from penrose_v2.affine_semilattice import (
     forest_affine_intersect,
     intersect_affine_constraints,
 )
-from penrose_v2.bitplane_forest import ResidualBitPlaneForest
+from penrose_v2.bitplane_forest import BitPlaneLeaf, ResidualBitPlaneForest, mask_keep_bits
 from penrose_v2.wavepacket_mpu import (
     DiffusionWavepacketTrainer,
     TorusWavepacketLayer,
     canonicalize_unique_samples,
+    incremental_update,
+    merge_wavepacket_layers,
+    unlearn_wavepacket_samples,
 )
 from penrose_v2.concept_growth import (
     build_byte_transition_graph,
@@ -2221,27 +2225,127 @@ def _v22_sequence_pairs(
     return torch.stack(u_rows, dim=0), torch.stack(v_rows, dim=0)
 
 
-V22_STAGE_ANCHORS: Tuple[int, ...] = (0, 48, 96)
-V22_OUT_STAGE: int = -96
-V22_SYM_HALF: float = 16.0
+V22_MACHINE_RADIUS: float = 40.0
 
 
-def _v22_stage_anchor(stage_val: int) -> Tuple[int, bool]:
-    """把 dim=4 的阶段标记归类到最近的锚点（Voronoi 判定，零魔数阈值）。
+def _v22_state(items: Sequence[Tuple[int, int]], dim: int = 16) -> torch.Tensor:
+    """把 `[(dim, int8 值), ...]` 展开成 int8 环面状态向量（任务数据构造唯一入口）。"""
+    t = torch.zeros(dim, dtype=torch.int8)
+    for idx, val in items:
+        t[int(idx)] = int(val)
+    return t
 
-    锚点集合 = {0, 48, 96, -96}，两两间距 48（-96 与 96 相距 192），因此任何
-    落在锚点 Voronoi 胞腔内的值都被唯一归类。这取代原先 `stage in (0, 48, 96)`
-    的精确整数相等判据：后者只要量化残差 ±1，`at_listen` 就永远为 False，
-    闭环会在第一个 listen 态原地打转（W4 曾因此 0/24）。
+
+def _v22_listen_states(dim: int = 16) -> List[torch.Tensor]:
+    """全部 `<listen>` 不动点靶心（阶段 0 / 阶段 1(2 颗) / 阶段 2(8 颗)）。"""
+    states: List[torch.Tensor] = [torch.zeros(dim, dtype=torch.int8)]
+    for m in (0, 1):
+        states.append(_v22_state([(1, V22_SYM_VAL[int(m)]), (4, 48)], dim))
+    for m in (0, 1):
+        for a in (2, 3, 4, 5):
+            states.append(
+                _v22_state(
+                    [(1, V22_SYM_VAL[int(m)]), (2, V22_SYM_VAL[int(a)]), (4, 96)], dim
+                )
+            )
+    return states
+
+
+def _v22_output_states(dim: int = 16) -> List[torch.Tensor]:
+    """全部 `<output>` 靶心（h[3] 的符号即输出位 y ∈ {0, 1}）。"""
+    return [
+        _v22_state([(3, -64 if y == 0 else 64), (4, -96)], dim) for y in (0, 1)
+    ]
+
+
+def _v22_pin_table(dim: int = 16, radius: float = 0.5 * V22_MACHINE_RADIUS) -> PinTable:
+    """把任务的全部 listen / output 靶心注册成一张**通用几何引脚表**。
+
+    引擎侧完全不含任务语义：引脚只提供坐标、类型、符号与靶心半径，触发律仍是 v2.0 的
+    「全局 Top-1 最近邻 ∧ ‖δ‖₂ ≤ radius」，每拍至多 1 次外部 IO。
     """
-    anchors = (*V22_STAGE_ANCHORS, V22_OUT_STAGE)
-    best_anchor = anchors[0]
-    best_dist = abs(int(stage_val) - best_anchor)
-    for anchor in anchors[1:]:
-        dist = abs(int(stage_val) - anchor)
-        if dist < best_dist:
-            best_anchor, best_dist = anchor, dist
-    return best_anchor, best_anchor in V22_STAGE_ANCHORS
+    table = PinTable(dim)
+    table.add_many(_v22_listen_states(dim), PinSpec.PIN_LISTEN, radius=radius)
+    table.add_many(
+        _v22_output_states(dim), PinSpec.PIN_OUTPUT, symbols=(0, 1), radius=radius
+    )
+    return table
+
+
+def _v22_pulse_table(dim: int = 16) -> torch.Tensor:
+    """6 个符号的 1 拍瞬态位移表（任务数据：符号 → dim 0 上的 ±32/64/96）。"""
+    table = torch.zeros((len(V22_SYM_VAL), dim), dtype=torch.int8)
+    for sym, val in V22_SYM_VAL.items():
+        table[int(sym), 0] = int(val)
+    return table
+
+
+def _v22_machine(
+    field, dim: int = 16, device: torch.device = torch.device("cpu")
+) -> PenroseV2Machine:
+    """装配一台真 `PenroseV2Machine`：可插拔波包底座 + 通用引脚表 + 符号脉冲表。"""
+    machine = PenroseV2Machine(
+        dim=dim,
+        radius=V22_MACHINE_RADIUS,
+        device=str(device),
+        rx_capacity=8,
+        tx_capacity=8,
+        num_symbols=len(V22_SYM_VAL),
+    )
+    machine.set_pulse_table(_v22_pulse_table(dim))
+    machine.set_pin_table(_v22_pin_table(dim))
+    machine.attach_base_field(field)
+    return machine
+
+
+def _v22_run_episode(
+    machine: PenroseV2Machine,
+    seq: Sequence[int],
+    max_ticks: int = 32,
+) -> Dict[str, object]:
+    """真引擎闭环单回合：整机复位 → 灌入整条符号流 → 推进到 WFI。
+
+    停顿拍由引擎的 `stall_after=[1]` 在第 1 个符号之后插入（空 stdin 的 `<listen>`
+    不动点拍），同时统计全部 `IDLE_WFI` 拍的位移漂移（应严格为 0）。
+    """
+    result = machine.run_episode(list(seq), max_ticks=max_ticks, stall_after=[1])
+    idle_drifts: List[float] = []
+    for info in result["trace"]:
+        if info["bus_state"] == BusState.IDLE_WFI.value:
+            idle_drifts.append(
+                float(
+                    torus_diff(
+                        torch.tensor(info["h_next"], dtype=torch.int8),
+                        torch.tensor(info["h_prev"], dtype=torch.int8),
+                    )
+                    .to(torch.float32)
+                    .norm()
+                    .item()
+                )
+            )
+    stall_drifts = [float(rec["drift"]) for rec in result["stall_records"]]
+    return {
+        "emitted": [int(x) for x in result["emitted"]],
+        "final_h": [int(x) for x in result["final_h"]],
+        "ticks": int(result["ticks"]),
+        "stall_beats": len(stall_drifts),
+        "idle_beats": len(idle_drifts),
+        "max_stall_drift": max(stall_drifts + [0.0]),
+        "max_idle_drift": max(idle_drifts + [0.0]),
+        "bus_state": str(machine.bus.state.value),
+    }
+
+
+class _V22StepAdapter:
+    """把旧的「纯 step_fn(h) → Δh」闭包包装成 v2.2 向量场后端协议（仅供存档探针复用）。"""
+
+    def __init__(self, step_fn) -> None:
+        self._step_fn = step_fn
+
+    def field_step(self, h: torch.Tensor, quantize_v: bool = True):
+        row = h if h.dim() == 1 else h[0]
+        delta = self._step_fn(row).detach().to(torch.float32).reshape(1, -1)
+        return delta, torch.ones((1,), dtype=torch.bool, device=delta.device)
 
 
 def _v22_closed_loop(
@@ -2252,68 +2356,20 @@ def _v22_closed_loop(
     max_ticks: int = 32,
     insert_stall: bool = True,
 ) -> Dict[str, object]:
-    """真实 StdioBus 逐拍闭环：引脚判定 + int8 环面步长 + 停顿拍零漂移实测。"""
-    out_states: List[torch.Tensor] = []
-    for y in (0, 1):
-        t = torch.zeros(dim, dtype=torch.int8, device=device)
-        t[3] = -64 if y == 0 else 64
-        t[4] = -96
-        out_states.append(t)
-    bus = StdioBus(rx_capacity=8, tx_capacity=8)
-    for sym in seq:
-        bus.push_rx(int(sym))
-    h = torch.zeros(dim, dtype=torch.int8, device=device)
-    emitted: List[int] = []
-    stalls: List[float] = []
-    pin_trace: List[str] = []
-    stall_used = False
-    ticks = 0
-    for _ in range(int(max_ticks)):
-        ticks += 1
-        stage_anchor, stage_is_listen = _v22_stage_anchor(int(h[4].item()))
-        at_listen = stage_is_listen and abs(int(h[0].item())) <= V22_SYM_HALF
-        nearest_out: Optional[int] = None
-        if stage_anchor == V22_OUT_STAGE:
-            # 输出态：h[3] 的符号即 Voronoi 分类（−64 → 0，+64 → 1），零额外阈值
-            nearest_out = 0 if int(h[3].item()) < 0 else 1
-        if at_listen and stage_anchor == 48 and insert_stall and not stall_used:
-            before = h.clone()
-            step = step_fn(h)
-            h = torus_add(h, step.to(torch.int32))
-            stalls.append(float(torus_diff(h, before).abs().max().item()))
-            stall_used = True
-            if len(pin_trace) < 64:
-                pin_trace.append(f"t{ticks}:stall")
-            continue
-        if at_listen:
-            sym_in = bus.pop_rx()
-            if sym_in is not None:
-                pulse = torch.zeros(dim, dtype=torch.int8, device=device)
-                pulse[0] = V22_SYM_VAL[int(sym_in)]
-                h = torus_add(h, pulse)
-                if len(pin_trace) < 64:
-                    pin_trace.append(f"t{ticks}:listen:{int(sym_in)}")
-        elif nearest_out is not None:
-            if bus.push_tx(int(nearest_out)):
-                emitted.append(int(nearest_out))
-                if len(pin_trace) < 64:
-                    pin_trace.append(f"t{ticks}:emit:{int(nearest_out)}")
-        step = step_fn(h)
-        h = torus_add(h, step.to(torch.int32))
-        at_origin = (
-            _v22_stage_anchor(int(h[4].item()))[0] == 0
-            and bool(h.abs().max().item() <= V22_SYM_HALF)
-        )
-        if (not bus.rx_pending) and emitted and at_origin:
-            break
+    """兼容薄封装：把任意 `step_fn` 当可插拔后端喂给真 `PenroseV2Machine`。
+
+    保留此入口只为让 `workspace/experiment_log/v2_stage5/` 下的历史探针仍可复现；
+    W4 主路径已改为直接装配 `PenroseV2Machine` + 通用引脚表（零硬编码）。
+    """
+    machine = _v22_machine(_V22StepAdapter(step_fn), dim=dim, device=device)
+    res = _v22_run_episode(machine, tuple(int(x) for x in seq), max_ticks=max_ticks)
     return {
-        "emitted": emitted,
-        "final_h": [int(x) for x in h.tolist()],
-        "max_stall_drift": (max(stalls) if stalls else 0.0),
-        "stall_samples": len(stalls),
-        "ticks": ticks,
-        "pin_trace": pin_trace,
-        "out_state_targets": [[int(x) for x in t.tolist()] for t in out_states],
+        "emitted": res["emitted"],
+        "final_h": res["final_h"],
+        "max_stall_drift": float(res["max_stall_drift"]) if insert_stall else 0.0,
+        "stall_samples": int(res["stall_beats"]),
+        "ticks": int(res["ticks"]),
+        "pin_trace": [],
     }
 
 
@@ -2414,8 +2470,7 @@ def _v22_exp_w4(
             )
         return rows
 
-    def layer_step(h_in: torch.Tensor) -> torch.Tensor:
-        return layer.forward(h_in.unsqueeze(0), quantize_step=True)[0]
+    machine = _v22_machine(layer, dim=dim, device=device)
 
     started = time.time()
     forest = ResidualBitPlaneForest(dim, max_trees=32)
@@ -2423,23 +2478,20 @@ def _v22_exp_w4(
         u_pairs, v_pairs, tol=1e-2, max_rounds=32, max_tree_depth=5, min_gain_ratio=0.05
     )
     forest_wall = round(time.time() - started, 3)
+    forest_machine = _v22_machine(forest, dim=dim, device=torch.device("cpu"))
 
-    def forest_step(h_in: torch.Tensor) -> torch.Tensor:
-        pred = forest.forward(h_in.unsqueeze(0), quantize_v=False)[0][0]
-        return torch.clamp(torch.round(pred), -127.0, 127.0)
-
-    def run_all(step_fn, seqs: Sequence[Tuple[int, int, int]], dev: torch.device):
+    def run_all(target, seqs: Sequence[Tuple[int, int, int]]):
         correct = 0
         drifts: List[float] = []
+        idle_drifts: List[float] = []
         records: List[Dict[str, object]] = []
         for seq in seqs:
-            res = _v22_closed_loop(
-                step_fn, seq, dim=dim, device=dev, max_ticks=max_ticks
-            )
+            res = _v22_run_episode(target, seq, max_ticks=max_ticks)
             want = _v22_task_label(*seq)
             ok = res["emitted"] == [want]
             correct += int(ok)
             drifts.append(float(res["max_stall_drift"]))
+            idle_drifts.append(float(res["max_idle_drift"]))
             records.append(
                 {
                     "sequence": [int(v) for v in seq],
@@ -2447,30 +2499,48 @@ def _v22_exp_w4(
                     "emitted": res["emitted"],
                     "correct": bool(ok),
                     "final_h": res["final_h"],
-                    "max_stall_drift": float(res["max_stall_drift"]),
                     "ticks": int(res["ticks"]),
-                    **({} if ok else {"pin_trace": res["pin_trace"]}),
+                    "stall_beats": int(res["stall_beats"]),
+                    "idle_beats": int(res["idle_beats"]),
+                    "max_stall_drift": float(res["max_stall_drift"]),
+                    "max_idle_drift": float(res["max_idle_drift"]),
                 }
             )
-        return correct, (max(drifts) if drifts else 0.0), records
+        return (
+            correct,
+            (max(drifts) if drifts else 0.0),
+            (max(idle_drifts) if idle_drifts else 0.0),
+            records,
+        )
 
-    wp_train_ok, wp_train_drift, wp_train_records = run_all(layer_step, train_seqs, device)
-    wp_held_ok, wp_held_drift, wp_held_records = run_all(layer_step, held, device)
-    forest_train_ok, forest_train_drift, _ = run_all(
-        forest_step, train_seqs, torch.device("cpu")
+    wp_train_ok, wp_train_drift, wp_train_idle, wp_train_records = run_all(machine, train_seqs)
+    wp_held_ok, wp_held_drift, wp_held_idle, wp_held_records = run_all(machine, held)
+    forest_train_ok, forest_train_drift, _, forest_train_records = run_all(
+        forest_machine, train_seqs
     )
-    forest_held_ok, forest_held_drift, forest_held_records = run_all(
-        forest_step, held, torch.device("cpu")
+    forest_held_ok, forest_held_drift, _, forest_held_records = run_all(
+        forest_machine, held
     )
 
     max_stall = max(wp_train_drift, wp_held_drift)
+    max_idle = max(wp_train_idle, wp_held_idle)
     verdict = {
         "train_closed_loop_perfect": wp_train_ok == len(train_seqs),
         "heldout_at_least_7_of_8": wp_held_ok >= 7,
         "stall_drift_zero": max_stall == 0.0,
+        "idle_drift_zero": max_idle == 0.0,
     }
     return {
         "dim": dim,
+        "engine": {
+            "route": "PenroseV2Machine.run_episode (通用引脚表 + field_step 后端协议)",
+            "machine_radius": float(V22_MACHINE_RADIUS),
+            "pins_listen": len(_v22_listen_states(dim)),
+            "pins_output": len(_v22_output_states(dim)),
+            "pulse_symbols": int(_v22_pulse_table(dim).shape[0]),
+            "stall_after": [1],
+            "hardcoded_dims_removed": True,
+        },
         "train_sequences": len(train_seqs),
         "heldout_sequences": len(held),
         "pairs_rows": int(u_pairs.shape[0]),
@@ -2483,6 +2553,7 @@ def _v22_exp_w4(
         "wavepacket_train_correct": int(wp_train_ok),
         "wavepacket_heldout_correct": int(wp_held_ok),
         "max_stall_drift": float(max_stall),
+        "max_idle_drift": float(max_idle),
         "heldout_records": wp_held_records,
         "train_records": wp_train_records,
         "packet_geometry": packet_geometry(),
@@ -2535,6 +2606,364 @@ def _exp_5(device: torch.device) -> Dict[str, object]:
     }
 
 
+def _e6_machine_contract(
+    device: torch.device, layer: TorusWavepacketLayer, dim: int = 16
+) -> Dict[str, object]:
+    """E1：统一引擎硬件契约（真机闭环 / TX 满背压 / 真空自愈 / 整机存盘逐 bit 一致）。"""
+    out_dir = os.path.join(REPORT_ROOT, "v2_stage6")
+    os.makedirs(out_dir, exist_ok=True)
+    machine = _v22_machine(layer, dim=dim, device=device)
+    probes_seqs = [(0, 2, 2), (1, 4, 3), (0, 4, 2), (1, 3, 3), (0, 3, 2), (1, 2, 2)]
+
+    closed_ok = 0
+    max_idle = 0.0
+    for seq in probes_seqs:
+        res = _v22_run_episode(machine, seq)
+        closed_ok += int(res["emitted"] == [_v22_task_label(*seq)])
+        max_idle = max(max_idle, float(res["max_idle_drift"]))
+
+    # ---- TX 满背压：h 必须冻结、已入队符号不许丢
+    bp = _v22_machine(layer, dim=dim, device=device)
+    bp.bus = StdioBus(rx_capacity=8, tx_capacity=1)
+    bp.reset_hidden()
+    bp.h = _v22_output_states(dim)[0].to(device).clone()
+    bp.bus.push_tx(0)
+    frozen_before = bp.h.clone()
+    stall_info = bp.tick()
+    backpressure_ok = (
+        stall_info["bus_state"] == BusState.STALLED_TX_FULL.value
+        and bool(torch.equal(bp.h, frozen_before))
+        and bp.bus.tx_len == 1
+        and bp.bus.drain_tx() == [0]
+    )
+
+    # ---- 真空自愈：必须用「严格有界支撑」的粒态后端（纯载波 κ≡0 是全局场，按定义处处非真空）
+    particle = TorusWavepacketLayer(dim, num_oblique=2, eta=0.05, device=str(device))
+    particle.append_packet(
+        center=torch.zeros(dim, dtype=torch.float64),
+        omega=torch.zeros(dim, dtype=torch.float64),
+        kappa_axis=torch.full((dim,), 30.0, dtype=torch.float64),
+        oblique_a=torch.zeros((2, dim), dtype=torch.float64),
+        kappa_obl=torch.zeros((2,), dtype=torch.float64),
+        geometric_gate=True,
+    )
+    particle.solve_closed_form(
+        torch.zeros((1, dim), dtype=torch.int8, device=device),
+        torch.full((1, dim), 7.0, dtype=torch.float64, device=device),
+        eta=0.05,
+    )
+    vacuum = _v22_machine(particle, dim=dim, device=device)
+    far = torch.full((dim,), 127, dtype=torch.int8, device=device)
+    far[4] = 31  # 远离 {0, 48, 96, −96} 阶段锚点，也远离原点粒态
+    vacuum.reset_hidden()
+    vacuum.h = far.clone()
+    vac_info = vacuum.tick()
+    vacuum_ok = bool(vac_info["vacuum_reset"]) and bool(
+        torch.equal(vacuum.h, torch.zeros(dim, dtype=torch.int8, device=device))
+    )
+    # 反向对照（只读信息，不入判决）：含纯载波的全局场在同一远点必然 has_hit=True
+    global_hit = bool(layer.field_step(far.unsqueeze(0))[1][0].item())
+
+    # ---- 整机存盘：逐 bit 还原
+    ckpt = os.path.join(out_dir, "machine_e1.pt")
+    machine.save_checkpoint(ckpt)
+    reloaded = PenroseV2Machine.load_checkpoint(ckpt, device=str(device))
+    save_emits = [reloaded.run_episode(list(s))["emitted"] for s in probes_seqs]
+    replay_emits = [machine.run_episode(list(s))["emitted"] for s in probes_seqs]
+    ref = layer.ref_u if layer.ref_u is not None else layer.centers
+    delta_field = 0.0
+    if reloaded.base_field is not None and int(ref.shape[0]) > 0:
+        before = layer.forward(ref.to(device)).detach()
+        after = reloaded.base_field.forward(ref.to(device)).detach()
+        delta_field = float((before - after).abs().max().item())
+    dtypes = {str(machine.h.dtype).replace("torch.", "")}
+    for info in machine.run_episode([0, 2, 3])["trace"]:
+        dtypes.add("int8" if isinstance(info["h_next"][0], int) else "non-int")
+    verdict = {
+        "machine_closed_loop_perfect": closed_ok == len(probes_seqs),
+        "idle_drift_zero": max_idle == 0.0,
+        "tx_backpressure_freezes_state": bool(backpressure_ok),
+        "vacuum_self_heal": bool(vacuum_ok),
+        "checkpoint_bit_exact": bool(save_emits == replay_emits and delta_field == 0.0),
+        "hidden_state_int8": dtypes == {"int8"},
+    }
+    return {
+        "closed_loop_correct": int(closed_ok),
+        "closed_loop_sequences": len(probes_seqs),
+        "max_idle_drift": float(max_idle),
+        "backpressure_state": stall_info["bus_state"],
+        "vacuum_state": vac_info["bus_state"],
+        "global_field_has_hit_at_far": bool(global_hit),
+        "checkpoint_field_delta": float(delta_field),
+        "checkpoint_emits_match": bool(save_emits == replay_emits),
+        "verdict": verdict,
+        "pass": bool(all(verdict.values())),
+    }
+
+
+def _e6_pair_groups(dim: int = 16):
+    """把 W4 的 24 条训练轨迹按 (m, a) 切成三个互不重叠的知识簇（合并代数测试用）。"""
+    all_seqs = [(m, a, b) for m in (0, 1) for a in (2, 3, 4, 5) for b in (2, 3, 4, 5)]
+    g1 = [s for s in all_seqs if s[0] == 0 and s[1] in (2, 3)]
+    g2 = [s for s in all_seqs if s[0] == 0 and s[1] in (4, 5)]
+    g3 = [s for s in all_seqs if s[0] == 1]
+    return [(_v22_sequence_pairs(g, dim)) for g in (g1, g2, g3)]
+
+
+def _e6_fit(group, device: torch.device, dim: int = 16) -> TorusWavepacketLayer:
+    u_pairs, v_pairs = group
+    trainer = DiffusionWavepacketTrainer(
+        dim=dim,
+        device=str(device),
+        max_packets=6,
+        sigma_schedule=(8.0, 0.0),
+        eta_final=0.05,
+        seed=0,
+    )
+    layer, _audit = trainer.fit(u_pairs.to(device), v_pairs.to(device))
+    return layer
+
+
+def _e6_merge_algebra(device: torch.device, dim: int = 16) -> Dict[str, object]:
+    """E2：波包层无序合并的交换/结合/幂等三律 + 增量幂等/零遗忘 + 真矛盾报警。"""
+    groups = _e6_pair_groups(dim)
+    layer_a = _e6_fit(groups[0], device, dim)
+    layer_b = _e6_fit(groups[1], device, dim)
+    layer_c = _e6_fit(groups[2], device, dim)
+    u_all, v_all = canonicalize_unique_samples(
+        torch.cat([g[0] for g in groups], dim=0),
+        torch.cat([g[1] for g in groups], dim=0),
+    )
+    probes = u_all.to(device)
+    scale = max(1.0, float(v_all.abs().max().item()))
+
+    def fwd(layer: TorusWavepacketLayer, x: torch.Tensor) -> torch.Tensor:
+        return layer.forward(x).detach()
+
+    ab, diag_ab = merge_wavepacket_layers([layer_a, layer_b])
+    ba, _diag_ba = merge_wavepacket_layers([layer_b, layer_a])
+    comm = float((fwd(ab, probes) - fwd(ba, probes)).abs().max().item())
+    aa, _diag_aa = merge_wavepacket_layers([layer_a, layer_a])
+    idem = float((fwd(aa, probes) - fwd(layer_a, probes)).abs().max().item())
+    left, _dl = merge_wavepacket_layers([ab, layer_c])
+    right, _dr = merge_wavepacket_layers(
+        [layer_a, merge_wavepacket_layers([layer_b, layer_c])[0]]
+    )
+    assoc = float((fwd(left, probes) - fwd(right, probes)).abs().max().item())
+    merged_rel = float(
+        (fwd(left, probes) - v_all.to(device)).norm().item() / max(float(v_all.norm()), 1e-9)
+    )
+
+    u_new = groups[1][0].to(device)
+    v_new = groups[1][1].to(device)
+    inc1, diag_inc = incremental_update(layer_a, u_new, v_new)
+    cur = inc1
+    for _ in range(99):
+        cur, _diag = incremental_update(cur, u_new, v_new)
+    inc_drift = float((fwd(cur, probes) - fwd(inc1, probes)).abs().max().item())
+    old_no_forget = float(
+        (fwd(cur, groups[0][0].to(device)) - groups[0][1].to(device)).abs().max().item()
+    )
+    _conf, diag_conf = incremental_update(
+        layer_a, groups[0][0].to(device), groups[0][1].to(device) + 64.0
+    )
+
+    verdict = {
+        "commutative": comm <= 1e-12 * scale,
+        "idempotent": idem <= 1e-12 * scale,
+        "associative": assoc <= 1e-12 * scale,
+        "incremental_100x_idempotent": inc_drift == 0.0,
+        "incremental_no_forgetting": old_no_forget < 1e-4,
+        "conflict_detected": bool(diag_conf["conflict_detected"]),
+    }
+    return {
+        "layers": 3,
+        "packets": [int(len(layer_a)), int(len(layer_b)), int(len(layer_c))],
+        "merged_packets": int(len(left)),
+        "commutative_delta": comm,
+        "idempotent_delta": idem,
+        "associative_delta": assoc,
+        "merged_relative_error": merged_rel,
+        "incremental_delta": inc_drift,
+        "incremental_old_domain_err": old_no_forget,
+        "incremental_grown": int(diag_inc["grown_packets"]),
+        "conflict_gap": float(diag_conf["max_conflict_gap"]),
+        "merge_unique_constraints": int(diag_ab["unique_constraints"]),
+        "verdict": verdict,
+        "pass": bool(all(verdict.values())),
+    }
+
+
+def _e6_unlearn(device: torch.device, dim: int = 16) -> Dict[str, object]:
+    """E3：双模式精准擦除（账本重解 + 真空逆元）。"""
+    groups = _e6_pair_groups(dim)
+    layer = _e6_fit(groups[1], device, dim)
+    u_all, v_all = canonicalize_unique_samples(groups[1][0], groups[1][1])
+    u_all = u_all.to(device)
+    v_all = v_all.to(device)
+    if int(u_all.shape[0]) < 2:
+        return {"pass": False, "reason": "unique_samples_too_few"}
+    u_erase, v_erase = u_all[:1], v_all[:1]
+    base_scale = max(1e-9, float(v_erase.abs().max().item()))
+
+    refit, diag_refit = unlearn_wavepacket_samples(layer, u_erase, mode="exact_refit")
+    erased_rel = float(refit.forward(u_erase).abs().max().item()) / base_scale
+    retained_err = float(
+        (refit.forward(u_all[1:]) - v_all[1:]).abs().max().item()
+    )
+
+    inv, diag_inv = unlearn_wavepacket_samples(layer, u_erase, mode="vacuum_inverse")
+    inv_abs = float(inv.forward(u_erase).abs().max().item())
+    far_probes = u_all[1:]
+    far_delta = float((inv.forward(far_probes) - layer.forward(far_probes)).abs().max().item())
+
+    verdict = {
+        "exact_refit_erases_target": erased_rel < 0.05,
+        "exact_refit_retained_untouched": retained_err < 1e-4,
+        "vacuum_inverse_zero_at_target": inv_abs <= 1e-9,
+        "vacuum_inverse_zero_collateral": far_delta == 0.0,
+    }
+    return {
+        "erase_coord": [int(x) for x in u_erase[0].tolist()],
+        "erase_target_norm": float(v_erase.norm().item()),
+        "exact_refit": {
+            **diag_refit,
+            "erased_relative_value": erased_rel,
+            "retained_max_abs_err": retained_err,
+        },
+        "vacuum_inverse": {**diag_inv, "far_field_delta": far_delta},
+        "verdict": verdict,
+        "pass": bool(all(verdict.values())),
+    }
+
+
+def _e6_semilattice_bugs(dim: int = 16) -> Dict[str, object]:
+    """E4：v2.1 仿射半格三处实 Bug 的回归单测（冲突误删 / 跨树列序错位 / 跳位切分锁死高位）。"""
+    # ---------------------------------------------------------------- Bug 1
+    n = 5
+    u5 = torch.eye(n, dtype=torch.int8)
+    w_rows = torch.tensor(
+        [
+            [1.0, 0.0, 0.0, 0.0, 0.0],
+            [2.0, 0.0, 0.0, 0.0, 0.0],
+            [0.0, 1.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 1.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 1.0, 0.0],
+        ],
+        dtype=torch.float64,
+    )
+    y_rows = torch.tensor(
+        [[5.0, 5.0], [-5.0, -5.0], [1.0, 1.0], [2.0, 2.0], [3.0, 3.0]],
+        dtype=torch.float64,
+    )
+    constraint, diag_c = canonicalize_constraint(u5, w_rows, y_rows)
+    normal_rows = torch.tensor(
+        [[0.0, 1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0, 0.0]],
+        dtype=torch.float64,
+    )
+    normal_gap = float(
+        (normal_rows @ constraint.v_min_energy - y_rows[2:]).abs().max().item()
+    )
+    bug1_ok = int(diag_c["rows_conflict"]) == 2 and int(constraint.rank) >= 4 and normal_gap < 1e-8
+
+    # ---------------------------------------------------------------- Bug 2
+    gen = torch.Generator().manual_seed(7)
+    u_obs = torch.randint(-64, 65, (24, 8), generator=gen).to(torch.int8)
+    y_obs = torch.zeros((24, 8), dtype=torch.float32)
+    y_obs[:, :3] = 0.5 * u_obs[:, :3].to(torch.float32) + 12.0
+    y_obs[:, 3:6] = -0.25 * u_obs[:, 3:6].to(torch.float32)
+    y_obs[:, 6:] = 0.125 * u_obs[:, 6:].to(torch.float32)
+    forest = ResidualBitPlaneForest(8, shifts=(0, 64, 128), max_trees=8)
+    forest.fit_residual(
+        u_obs, y_obs, tol=1e-3, max_rounds=8, max_tree_depth=3, min_gain_ratio=0.02
+    )
+    leaves_total = int(sum(len(t.leaves()) for t in forest.trees))
+    err_before = float((forest.forward(u_obs)[0] - y_obs).abs().max().item())
+    diag_f = forest_affine_intersect(forest, u_obs, y_obs.to(torch.float64), assign=True)
+    err_after = float((forest.forward(u_obs)[0] - y_obs).abs().max().item())
+    bug2_ok = leaves_total >= 2 and err_after <= err_before + 1e-2
+
+    # ---------------------------------------------------------------- Bug 3
+    keep = torch.tensor([0x20], dtype=torch.int16)
+    masked_value = int(mask_keep_bits(torch.tensor([[-96]], dtype=torch.int8), keep).item())
+    leaf = BitPlaneLeaf(
+        u_view=torch.tensor([[-96]], dtype=torch.int8),
+        v=torch.zeros((1, 1), dtype=torch.float32),
+        active_dims=(0,),
+        split_bits={0: 5},
+        shift=0,
+    )
+    weight = float(leaf.masked_weights(torch.tensor([[32]], dtype=torch.int8)).item())
+    bug3_ok = masked_value == 32 and weight > 0.99
+
+    verdict = {
+        "bug1_conflict_keeps_valid_rows": bool(bug1_ok),
+        "bug2_cross_tree_writeback_aligned": bool(bug2_ok),
+        "bug3_skip_bit_split_wildcards_high_bits": bool(bug3_ok),
+    }
+    return {
+        "bug1": {
+            "rank": int(constraint.rank),
+            "rows_conflict": int(diag_c["rows_conflict"]),
+            "normal_row_gap": normal_gap,
+        },
+        "bug2": {
+            "trees": int(len(forest.trees)),
+            "leaves": leaves_total,
+            "err_before": err_before,
+            "err_after": err_after,
+            "components": int(diag_f.get("components", 0)),
+            "max_v_change": float(diag_f.get("max_v_change", 0.0)),
+        },
+        "bug3": {
+            "masked_value": masked_value,
+            "expected_masked_value": 32,
+            "leaf_weight": weight,
+        },
+        "verdict": verdict,
+        "pass": bool(all(verdict.values())),
+    }
+
+
+def _exp_6(device: torch.device) -> Dict[str, object]:
+    """Stage 6：缺口 4（增量/合并/擦除/持久化）+ 缺口 5（统一闭环引擎）全套验收。"""
+    started = time.time()
+    dim = 16
+    all_seqs = [(m, a, b) for m in (0, 1) for a in (2, 3, 4, 5) for b in (2, 3, 4, 5)]
+    held = {tuple(int(v) for v in s) for s in V22_HELDOUT_SEQUENCES}
+    train_seqs = [s for s in all_seqs if s not in held]
+    u_tr, v_tr = _v22_sequence_pairs(train_seqs, dim)
+    trainer = DiffusionWavepacketTrainer(
+        dim=dim,
+        device=str(device),
+        max_packets=24,
+        sigma_schedule=(16.0, 8.0, 4.0, 0.0),
+        eta_final=0.05,
+        seed=0,
+    )
+    base_layer, _audit = trainer.fit(u_tr.to(device), v_tr.to(device))
+
+    e1 = _e6_machine_contract(device, base_layer, dim)
+    e2 = _e6_merge_algebra(device, dim)
+    e3 = _e6_unlearn(device, dim)
+    e4 = _e6_semilattice_bugs(dim)
+    verdict = {
+        "e1_unified_engine_contract": bool(e1["pass"]),
+        "e2_wavepacket_merge_algebra": bool(e2["pass"]),
+        "e3_precise_unlearn": bool(e3["pass"]),
+        "e4_semilattice_bugfix": bool(e4["pass"]),
+    }
+    verdict["all_pass"] = bool(all(verdict.values()))
+    return {
+        "e1": e1,
+        "e2": e2,
+        "e3": e3,
+        "e4": e4,
+        "verdict": verdict,
+        "wall_seconds": round(time.time() - started, 3),
+    }
+
+
 def _sha256_of_self() -> str:
     import hashlib
 
@@ -2544,7 +2973,7 @@ def _sha256_of_self() -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Penrose v2.0 三阶段远端验证入口")
-    parser.add_argument("--stage", type=int, default=1, choices=[1, 2, 3, 4, 5])
+    parser.add_argument("--stage", type=int, default=1, choices=[1, 2, 3, 4, 5, 6])
     parser.add_argument("--out-dir", type=str, default=None)
     parser.add_argument("--device", type=str, default="auto", choices=["auto", "cpu", "cuda"])
     parser.add_argument("--seed", type=int, default=0)
@@ -2593,9 +3022,12 @@ def main() -> int:
     elif args.stage == 4:
         payload = {"stage": 4, "exp_4": _exp_4(device)}
         payload["stage_pass"] = bool(payload["exp_4"]["verdict"].get("all_pass", False))
-    else:
+    elif args.stage == 5:
         payload = {"stage": 5, "exp_5": _exp_5(device)}
         payload["stage_pass"] = bool(payload["exp_5"]["verdict"].get("all_pass", False))
+    else:
+        payload = {"stage": 6, "exp_6": _exp_6(device)}
+        payload["stage_pass"] = bool(payload["exp_6"]["verdict"].get("all_pass", False))
 
     payload["_meta"] = {
         "script": os.path.basename(__file__),

@@ -1,10 +1,10 @@
 {
-  "sealed_at_utc": "2026-12-04T04:44:56Z",
-  "seal_reason": "v2.1 fix: merge_schur_modulated RHS objective self-consistency + relative Tikhonov; Stage 1 rerun saturation 0.3333->0.0",
+  "sealed_at_utc": "2026-12-05T12:59:28Z",
+  "seal_reason": "v2.2 gap4+gap5: PinTable generic MMIO pin registry + field_step backend plugin protocol + machine checkpoint; exports PinTable; version 2.2.0",
   "protected_files": {
     "penrose_v2/__init__.py": {
-      "sha256": "a143142ada896a44754fbbac31bbf5af8423a58849600d3b0c7e0bb9b918fbd5",
-      "size_bytes": 1659,
+      "sha256": "c7dd04c15c0c661dc4eb86f072fbc3d3c9e4cd980b91424b20648531de4e9b67",
+      "size_bytes": 1679,
       "os_readonly": true
     },
     "penrose_v2/torus_math.py": {
@@ -18,8 +18,8 @@
       "os_readonly": true
     },
     "penrose_v2/mpu_engine.py": {
-      "sha256": "47eaad14234c3d0bdbda1764f3da85128fc649df63cf24f53dd30383945c22a1",
-      "size_bytes": 13785,
+      "sha256": "0fdda7ceae12a7f6e9b68007f2f64f343b1eae9fe7cc2029bc81016ffd88a143",
+      "size_bytes": 27361,
       "os_readonly": true
     },
     "penrose_v2/manifold_merge.py": {

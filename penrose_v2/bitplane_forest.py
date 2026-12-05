@@ -52,6 +52,20 @@ def mask_low_bits(u: torch.Tensor, bits: torch.Tensor) -> torch.Tensor:
     return ((masked + 128) % 256 - 128).to(torch.int8)
 
 
+def mask_keep_bits(u: torch.Tensor, keep: torch.Tensor) -> torch.Tensor:
+    """
+    逐维按**实际切分位掩码** `keep[d]` 取位（未切分的维取 0xFF ⇒ 完全通配）。
+
+    与 `mask_low_bits` 的区别（洞见 10 的 Bug 3）：`mask_low_bits` 只能表达「bits[d] 以上的
+    全部位都保留」，于是树若在某维上**跳位切分**（只切 bit 5 而没切 bit 6/7），高位就会被
+    错误地当成硬性要求：查询点只要在高位上与训练代表不同，权重立刻跌到 0（变真空）。
+    真实语义是「只有**确实切过的位**才是判别位，其余位一律半圆通配 *」。
+    """
+    low = u.to(torch.int16) & 0xFF
+    masked = (low & keep.to(torch.int16)) & 0xFF
+    return ((masked + 128) % 256 - 128).to(torch.int8)
+
+
 def torus_linf_active(
     h: torch.Tensor, u: torch.Tensor, active_dims: Sequence[int]
 ) -> torch.Tensor:
@@ -119,6 +133,7 @@ class BitPlaneLeaf:
         self.fit_idx = fit_idx
         self.ledger_q = ledger_q
         self._bits_vec: Optional[torch.Tensor] = None
+        self._keep_mask: Optional[torch.Tensor] = None
 
     # ------------------------------------------------------------------ 几何
     @property
@@ -141,9 +156,22 @@ class BitPlaneLeaf:
             self._bits_vec = vec
         return self._bits_vec
 
+    @property
+    def keep_mask(self) -> torch.Tensor:
+        """每维**实际切分过的位**掩码（未切分的维 = 0xFF，即半圆通配 `*`）。"""
+        if self._keep_mask is None:
+            vec = torch.full((self.dim,), 0xFF, dtype=torch.int16, device=self.u_view.device)
+            acc: Dict[int, int] = {}
+            for dim, bit in self.split_bits.items():
+                acc[int(dim)] = acc.get(int(dim), 0) | (1 << int(bit))
+            for dim, mask in acc.items():
+                vec[int(dim)] = int(mask) & 0xFF
+            self._keep_mask = vec
+        return self._keep_mask
+
     def masked_weights(self, h_view: torch.Tensor) -> torch.Tensor:
-        """查询在视图空间先按本叶位平面规范化，再算紧支撑 L∞ 权重 [n, K]。"""
-        masked = mask_low_bits(h_view, self.bits_vector)
+        """查询在视图空间先按本叶**实际切分位**规范化，再算紧支撑 L∞ 权重 [n, K]。"""
+        masked = mask_keep_bits(h_view, self.keep_mask)
         return leaf_relative_linf_weights(
             masked, self.u_view, self.active_dims, self.half_span
         )
@@ -294,9 +322,12 @@ class BitPlaneTree:
         used_bits: Dict[int, int],
     ) -> Dict[str, object]:
         """把样本集压成 cell 常量叶子：同 masked 坐标聚为一颗微专家，`v` = cell 均值。"""
-        bits_vec = torch.zeros((self.dim,), dtype=torch.int16, device=hv.device)
+        keep_vec = torch.full((self.dim,), 0xFF, dtype=torch.int16, device=hv.device)
+        acc_bits: Dict[int, int] = {}
         for dim, bit in used_bits.items():
-            bits_vec[int(dim)] = int(bit)
+            acc_bits[int(dim)] = acc_bits.get(int(dim), 0) | (1 << int(bit))
+        for dim, mask in acc_bits.items():
+            keep_vec[int(dim)] = int(mask) & 0xFF
         active = tuple(sorted(int(d) for d in used_bits.keys()))
         if idx.numel() == 0:
             leaf = BitPlaneLeaf(
@@ -309,7 +340,7 @@ class BitPlaneTree:
             )
             return {"type": "leaf", "leaf": leaf}
         sub = hv.index_select(0, idx)
-        masked = mask_low_bits(sub, bits_vec)
+        masked = mask_keep_bits(sub, keep_vec)
         dims_t = torch.as_tensor(active, dtype=torch.int64, device=hv.device)
         keys = masked.index_select(1, dims_t) if active else None
         host = (
@@ -493,6 +524,10 @@ class ResidualBitPlaneForest:
     * 推理只用 `(u, v)`，训练期账本可一键 `strip_training_ledgers()` 剥离。
     """
 
+    # 全局微专家 id 编码：ti·2^40 + leaf_ordinal·256 + expert_row
+    _GID_STRIDE = 1 << 40
+    _EXPERT_STRIDE = 256
+
     def __init__(
         self,
         dim: int,
@@ -519,6 +554,16 @@ class ResidualBitPlaneForest:
             hit = hit | h_t
         return delta, hit
 
+    def field_step(
+        self, h: torch.Tensor, quantize_v: bool = True
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """v2.2 向量场后端协议：与 `forward` 逐字同口径，供 `mpu_step_vector` 直接接入。
+
+        位平面森林的 `hit` 语义本就是「叶子紧支撑核 > 0」，天然区分真真空与不动点，
+        因此无需任何适配层即可作为 `PenroseV2Machine` 的可插拔底座。
+        """
+        return self.forward(h, quantize_v=quantize_v)
+
     def expert_ids(self) -> List[List[int]]:
         """每棵树的叶子按深度优先顺序编号，返回 `[(叶子路径..., id)]` 便于跨树求交。"""
         out: List[List[int]] = []
@@ -529,9 +574,22 @@ class ResidualBitPlaneForest:
             out.append(ids)
         return out
 
+    def expert_gid(self, tree_index: int, leaf_ordinal: int, expert_row: int) -> int:
+        """叶子内第 `expert_row` 颗微专家的全局唯一 id（与 `route_weights` 严格同构）。
+
+        旧实现用 `ti·2^20 + leaf_ordinal` 只用叶子序号作键，叶内 `K > 1` 时多颗专家的核权重
+        被**累加到同一个 id** 上，且写回时永远只取叶内第 0 颗（洞见 10 的 Bug 2）。现在把
+        专家行号编进 id，`forest_affine_intersect` 才能逐颗精确读写。
+        """
+        return (
+            int(tree_index) * self._GID_STRIDE
+            + int(leaf_ordinal) * self._EXPERT_STRIDE
+            + int(expert_row)
+        )
+
     def route_weights(self, h: torch.Tensor) -> List[Dict[int, float]]:
         """
-        返回每个查询命中的「全局微专家 id → 权重」字典（全局 id = tree_index·BIG + 叶子序号）。
+        返回每个查询命中的「全局微专家 id → 权重」字典（id 由 `expert_gid` 编码）。
 
         权重恒为叶内紧支撑核值（0 或 1，因为叶内坐标已规范到 cell 代表值），
         供支柱 4 的局部仿射求交构造权重行 `W_forest(h)`。
@@ -540,18 +598,18 @@ class ResidualBitPlaneForest:
             h = h.unsqueeze(0)
         n = int(h.shape[0])
         rows: List[Dict[int, float]] = [dict() for _ in range(n)]
-        stride = 1 << 20
         for ti, tree in enumerate(self.trees):
             leaf_pos = {id(node["leaf"]): k for k, (_p, node) in enumerate(tree.leaves())}
             hv = view_shift(h.to(torch.int8), tree.shift)
             for leaf, idx in tree.route_batch(h):
                 w = leaf.masked_weights(hv.index_select(0, idx))
-                gid = ti * stride + leaf_pos[id(leaf)]
+                ordinal = leaf_pos[id(leaf)]
                 host = w.detach().cpu()
                 for local, row in enumerate(idx.tolist()):
                     for k in range(int(leaf.u_view.shape[0])):
                         value = float(host[local, k].item())
                         if value > 0.0:
+                            gid = self.expert_gid(ti, ordinal, k)
                             rows[row][gid] = rows[row].get(gid, 0.0) + value
         return rows
 

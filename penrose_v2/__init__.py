@@ -19,7 +19,7 @@ from .torus_math import (
     torus_l2_sq,
 )
 from .manifold_store import ManifoldLayer, PinSpec, TorusBitPlaneIndex
-from .mpu_engine import BusState, PenroseV2Machine, StdioBus, mpu_step_vector
+from .mpu_engine import BusState, PenroseV2Machine, PinTable, StdioBus, mpu_step_vector
 from .manifold_merge import (
     field_relative_error,
     merge_average,
@@ -34,7 +34,7 @@ from .elastic_trainer import (
     solve_local_field_ridge,
 )
 
-__version__ = "2.0.0-alpha"
+__version__ = "2.2.0"
 
 __all__ = [
     "__version__",
@@ -52,6 +52,7 @@ __all__ = [
     "TorusBitPlaneIndex",
     "BusState",
     "StdioBus",
+    "PinTable",
     "mpu_step_vector",
     "PenroseV2Machine",
     "merge_direct_sum",

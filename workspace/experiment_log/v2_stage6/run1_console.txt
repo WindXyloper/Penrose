@@ -1,0 +1,1 @@
+{"stage": 6, "stage_pass": false, "device": "cpu", "wall_seconds": 22.427, "report": "workspace\\experiment_log\\v2_stage6\\report.json"}

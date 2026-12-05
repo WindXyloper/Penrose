@@ -1,119 +1,165 @@
-# Penrose v1.0 — 连续黎曼流形计算架构白皮书 (`MPU` + `PMC` + `Penrose Harness`)
+# Penrose v2.2 — 独立时钟环面流形计算架构白皮书 (`Torus MPU` + `Wavepacket Manifold`)
 
-> **从离散静态词表（Tokenizer + Embedding + LM Head）向连续单位超球面状态推进器（$\mathbb{S}^{2047}$ Manifold Processing Unit）的代际跃迁**
+> **从「离散静态词表 + 反向传播」向「单位环面 $\mathbb{T}^D$ 上的纯线性向量场演化」的代际跃迁**
 >
-> - **代码许可协议（Code License）**：`MPU`（`penrose_mpu.py`）、`PMC` 引擎（`penrose_pmc.py`）、`Penrose Harness`（`penrose_harness.py`）等核心机制代码遵循 **[GNU AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html)** 协议。
-> - **流形记忆块许可协议（Manifold Chunk License）**：所有训练、蒸馏与结晶生成的 **`.pmc`（Penrose Manifold Chunk）文件**遵循 **[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)** 协议。
-> - *历史初代验证架构 `Bicamera (v1 ~ v42)` 核心算法机制与学术账本已归档至 `workspace/old_bicamera/`。*
+> - **代码许可协议（Code License）**：`penrose_v2/` 全部核心机制代码（环面代数、微专家流形存储、纯线性 MPU 运行时、多端合并闭式解、弹性训练器、位平面森林、仿射半格、波包基底）遵循 **[GNU AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html)**。
+> - **流形记忆块许可协议（Manifold Chunk License）**：所有训练、结晶与合并生成的流形构件（`.bkp` / `.pt` 波包层 / `.pmc`）遵循 **[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)**。
+> - *历史归档*：初代 `Bicamera (v1 ~ v42)` 归档于 `workspace/old_bicamera/`；`BKP/PMC` 时代白皮书归档于 `workspace/penrose_v1.0/README_v1.0.md`，本文件只描述当前仓库可直接运行的 **v2.x 引擎**。
+
+---
+
+## 〇、当前状态（Status Banner）
+
+| 阶段 | 内容 | 状态 | 证据 |
+| :--- | :--- | :---: | :--- |
+| **Stage 1** | 环面数学闭环：冷启动弹性插拍 / 多端合并 / 可逆抹除 | ✅ 通过 | `workspace/experiment_log/v2_stage1/report.md` |
+| **Stage 2** | 环面旋转位平面索引压测（大 N 召回率 / 读页数） | ✅ 通过 | `workspace/experiment_log/v2_stage2/report.md` |
+| **Stage 3** | 真实 math/code 字节流独立训练 + 舒尔补合并零遗忘 + 多步链压 1 拍捷径 | ✅ 通过（静态前缀泛化边界如实披露） | `workspace/experiment_log/v2_stage3/report.md` |
+| **Stage 4** | 支柱 3（位平面森林）+ 支柱 4（局部仿射半格）代数三律 | ✅ 通过 | `workspace/experiment_log/v2_stage4/report.md` |
+| **Stage 5** | 支柱 5：环面相干波包（**W1–W4 全绿，Round-9 `stage_pass = true`**） | ✅ 通过 | `workspace/experiment_log/v2_stage5/report.md` |
+| **Stage 6** | 缺口 5（统一闭环引擎）+ 缺口 4（增量/合并/擦除/持久化） | 🟡 代码就绪，验收待远端 GPU 恢复 | `workspace/experiment_log/v2_stage6/` |
+
+**Stage-5 Round-9 关键实测（真实远端输出，未做任何修饰）**
+
+| 面板 | 指标 | 实测值 |
+| :--- | :--- | :--- |
+| **W1** 三方 PK | 波包 held-out 相对场误差 | `5.36e-6`（位平面森林被 0.5× 门槛显著甩开） |
+| **W2** 波粒统一 | 宏观相对误差 / 真空严格值 / 局域粒子数 | `1.03e-5` / `0.0` / `6` 颗 |
+| **W3** 数学铁律 | 周期间距 / 排列-重复不变性 / 等效关联矩阵恒等式 | `1.78e-13` / `0.0` / 成立 |
+| **W4** 时序闭环 | 训练序列 / 未见序列 / 停顿拍漂移 | `24/24` / `8/8` / `0.0`（20 颗波包、0 颗局域粒子） |
+
+---
+
+## 一、范式跃迁：v1.0 到 v2.2 改了什么
+
+| 维度 | Penrose v1.0（已归档） | **Penrose v2.x（本仓库）** |
+| :--- | :--- | :--- |
+| 状态空间 | 2048 维母体单位超球面 $\mathbb{S}^{2047}$ | **单位环面 $\mathbb{T}^D=(\mathbb{Z}/256)^D$**，隐状态严格 `int8` |
+| 计算内核 | 12 层 8 头注意力 + `Softmax`/`tanh` 门控 | **纯线性 MPU**：零激活函数、零注意力、零优化器状态 |
+| 时钟 | 外部驱动、逐 token 同步 | **独立内部时钟**（`tick()`），每拍至多 1 次外部 IO |
+| 知识存储 | `.pmc` 嘉当活动标架 + Kaczmarz 投影 | **微专家 $u,v$ / 位平面森林 / 环面波包** 三种可插拔向量场后端 |
+| 外设 | 2048 维全息波包换能器（$8\times256$ Hadamard） | **对称 `StdioBus`**（RX/TX 双有界 FIFO + 四态硬件流控） |
+| 学习 | 反向传播 / 拖拽蒸馏 | **闭式求解**：VarPro + 闭式谱载荷 + 仿射子空间求交 |
+
+---
+
+## 二、六条不可协商的架构铁律
+
+1. **单一写者（Single Writer）**：隐状态 `h` 的唯一写者是 MPU 的 `torus_add(h, round(Δh))`；外部 IO 只能通过 1 拍瞬态写微专家影响 `Δh`，绝不直接改 `h`。
+2. **零激活函数**：非负约束统一 `torch.clamp(..., min=0.0)`，包络严格用乘法平方；`audit_integrity_gate.py` 的 AST 扫描会在 `push`/`exec`/`commit` 时机械拦截 `relu/tanh/sigmoid/softmax` 等。
+3. **零计数、零频次**：`activation_counts` 等计数属性永不参与推理路由、分支选择或场强；一切训练入口先经 `canonicalize_unique_samples` 去重 + 字典序排序，重复喂入 100 次与 1 次逐 bit 相同。
+4. **零时序依赖**：约束集与原子并集均可交换，`(A⊕B)⊕C ≡ A⊕(B⊕C)`，`A⊕A ≡ A`。
+5. **环面严格周期**：$\omega/a$ 整格化后 $h \to h + 256z$ 的误差严格为 0；差值一律走 `torus_diff`（模 256 有符号最短差），绝不用普通浮点减法。
+6. **真真空与不动点严格可分**：`field_step` 返回的 `has_hit` 是纯几何判据——落在全体支撑之外 ⇒ `VACUUM_RESET`；落在支撑内但 $W^*$ 给出零位移 ⇒ `IDLE_WFI`（停顿拍零漂移）。
 
 
 ---
 
-## 一、 架构总览与七步第一性原理（为什么 Penrose 能够存在）
+## 三、核心架构：三大支柱与一个统一引擎
 
-**`Penrose v1.0`** 彻底终结了传统大语言模型将计算内核死绑在几万行静态词表（`nn.Embedding` 与 `LM Head Softmax`）以及海量优化器状态（`AdamW` $m_t, v_t$）上的旧范式。其全部物理与数学合法性建立在以下**七步第一性原理推导链**之上：
+### 3.1 支柱 0（v2.0 底座）：环面代数 + 纯线性 MPU
 
-1. **第一性原理 1（内禀流形公理）**：任何自洽的信息系统（自然语言、形式数学、计算机代码、物理定律）都不是杂乱无章的离散词表，而是受局部语法与全局逻辑共同约束的**低维内禀微分流形 $\mathcal{M}^k$**（内禀维数 $k \ll 2048$）。
-2. **第一性原理 2（母体超球面等距嵌入公理）**：通过零参数的 **$2048 = 8 \times 256$ 沃尔什-阿达玛（Walsh-Hadamard）正交全息换能器 $\mathbf{H}_8 \otimes \mathbf{H}_{256}$** 与纳什高余维等距嵌入定理（Nash Isometric Embedding），任意领域的内禀流形 $\mathcal{M}^k$ 皆被无损嵌入到**全宇宙唯一共享的 2048 维母体单位超球面 $\mathbb{S}^{2047} \subset \mathbb{R}^{2048}$** 之中：
-   $$\mathcal{M}^k \xhookrightarrow{\quad \iota \quad} \mathbb{S}^{2047}, \qquad T_q\mathbb{S}^{2047} = \underbrace{T_q\mathcal{M}^k}_{\text{内禀切空间 }(k\text{ 维})} \;\oplus\; \underbrace{N_q\mathcal{M}^k}_{\text{法向余维体空间 }(2047-k\text{ 维})}$$
-3. **第一性原理 3（嘉当活动标架与空间曲率自适应粒度）**：每一个 4KB 微专家页 $(u_m, v_m) \in \mathbb{R}^{2 \times 2048}$ 是钉在母体超球面 $\mathbb{S}^{2047}$ 上的**嘉当活动标架（Cartan Moving Frame）**——$u_m$ 指向流形特征点并编码 1-Jet 入射朝向，尽头的 $v_m$ 同时提供法向负散度汇点引力（将偏离轨迹拉回 $\mathcal{M}^k$）与切平面推力（驱动状态沿流形前进）。
-   - **为什么微专家无需存储额外的“粒度标量”**：所有微专家保持 **100% 物理同质**；流形的局部粒度完全由微专家在 $\mathbb{S}^{2047}$ 上的**空间排布密度与拓扑分裂**自然涌现——平滑低曲率区微专家稀疏分布，靠公理 6 的球面 $\ell_2$ 单位分解（$\sum_{m \in \text{Simplex}(q)} w_m^2(q) \equiv 1$）与三次厄米特 $C^1$ 插值即可精确还原流形表面；陡峭高曲率或逻辑分岔区则自动高频触发 **`Auto-Mitosis`（切向叶状分支）** 与 **`Auto-Expand`（四叉树加密）**，用高密度标架群精细刻画复杂拓扑。
-4. **第一性原理 4（`.pmc` 作为局部坐标卡 Local Coordinate Chart）**：每一个 **`.pmc`（Penrose Manifold Chunk，流形记忆块）** 并非各自孤立的“小宇宙”，而是贴合在唯一母体超球面 $\mathbb{S}^{2047}$ 特定区域 $U_\alpha \subset \mathbb{S}^{2047}$ 上的**自适应分辨率局部坐标卡 $(U_\alpha, \varphi_\alpha)$**（内部维护 $K_\alpha \times K_\alpha$ 双正交乘积子键网格）。
-5. **第一性原理 5（曲率奇点裂变与测地线联络桥 `BridgeAB.pmc`）**：当单个 `.pmc` 坐标卡覆盖的区域跨越两个差异显著的知识板块、导致曲率张量饱和时，**`Auto-Split`** 自动将其裂变为两张紧贴各自分流形的子坐标卡 **`SubA.pmc`** 与 **`SubB.pmc`**，并将跨板块跃迁的非对角微专家单独抽取为**测地线联络桥（Transition Bundle `BridgeAB.pmc`）**——其锚点 $u_{\text{bridge}} \in \partial U_A$ 钉在板块 A 出口，切向推力 $v_{\text{bridge},\perp}$ 精确指向板块 B 入口 $U_B$。
-6. **第一性原理 6（米尔诺 1-柄拓扑手术与霍奇正交三分解定理）**：当多步思考链（CoT）经真值校验通过并回流起点结晶出直达虫洞微专家（或生成跨板块 `BridgeAB.pmc`）时，其推力借道母体超球面的法向余维体空间 $N_q\mathcal{M}^k$，对知识子流形执行**米尔诺 1-柄粘合拓扑手术（Milnor 1-Handle Attachment）**，使子流形的第一贝蒂数（一维上同调维数）严格加 1：$b_1(\mathcal{M}_{\text{after}}) = b_1(\mathcal{M}_{\text{before}}) + 1$。由此，知识子流形上的向量场严格满足完备的**霍奇分解定理（Hodge Decomposition Theorem）**：
-   $$\mathbf{V}\big|_{\mathcal{M}} = \underbrace{\mathbf{V}_{\text{div}}}_{\substack{\text{数据微专家 }(\operatorname{div}<0) \\ \text{吸引盆汇点 / 事实锚点}}} \;\oplus\; \underbrace{\mathbf{V}_{\text{curl}}}_{\substack{\text{指令微专家 }(\operatorname{curl}\neq 0) \\ \text{局部盘山公路 / 步进推演流}}} \;\oplus\; \underbrace{\mathcal{H}^1(\mathcal{M})}_{\substack{\text{拓扑调和虫洞场 / Bridge.pmc} \\ \text{跨区域直达捷径 }\big(\dim\mathcal{H}^1(\mathcal{M}) = b_1(\mathcal{M})\big)}}$$
-7. **第一性原理 7（`MPU` 作为流形上的测地线微分方程积分器）**：既然知识与指令皆已编码为 `.pmc` 图册在 $\mathbb{S}^{2047}$ 上张成的三维正交向量场（$\mathbf{V}_{\text{div}} \oplus \mathbf{V}_{\text{curl}} \oplus \mathcal{H}^1(\mathcal{M})$），计算内核 **`MPU`（Manifold Processing Unit）** 就不再需要记忆静态事实，而纯粹退化为母体超球面上的**五段式高阶常微分方程（ODE）数值积分器**，驱动状态点 $q(\tau)$ 沿流形测地线精准滑行至 $q(\tau+1) \in \mathbb{S}^{2047}$。
+* **无状态环面代数**（`penrose_v2/torus_math.py`）：`torus_diff / torus_add / isotropic_kernel_weights / make_hadamard_pulses / make_hadamard_basis / split_orthogonal_basis`。全部纯函数、无 `torch.nn`、无激活。
+* **微专家流形存储**（`manifold_store.py`）：坐标唯一 $u\in\mathbb{Z}_{256}^D$ + 连续主副本 $v$（推理走 `v_int8` 量化副本），配三级环面旋转位平面索引。
+* **纯线性 MPU 单步**：$\Delta h = \sum_{i\in S(h)} w(\|\delta_i\|)\,v_i$，其中 $w(r)=\mathrm{clamp}(1-\|r\|/R,0)^2$ 是紧支撑光滑各向同性核（无全局归一化分母 ⇒ 零规模效应）。
+* **对称 MMIO 总线**（`StdioBus`）：`RUNNING / IDLE_WFI / STALLED_TX_FULL / VACUUM_RESET` 四态，TX 满时背压冻结本拍且不丢字。
+
+### 3.2 支柱 3：残差自生长位平面森林（`bitplane_forest.py`）
+
+树只在能降低残差方差的 `(dim, bit)` 上切分，未切分维度天然是半圆通配 `*`；叶子支持尺度由该叶最细切分位平面决定，**无全局半径 $R$、无人工树数 $H$**；三视图相位偏移 `(0, 64, 128)` 消除 `63|64`、`127|−128` 二进制接缝。
+
+### 3.3 支柱 4：局部仿射子空间求交半格（`affine_semilattice.py`）
+
+把每份知识写成线性约束空间 $A=\{V: W_A V = Y_A\}$，「合并」即严格求交，取唯一最小能量解 $V^*=\arg\min_{\mathcal{A}\cap\mathcal{B}}\|V\|_F$。由平凡线代即得交换/结合/幂等三律；同方向矛盾右端被显式标记 `empty_intersection`，**绝不静默覆盖**。
+
+### 3.4 支柱 5：环面相干波包统一基元（`wavepacket_mpu.py`）
+
+全宇宙只有一种原子（零缝合）：
+
+$$\psi_m(h)=E_{m,\eta}(h)\,e^{i\frac{2\pi}{256}\langle\omega_m,\,h-c_m\rangle},\qquad E_{m,\eta}(h)=\Big(\frac{\mathrm{clamp}(e^{-Q_m(h)}-\eta,0)}{1-\eta}\Big)^2$$
+
+$$Q_m(h)=\sum_d\kappa^{\text{axis}}_{m,d}\sin^2\!\frac{\pi(h_d-c_{m,d})}{256}+\sum_r\kappa^{\text{obl}}_{m,r}\sin^2\!\frac{\pi\langle a_{m,r},h-c_m\rangle}{256}$$
+
+* **波态** = $\kappa\equiv0$ 的纯载波（宏观连续场，零吉布斯振铃）；
+* **粒态** = $\omega\equiv0$ 的纯包络（孤立靶心，远处严格真空）；
+* 训练 = **反向扩散结晶**：多尺度退火 $\sigma$ + 残差驱动孕育 + VarPro 连续几何精调 + 格点收口；
+* 关键闭式定律：$\kappa_d=-\ln\eta/\Delta_d$（$\Delta_d$ = 到最近异值层级的环面距离）——层级门控的唯一正确尺度，零超参、零搜索。
+
+### 3.5 统一引擎：`PenroseV2Machine` + `PinTable`（v2.2 缺口 5）
+
+v2.2 把「MMIO 引脚」从微专家流形里彻底剥离成一张独立的**通用几何引脚表** `PinTable`：
+
+| 层 | 职责 |
+| :--- | :--- |
+| `PinTable` | 引脚 = `u`（环面靶心）+ `pin_type` + `pin_symbol` + `radius` + 可选 `dim_mask`。触发律仍是 v2.0 的「全局 Top-1 最近邻 ∧ $\|\delta\odot\text{mask}\|_2\le$ radius」，每拍至多 1 次 IO；子空间引脚由 `dim_mask` 原生表达 |
+| `field_step` 插件协议 | 任一后端只要实现 `field_step(h, quantize_v) -> (Δh, has_hit)` 即可被 `mpu_step_vector` 接入：`TorusWavepacketLayer`、`ResidualBitPlaneForest`、`ManifoldLayer` 三者同构共存、纯线性叠加 |
+| `PenroseV2Machine` | 单拍 4 步原子流水线（取址 → MMIO → 线性叠加 → 单写者更新）；支持底座场 + 会话覆盖场（OverlayFS 语义）+ 1 拍瞬态输入；`save_checkpoint / load_checkpoint` 逐 bit 还原整机 |
 
 ---
 
-### 三大核心部件总览
+## 四、波包代数算子：增量 / 合并 / 精准擦除 / 持久化（v2.2 缺口 4）
 
-| 核心组件 | 全称与代码模块 | 现代计算机对标 | 核心数学与物理职责 |
-| :--- | :--- | :--- | :--- |
-| **`MPU`** | **Manifold Processing Unit**<br>(`penrose_mpu.py`) | **CPU / 测地线微分方程积分器** | **0 词表参数**；严格实现「2048 维单位球面向量进 $\to$ 2048 维单位球面向量出」的五段式 12 层（8 注意力头）状态推进器：$q(\tau) \to q(\tau+1) \in \mathbb{S}^{2047}$。 |
-| **`PMC`** | **Penrose Manifold Chunk**<br>(`penrose_pmc.py`, `.pmc`) | **4KB 局部坐标卡图册 / 固态流形盘** | **100% 物理同质嘉当活动标架** $(u_m, v_m) \in \mathbb{R}^{2 \times 2048}$；在简单流形区稀疏分布并由球面 $\ell_2$ 单位分解平滑插值，在复杂高曲率区通过 `Auto-Mitosis`（叶状分支）与 `Auto-Split`（分流形 `SubA/SubB` + 联络桥 `BridgeAB`）自适应加密；采用 **0 字节优化器显存**的 Kaczmarz 正交投影与罗德里格斯大圆旋转一步锁死流形。 |
-| **`Penrose Harness`** | **Manifold Bus & OS Scheduler**<br>(`penrose_harness.py`) | **MMU + DMA 预取器 + 外围 I/O 换能总线** | 外置 **$2048 = 8 \times 256$ 沃尔什-阿达玛（Walsh-Hadamard）正交谐波全息波包换能器**（0 参数）与**双层负散度漏斗流式切分器**；管控 Module 5 出口的**硬件级三态总线分支（分支 A/B/C）**、早一轮白盒流线预取与自治森林六算子演化（`Auto-Mitosis / Closure / Expand / Split / Merge / Spawn`）。 |
+| 算子 | 语义 | 代数保证 |
+| :--- | :--- | :--- |
+| `merge_wavepacket_layers([A, B, …])` | 多端无序合并：原子按**几何签名**去重 + 字节序规范排序，约束并集规范化后一步闭式重解 | 交换律 / 结合律 / 幂等律（浮点误差量级 $\le10^{-12}$），跨源矛盾显式 `conflict_detected` |
+| `incremental_update(layer, u, v)` | 增量灌入：旧约束全保留，先做毫秒级闭式重解；仅当残差超容差才冻结旧几何、对残差补长新原子 | 重复喂入 100× 与 1× **严格幂等**（`0.0`），旧域零遗忘 |
+| `unlearn_wavepacket_samples(layer, u, mode)` | 精准擦除：`exact_refit`（账本剔除 + 重解 + 细胞凋亡）或 `vacuum_inverse`（注入全维有界真空逆元粒子） | 前者保留集零连带损伤；后者目标点精确归零、远场漂移严格 `0.0` |
+| `to_dict / from_dict / save / load / strip_training_ledger` | 波包层持久化，以及推理态瘦身（剥离 `ref_u/ref_v/gram_inv_phi_t`） | 逐 bit 还原；`torch.load(weights_only=True)` 安全 |
 
 ---
 
-## 二、 `MPU` 五段式纯球面流水线（Module 1 $\sim$ Module 5）
+## 五、仓库结构与可复现命令
 
-```latex
-\text{MPU 单拍流水线}: \quad 
-\underbrace{\big(q(\tau), \, q(\tau-1)\big)}_{\text{输入：当前与上一位置}} 
-\xrightarrow{\text{Module 1}} \psi^{(0)}(\tau) 
-\xrightarrow{\text{Module 2 (下 6 层)}} \psi^{(6)}(\tau) 
-\xrightarrow{\text{Module 3 (PMC 腰部)}} \tilde{\psi}^{(6)}(\tau) 
-\xrightarrow{\text{Module 4 (上 6 层)}} \Delta q(\tau) 
-\xrightarrow{\text{Module 5}} \underbrace{q(\tau+1) \in \mathbb{S}^{2047}}_{\text{输出：下一状态位置}}
 ```
-
-1. **模块 1：入口——1-Jet 相空间合成器（`MPUModule1JetIngress`，0 可学习参数）**
-   - 彻底取代传统 `nn.Embedding` 查表层；调用**公理 5（1-Jet 正交分解）**将当前球面位置 $q(\tau)$ 与切向入射速度 $\widehat{\Delta q}_\perp(\tau)$ 合成为第 0 层 2048 维单位向量：
-     $$\widehat{\Delta q}_{\perp}(\tau) = \text{Normalize}\Big( q(\tau) - \langle q(\tau), q(\tau-1) \rangle q(\tau) \Big), \qquad \psi^{(0)}(\tau) = \sqrt{\frac{2}{3}} \, q(\tau) + \sqrt{\frac{1}{3}} \, \widehat{\Delta q}_{\perp}(\tau) \in \mathbb{S}^{2047}$$
-   - **早一轮白盒流线预取触发点**：在 $\psi^{(0)}(\tau)$ 合成的第 0 微秒，旁路立即扫描 `PMC` 乘积键网格与静态流线指针表（BTB）发起异步 DMA 预取，彻底掩蔽外存延迟。
-2. **模块 2：上半身——前 6 层“上下文割线积分栈”（Lower 6 Blocks，8 头混合注意力 + 全激活正交基 `OrthogonalMetaMoE`）**
-   - 扫描历史球面轨迹 $[\psi^{(0)}(1), \dots, \psi^{(0)}(\tau)]$，提取多轮上下文向量割线 $\mathbf{P}(\Gamma)$，输出到达腰部的查询向量 $\psi^{(6)}(\tau)$。
-3. **模块 3：腰部——`PMC` 流形场耦合门（`MPUModule3WaistCoupler`）**
-   - 唤醒 `PMC` 四叉树中的局部三维单纯形微专家，合成流形场切向推力与旋度偏转向量 $\Delta_{\text{PMC}}(\tau) = \mathbf{V}_{\text{PMC}}(\psi^{(6)}(\tau))$，经单位残差门控注入主干：
-     $$\tilde{\psi}^{(6)}(\tau) = \psi^{(6)}(\tau) \odot \Big( 1.0 + \tanh\!\big( W_{\delta} \, \Delta_{\text{PMC}}(\tau) \big) \Big)$$
-4. **模块 4：下半身——后 6 层“轨迹曲率精炼栈与风格塑形器”（Upper 6 Blocks，8 头注意力 + 双线性正交元算子）**
-   - 融合高阶非阿贝尔李括号耦合 $[\Omega_1, \Omega_2]$，输出切向位移推力 $\Delta q(\tau) \in \mathbb{R}^{2048}$。
-5. **模块 5：出口——跨核球面 ResNet 闭环器（`MPUModule5GeodesicEgress`，0 可学习参数）**
-   - 彻底砍掉传统 `LM Head` 与 `Softmax`；执行切空间正交化与跨核球面 ResNet 残差闭环：
-     $$\Delta q_{\perp}(\tau) = \Delta q(\tau) - \big\langle \Delta q(\tau), \, q(\tau) \big\rangle \, q(\tau), \qquad q(\tau + 1) = \mathcal{P}_{\mathbb{S}^{2047}}\Big( q(\tau) + \Delta q_{\perp}(\tau) \Big) \in \mathbb{S}^{2047}$$
-
----
-
-## 三、 外围 I/O 换能总线：$2048 = 8 \times 256$ 全息波包与双层负散度漏斗
-
-编码（字节 $\to$ 波包）与解码（波包 $\to$ 字节）完全剥离在 `MPU` 外部的 `Penrose Harness` 总线换能器（`HolographicWavepacketTransducer`）上：
-
-1. **微观波包合成与 Gumbel 极值自适应解码（0 可学习参数）**：
-   - 利用 $d = 2048 = 8 \times 256$，单字节 $b \in \{0..255\}$ 映射为 $256 \times 256$ 阶沃尔什-阿达玛正交矩阵 $\mathbf{H}_{256}$ 的第 $b$ 行 $\mathbf{h}_{256}(b)$（任意两不同字节内积恒为 $\delta_{b_1, b_2} = 0$）；
-   - 8 个正交谐波槽位配合非阿贝尔黄金角 Givens 相位旋转 $\mathbf{R}_{\text{pos}}^{(i)}$ 与全局 $\mathbf{H}_8 \otimes \mathbf{I}_{256}$ 混频，使每个字节的能量均匀铺满 8 个 256 维注意力头：
-     $$\mathbf{u}^{(i)}\big(b^{(i)}\big) = (\mathbf{H}_8 \otimes \mathbf{I}_{256})\,\mathbf{R}_{\text{pos}}^{(i)}\Big(\mathbf{e}_{\text{slot}(i \bmod 8)} \otimes \mathbf{h}_{256}\big(b^{(i)}\big)\Big), \qquad q(\tau) = \frac{1}{\sqrt{k}}\sum_{i=1}^k \mathbf{u}^{(i)}\big(b^{(i)}\big) \in \mathbb{S}^{2047}$$
-   - 解码时作用正交逆变换，利用**公理 2（冈贝尔极值孔径阈值 $\tau_z^*(256)$）**自动判定波包有效字节数 $k$，无需结束符即可 $100\%$ 无损还原 UTF-8 字节流。
-2. **宏观双层负散度漏斗流式切分（免分词器、免正则清洗）**：
-   - **第一层（零参数物理相变边界）**：跨 Unicode 物理相态（拉丁字母数字、CJK 汉字、语法标点、空白控制相）自动封口，天然将 `{text: "` 等 JSON 外壳隔离为独立前导波包；
-   - **第二层（`PMC` 负散度漏斗动态捕获）**：实时检测连续字符合成波包是否掉入 `PMC` 的负散度吸引盆（$\operatorname{div}\mathbf{V} < 0$），实现从冷启动单字波包到复合词波包的自发凝聚演进。
-3. **Module 5 出口的硬件级三态总线分支**：
-   - **分支 A（内部旋度闭环 / 隐式思考）**：当 $\operatorname{div}\mathbf{V} \approx 0, \eta_{\text{curl}} \to 1$ 时，$q(\tau+1)$ 不经过解码器，直接经内部高速旁路跳回 Module 1 连续推进；
-   - **分支 B（外部负散度坍缩 / 符号吐出）**：当 $\operatorname{div}\mathbf{V} < 0$（落入概念汇点）时，由外围总线执行逆阿达玛变换吐出 UTF-8 字节流；
-   - **分支 C（球面 ResNet 并行训练态）**：训练期完全不执行解码，直接在 Module 5 出口计算球面弦长误差 $\mathcal{L}_{\text{Penrose}}(\tau) = 1 - \langle q(\tau+1), q^*(\tau+1)\rangle$。
-4. **公理 9 & 10 闭式逆向流形擦除算子（`drag_and_drop_erase` / `geodesic_kaczmarz_erase_downdate`）**：
-   - 正向拖拽学习（`drag_and_drop_ingest`）与逆向拖拽遗忘（`drag_and_drop_erase`）构成流形记忆的正逆对偶群算子：
-     - **独占微专家页（公理 9 细胞凋亡）**：当目标轨迹对应的微专家页残余有效样本计数 $h_{\text{rem}} = h_{\text{old}} - \eta_{\text{erase}}\Delta h \le 0$ 时，执行 `apoptosis_expert_pages` 将其 INT8 载荷、FP16 缩放与流线边 100% 物理归零，并将同行/同列子键码本重锚定至剩余存活微专家的页内键重心；
-     - **共享微专家页（公理 10 秩-1 正交剥离）**：当该微专家页同时承载其他文档的公共知识（$h_{\text{rem}} > 0$，如共享的语法或前缀道岔）时，按逆向样本权重 $\beta = \min(\eta_{\text{erase}}\Delta h / h_{\text{old}}, 1 - \frac{1}{\sqrt{d_h}})$ 从载荷 $v_{\text{old}}$ 中剥离平行于待擦除轨迹的分量，并按反向角 $-\beta\theta$ 执行逆向 Rodrigues 测地旋转与流线熔断（`sever_streamline_transition`），在彻底抹除目标轨迹的同时对共存文档记忆实现零连带损伤。
-5. **上下文即流形 (`OverlayFS`)、零特殊 Token 割线冲量生成与 `.pmc` 神经-符号反编译器**：
-   - **UTF-8 合法字节子空间正交投影**：在逆沃尔什变换 $\mathbf{H}_{256}$ 中施加零超参数的 UTF-8 有限状态机合法字节掩码，从数学上根除非法字节乱码；
-   - **OverlayFS 会话增量流形（`mount_context_pmc` / `unmount_context_pmc`）**：主干 `Base.pmc` 锁定为只读（`RO_SYS`），会话上下文实时凝结为可读写私有层 `Context.pmc`（$\mathcal{M}_{\text{total}} = \mathcal{M}_{\text{base}}^{\text{(RO)}} \oplus \mathcal{M}_{\text{ctx}}^{\text{(RW)}}$），实现跨任意长距离 0 衰减唤醒、关闭窗口即零污染遗忘、或一键通过 `bkp_merge_triadic_bundle` 合入主干；
-   - **零特殊 Token 割线冲量与终端吸引子停机（`generate_text`）**：外部输入提供瞬间割线冲量（或单词零初速下的微专家内禀坡度推动），释放后沿流形表面测地滑行，直至滚入终端负散度静止吸引子自然停机；
-   - **神经-符号反编译器（`decompile_pmc_to_cfg`）**：利用 $\mathbf{H}_{2048}^{-1}$ 的正交可逆性，将 `.pmc` 内的微专家 $(u_m, v_m)$ 与 `stream_next_ptr` 直接反编译为可读的 `IF ... THEN GOTO ...` 符号控制流图（CFG）。
-
-
----
-
-## 四、 快速验证与训练指南
+penrose_v2/                  # v2.x 引擎（AGPL-3.0）
+├── torus_math.py            # 无状态环面代数（封印）
+├── manifold_store.py        # 微专家流形 + 位平面索引（封印）
+├── mpu_engine.py            # 纯线性 MPU + StdioBus + PinTable + 统一引擎（封印）
+├── manifold_merge.py        # 直接和 / 平均 / 舒尔补调制的多端合并（封印）
+├── elastic_trainer.py       # 冷启动弹性插拍与分支冲突检测（封印）
+├── bitplane_forest.py       # 支柱 3：残差自生长位平面森林
+├── affine_semilattice.py    # 支柱 4：局部仿射求交半格
+├── concept_growth.py        # 支柱 1&2：原始字节流概念生长
+└── wavepacket_mpu.py        # 支柱 5：环面相干波包 + 合并/增量/擦除算子
+test_remote.py               # 远端验收主入口（--stage 1..6）
+audit_integrity_gate.py      # 核心源码只读封印 + AST 反作弊门禁
+remote_bridge.py             # push / exec / launch / pull（Windows ⇄ A100）
+workspace/experiment_log/    # 每轮实验的 report.json + report.md + 探针快照
+```
 
 ```bash
-# 1. 运行 Penrose v1.0 六大核心架构契约与流形定理验证套件
-python test_remote.py
+# 1) 反作弊与核心封印自检（纯标准库，< 50 ms）
+python audit_integrity_gate.py
 
-# 2. 运行免清洗全语料流形拖拽训练与 Kaczmarz 测地线吸附主程序
-python train_penrose_v1.py --steps 20
+# 2) 各阶段验收（在远端 A100 的 conda env `penrose` 中执行）
+python test_remote.py --stage 1      # 环面数学闭环
+python test_remote.py --stage 5      # 支柱 5：W1–W4（约 1–2 min）
+python test_remote.py --stage 6      # 缺口 4+5：统一引擎 + 波包代数（约 3–5 min）
+
+# 3) 本地 ⇄ 远端同步与运行
+python remote_bridge.py push
+python remote_bridge.py exec "python test_remote.py --stage 6"
+python remote_bridge.py launch full <RUN> -e TOTAL_STEPS=100000   # 长时间训练
 ```
 
 ---
 
-## 五、 开源许可协议（License & Dual-Licensing Policy）
+## 六、演进路线图（通往真实语料训练）
 
-本项目采用**计算机制代码**与**流形知识构件（`.pmc`）**分离的双轨开源许可协议：
+| 优先级 | 缺口 | 内容 |
+| :---: | :--- | :--- |
+| **1** | 缺口 5 + 缺口 4 | ✅ 本轮：统一闭环引擎（`PinTable` + `field_step` + 整机 checkpoint）+ 波包增量/合并/擦除/持久化 |
+| **2** | 缺口 3 | 大维 / 大样本分治与 GPU 加速（当前验收维度 $D\le64$、样本 $N\le512$） |
+| **3** | 缺口 1 | 裸字节流内禀轨迹生长与波包合龙（`concept_growth` ↔ `wavepacket_mpu` 接口打通） |
+| **4** | 缺口 2 | 多峰歧义与合法续写动力学（环面谱载荷的多分支选择） |
+| **5** | 缺口 6 | 端到端裸字节语料训练与公开评测基准对照 |
 
-1. **核心机制代码（`GNU AGPL-3.0`）**：
-   - 本仓库中的 **`MPU`（`penrose_mpu.py`）**、**`PMC` 流形管理引擎（`penrose_pmc.py`）**、**`Penrose Harness` 外围换能与调度总线（`penrose_harness.py`）**、**`bkp_manager.py`** 及相关训练/验证脚本均遵循 **[GNU Affero General Public License v3.0 (AGPL-3.0)](https://www.gnu.org/licenses/agpl-3.0.html)** 协议开源。
-   - 任何基于本架构代码的修改、衍生开发或通过网络对外提供推理/计算服务的部署，均须遵循 AGPL-3.0 协议要求完整公开相应源代码。
-2. **训练生成的 `.pmc` 流形记忆块文件（`CC-BY-SA 4.0`）**：
-   - 所有通过本架构训练、拖拽蒸馏或自治演化结晶生成的 **`.pmc`（Penrose Manifold Chunk）流形文件**均遵循 **[Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA 4.0，知识共享 署名-相同方式共享 4.0 国际许可协议)](https://creativecommons.org/licenses/by-sa/4.0/)**。
-   - 允许在保留署名（Attribution）的前提下自由共享、挂载、合并（`Auto-Merge`）、分裂（`Auto-Split`）或再演绎 `.pmc` 流形块，但任何基于该 `.pmc` 衍生、微调或混合重构出的新 `.pmc` 文件必须以相同的 **CC-BY-SA 4.0** 协议进行分发。
+> 已知边界（如实披露）：Stage 3 的 `math/code` 合并实验只覆盖**静态前缀**泛化，跨域增量续训尚未验证；缺口 3 之前所有指标均在 $D\le64$ 的小尺度上取得。
+
+---
+
+## 七、开源许可协议（License & Dual-Licensing Policy）
+
+1. **核心机制代码（`GNU AGPL-3.0`）**：本仓库 `penrose_v2/` 全部模块、`audit_integrity_gate.py`、`remote_bridge.py` 及各阶段验证脚本均遵循 **[GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html)**。任何基于本架构的修改、衍生开发或通过网络对外提供推理/计算服务的部署，均须完整公开相应源代码。
+2. **生成的流形构件（`CC-BY-SA 4.0`）**：所有由本架构训练、结晶或合并生成的流形文件（`.bkp` / 波包层 `.pt` / `.pmc`）遵循 **[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)**；允许在保留署名的前提下自由共享、挂载、合并、分裂或再演绎，但衍生文件必须以相同协议分发。
 

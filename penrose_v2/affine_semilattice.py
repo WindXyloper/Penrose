@@ -189,9 +189,10 @@ def canonicalize_constraint(
             diag["conflict_gap"] = max(float(diag["conflict_gap"]), gap)
             conflict_set.update(int(r) for r in rows)
     if conflict_set:
+        # 冲突行**绝不丢弃**：同一方向上右端矛盾意味着该方向本身不可同时满足，最小二乘会把
+        # 矛盾原样暴露成残差（供上层触发 Deepen / Spawn），而其余方向的合法约束一条不少。
+        # 旧实现 `Wm = Wm[sorted(conflict_set)]` 会把冲突行之外的全部合法约束整片蒸发。
         diag["rows_conflict"] = len(conflict_set)
-        Wm = Wm[sorted(conflict_set)]
-        Ym = Ym[sorted(conflict_set)]
 
     U, S, Vh = torch.linalg.svd(Wm, full_matrices=False)
     smax = float(S[0].item()) if int(S.numel()) else 0.0
@@ -314,16 +315,16 @@ def forest_affine_intersect(
         y_obs = y_obs.unsqueeze(0)
     degenerate = {"per_component": [], "empty_intersection": False, "components": 0}
 
-    # 全局微专家 id → (tree_index, leaf_ordinal) → 叶子对象与叶内列号
+    # 全局微专家 id → (叶子下标, 叶内专家行号)；gid 编码与 `forest.route_weights` 严格一致
     leaves: List[object] = []
     gid_to_col: Dict[int, Tuple[int, int]] = {}
-    stride = 1 << 20
     for ti, tree in enumerate(forest.trees):
         for ordinal, (_path, node) in enumerate(tree.leaves()):
             leaf = node["leaf"]
-            gid = ti * stride + ordinal
+            leaf_idx = len(leaves)
             leaves.append(leaf)
-            gid_to_col[gid] = (len(leaves) - 1, 0)
+            for row in range(int(leaf.u_view.shape[0])):
+                gid_to_col[forest.expert_gid(ti, ordinal, row)] = (leaf_idx, row)
 
     row_dicts = forest.route_weights(u_obs)
     if not row_dicts or all(len(r) == 0 for r in row_dicts):
@@ -342,9 +343,9 @@ def forest_affine_intersect(
         y = y_obs.index_select(0, torch.as_tensor(comp, dtype=torch.int64, device=u_obs.device))
         coords = torch.zeros((len(gids), int(u_obs.shape[1])), dtype=torch.int8, device=u_obs.device)
         for gid, k in col_of.items():
-            leaf_idx, _ = gid_to_col[gid]
+            leaf_idx, row = gid_to_col[gid]
             base = leaves[leaf_idx].u  # type: ignore[attr-defined]
-            coords[k] = base[0]
+            coords[k] = base[row]
         constraint, diag = canonicalize_constraint(coords, w, y.to(torch.float64), conflict_tol=conflict_tol)
         diag["gids"] = [int(g) for g in gids]
         diag["rows"] = len(comp)
@@ -357,9 +358,19 @@ def forest_affine_intersect(
             report["empty_intersection"] = True
         if not assign:
             continue
-        for gid, k in col_of.items():
-            leaf_idx, col = gid_to_col[gid]
-            leaves[leaf_idx].v[col] = constraint.v_min_energy[k].to(torch.float32)  # type: ignore[attr-defined]
+        # `canonicalize_constraint` 内部按坐标字节序**重排**了行序，因此必须按规范坐标
+        # 反查列号再写回，绝不能用未重排的 `k` 直接索引（旧实现的跨树张冠李戴根因）。
+        canon_index = {
+            constraint.u[i].detach().cpu().numpy().tobytes(): i
+            for i in range(int(constraint.u.shape[0]))
+        }
+        for gid, _k in col_of.items():
+            leaf_idx, row = gid_to_col[gid]
+            key = leaves[leaf_idx].u[row].detach().cpu().numpy().tobytes()  # type: ignore[attr-defined]
+            j = canon_index.get(key)
+            if j is None:
+                continue
+            leaves[leaf_idx].v[row] = constraint.v_min_energy[j].to(torch.float32)  # type: ignore[attr-defined]
     if assign:
         total_change = 0.0
         for leaf, before in zip(leaves, old_v):

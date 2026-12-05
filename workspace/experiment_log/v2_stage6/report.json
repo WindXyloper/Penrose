@@ -1,0 +1,141 @@
+{
+  "stage": 6,
+  "exp_6": {
+    "e1": {
+      "closed_loop_correct": 6,
+      "closed_loop_sequences": 6,
+      "max_idle_drift": 0.0,
+      "backpressure_state": "STALLED_TX_FULL",
+      "vacuum_state": "VACUUM_RESET",
+      "global_field_has_hit_at_far": true,
+      "checkpoint_field_delta": 0.0,
+      "checkpoint_emits_match": true,
+      "verdict": {
+        "machine_closed_loop_perfect": true,
+        "idle_drift_zero": true,
+        "tx_backpressure_freezes_state": true,
+        "vacuum_self_heal": true,
+        "checkpoint_bit_exact": true,
+        "hidden_state_int8": true
+      },
+      "pass": true
+    },
+    "e2": {
+      "layers": 3,
+      "packets": [
+        6,
+        6,
+        6
+      ],
+      "merged_packets": 15,
+      "commutative_delta": 0.0,
+      "idempotent_delta": 1.1368683772161603e-13,
+      "associative_delta": 0.0,
+      "merged_relative_error": 0.39214028806814577,
+      "incremental_delta": 0.0,
+      "incremental_old_domain_err": 84.87057580634658,
+      "incremental_grown": 0,
+      "conflict_gap": 64.0,
+      "merge_unique_constraints": 34,
+      "verdict": {
+        "commutative": true,
+        "idempotent": true,
+        "associative": true,
+        "incremental_100x_idempotent": true,
+        "incremental_no_forgetting": false,
+        "conflict_detected": true
+      },
+      "pass": false
+    },
+    "e3": {
+      "erase_coord": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "erase_target_norm": 0.0,
+      "exact_refit": {
+        "mode": "exact_refit",
+        "erased_rows": 1,
+        "pruned_packets": 0,
+        "retained_rows": 16,
+        "max_retained_abs_err": 64.00017572659885,
+        "max_erased_abs_value": 73.62879578226249,
+        "erased_relative_value": 73628795782.26248,
+        "retained_max_abs_err": 64.00017572659885
+      },
+      "vacuum_inverse": {
+        "mode": "vacuum_inverse",
+        "injected_packets": 1,
+        "packets": 7,
+        "max_abs_at_erased": 1.0721148525880725e-48,
+        "tol": 1e-12,
+        "far_field_delta": 0.0
+      },
+      "verdict": {
+        "exact_refit_erases_target": false,
+        "exact_refit_retained_untouched": false,
+        "vacuum_inverse_zero_at_target": true,
+        "vacuum_inverse_zero_collateral": true
+      },
+      "pass": false
+    },
+    "e4": {
+      "bug1": {
+        "rank": 4,
+        "rows_conflict": 2,
+        "normal_row_gap": 2.0
+      },
+      "bug2": {
+        "trees": 6,
+        "leaves": 14,
+        "err_before": 15.5,
+        "err_after": 51.0,
+        "components": 1,
+        "max_v_change": 25.608970642089844
+      },
+      "bug3": {
+        "masked_value": 32,
+        "expected_masked_value": 32,
+        "leaf_weight": 0.0
+      },
+      "verdict": {
+        "bug1_conflict_keeps_valid_rows": false,
+        "bug2_cross_tree_writeback_aligned": false,
+        "bug3_skip_bit_split_wildcards_high_bits": false
+      },
+      "pass": false
+    },
+    "verdict": {
+      "e1_unified_engine_contract": true,
+      "e2_wavepacket_merge_algebra": false,
+      "e3_precise_unlearn": false,
+      "e4_semilattice_bugfix": false,
+      "all_pass": false
+    },
+    "wall_seconds": 22.421
+  },
+  "stage_pass": false,
+  "_meta": {
+    "script": "test_remote.py",
+    "script_sha256": "1e54aa1b3b57a8130af11cca6f1b2edca18291daca939fc105ffe47ecd5b0ea0",
+    "device": "cpu",
+    "torch_version": "2.9.1+cu130",
+    "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "wall_seconds": 22.427,
+    "timestamp_utc": "2026-12-05T13:12:52Z"
+  }
+}
