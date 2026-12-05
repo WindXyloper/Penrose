@@ -1,165 +1,655 @@
-# Penrose v2.2 — 独立时钟环面流形计算架构白皮书 (`Torus MPU` + `Wavepacket Manifold`)
+# Penrose v2.2.1 — 独立时钟环面流形计算架构白皮书 (`Torus MPU` + `Wavepacket Manifold`)
 
-> **从「离散静态词表 + 反向传播」向「单位环面 $\mathbb{T}^D$ 上的纯线性向量场演化」的代际跃迁**
+> **从「离散静态词表 + 反向传播」走向「单位环面 $\mathbb{T}^D$ 上的纯线性向量场演化」**
 >
-> - **代码许可协议（Code License）**：`penrose_v2/` 全部核心机制代码（环面代数、微专家流形存储、纯线性 MPU 运行时、多端合并闭式解、弹性训练器、位平面森林、仿射半格、波包基底）遵循 **[GNU AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html)**。
-> - **流形记忆块许可协议（Manifold Chunk License）**：所有训练、结晶与合并生成的流形构件（`.bkp` / `.pt` 波包层 / `.pmc`）遵循 **[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)**。
-> - *历史归档*：初代 `Bicamera (v1 ~ v42)` 归档于 `workspace/old_bicamera/`；`BKP/PMC` 时代白皮书归档于 `workspace/penrose_v1.0/README_v1.0.md`，本文件只描述当前仓库可直接运行的 **v2.x 引擎**。
+> 本文按**从零开始**的顺序写：先讲清「为什么这套系统在数学上可能成立」，再讲「每个模块为什么必须长成这个样子」，最后才是「怎么跑、现在跑到哪了」。读者不需要读过 v1.0，也不需要熟悉 Transformer。
+>
+> - **代码许可（Code License）**：`penrose_v2/` 全部模块、`audit_integrity_gate.py`、`remote_bridge.py`、`test_remote.py` 遵循 **[GNU AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html)**。
+> - **流形构件许可（Manifold Chunk License）**：由本架构训练、结晶或合并生成的权重与流形文件（`.bkp` / 波包层 `.pt` / `.pmc`）遵循 **[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)**。
+> - **历史归档**：初代 `Bicamera (v1 ~ v42)` 见 `workspace/old_bicamera/`；超球面时代（`MPU` + `PMC` + `Harness`）白皮书见 `workspace/penrose_v1.0/README_v1.0.md`；逐阶段实测账本见 `workspace/experiment_log/`。本文只描述当前仓库中**可直接运行**的 v2.x 引擎。
 
 ---
 
-## 〇、当前状态（Status Banner）
+## 零、五分钟入门：只需要记住三个词
 
-| 阶段 | 内容 | 状态 | 证据 |
-| :--- | :--- | :---: | :--- |
-| **Stage 1** | 环面数学闭环：冷启动弹性插拍 / 多端合并 / 可逆抹除 | ✅ 通过 | `workspace/experiment_log/v2_stage1/report.md` |
-| **Stage 2** | 环面旋转位平面索引压测（大 N 召回率 / 读页数） | ✅ 通过 | `workspace/experiment_log/v2_stage2/report.md` |
-| **Stage 3** | 真实 math/code 字节流独立训练 + 舒尔补合并零遗忘 + 多步链压 1 拍捷径 | ✅ 通过（静态前缀泛化边界如实披露） | `workspace/experiment_log/v2_stage3/report.md` |
-| **Stage 4** | 支柱 3（位平面森林）+ 支柱 4（局部仿射半格）代数三律 | ✅ 通过 | `workspace/experiment_log/v2_stage4/report.md` |
-| **Stage 5** | 支柱 5：环面相干波包（**W1–W4 全绿，Round-9 `stage_pass = true`**；Round-9 后已改为真 `PenroseV2Machine` 驱动并复验零回归） | ✅ 通过 | `workspace/experiment_log/v2_stage5/report.md`、`v2_stage6/s5_regression/` |
-| **Stage 6** | 缺口 5 统一闭环引擎（`PinTable` + `field_step` + 整机 checkpoint）+ 缺口 4 波包代数（持久化 / 增量不遗忘 / 无序合并三律 / 双模式精准擦除）+ v2.1 三处实 Bug 修复。**E1 6/6、E2 8/8、E3 8/8、E4 3/3，`stage_pass = true`（33.1 s）；Stage 1/2/4/5 零回归全绿** | ✅ 通过 | `workspace/experiment_log/v2_stage6/report.md`、`v2_stage6/report.json`、`v2_stage6/regression2/` |
-
-**Stage-5 Round-9 关键实测（真实远端输出，未做任何修饰）**
-
-| 面板 | 指标 | 实测值 |
+| 词 | 它是什么 | 代码里是什么 |
 | :--- | :--- | :--- |
-| **W1** 三方 PK | 波包 held-out 相对场误差 | `5.36e-6`（位平面森林被 0.5× 门槛显著甩开） |
-| **W2** 波粒统一 | 宏观相对误差 / 真空严格值 / 局域粒子数 | `1.03e-5` / `0.0` / `6` 颗 |
-| **W3** 数学铁律 | 周期间距 / 排列-重复不变性 / 等效关联矩阵恒等式 | `1.78e-13` / `0.0` / 成立 |
-| **W4** 时序闭环 | 训练序列 / 未见序列 / 停顿拍漂移 | `24/24` / `8/8` / `0.0`（20 颗波包、0 颗局域粒子） |
+| **位置 $h$** | 系统此刻「在想什么」。一个整型向量，每维是 $0 \sim 255$ 的环面坐标 | `machine.h`，`torch.int8`，形状 `[D]` |
+| **场 $\Phi$** | 知识本体。它不是查表函数、也不是权重矩阵，而是**一片向量场**：给定位置 $h$，它回答「下一步该往哪挪、挪多少」$\Delta h$ | 三种可插拔后端：`ManifoldLayer` / `ResidualBitPlaneForest` / `TorusWavepacketLayer` |
+| **拍 `tick()`** | 一次状态转移：读场 → 线性叠加 → 写回位置 → 顺带处理至多一次外部 IO | `PenroseV2Machine.tick()` |
 
----
+于是整套系统的心智模型只有一行式子：
 
-## 一、范式跃迁：v1.0 到 v2.2 改了什么
+$$h(\tau+1) \;=\; \Big[\,h(\tau) + \mathrm{round}\big(\textstyle\sum_{\text{后端 } k} \Phi_k\big(h(\tau)\big)\big)\Big] \bmod 256$$
 
-| 维度 | Penrose v1.0（已归档） | **Penrose v2.x（本仓库）** |
+**没有 `nn.Embedding`**（位置本身就是坐标，不需要查表）、**没有 `Softmax`**（不需要在大词表上归一化）、**没有反向传播**（知识由闭式解一次算出）、**没有 Tokenizer**（字节直接换能成位移脉冲）。只有"读场—叠加—写回"三件事，反复执行。
+
+### 0.1 一个类比：地形图与风向标
+
+把知识想象成一张巨大的地形图，图上每一点都钉着一支**风向标**（向量场的一部分）。行走的人（状态点 $h$）不需要知道地形全貌，只要每走一步读一次脚下的风向标，就会被地形自然推着往前走；走到「句子结束」的那条沟里，风向标突然指向"零位移"，他就停下来了。
+
+- **系统的全部参数 = 这片地形**；
+- **推理 = 在这片地形上滑行**（连续执行 `tick()`）；
+- **训练 = 把地形捏成你要的形状**（闭式求解，不是梯度迭代）。
+
+这个类比每一句都能在代码里找到对应：地形 = 向量场后端；风向标 = 微专家 / 叶子 / 波包；零位移的沟 = `IDLE_WFI` 停顿拍；地图外的空白 = `VACUUM_RESET` 真真空。
+
+### 0.2 和 Transformer 摆在一起看
+
+| 维度 | Transformer | **Penrose v2.2** |
 | :--- | :--- | :--- |
-| 状态空间 | 2048 维母体单位超球面 $\mathbb{S}^{2047}$ | **单位环面 $\mathbb{T}^D=(\mathbb{Z}/256)^D$**，隐状态严格 `int8` |
-| 计算内核 | 12 层 8 头注意力 + `Softmax`/`tanh` 门控 | **纯线性 MPU**：零激活函数、零注意力、零优化器状态 |
-| 时钟 | 外部驱动、逐 token 同步 | **独立内部时钟**（`tick()`），每拍至多 1 次外部 IO |
-| 知识存储 | `.pmc` 嘉当活动标架 + Kaczmarz 投影 | **微专家 $u,v$ / 位平面森林 / 环面波包** 三种可插拔向量场后端 |
-| 外设 | 2048 维全息波包换能器（$8\times256$ Hadamard） | **对称 `StdioBus`**（RX/TX 双有界 FIFO + 四态硬件流控） |
-| 学习 | 反向传播 / 拖拽蒸馏 | **闭式求解**：VarPro + 闭式谱载荷 + 仿射子空间求交 |
+| 状态空间 | 连续 $\mathbb{R}^{d}$ 浮点隐状态 | **离散平坦环面 $\mathbb{T}^D=(\mathbb{Z}/256)^D$**，严格 `int8` |
+| 知识存在哪 | 权重矩阵（海量稠密参数张量） | **一片向量场**（微专家 $u,v$ / 位平面树叶子 / 环面波包），可整体存盘、可拆分、可求交 |
+| 一次前向 | 数十层注意力 + FFN + 激活函数 | **一遍线性叠加** $\Delta h=\sum_k \Phi_k(h)$：零激活函数、零注意力 |
+| 何时推进 | 外部逐 token 驱动，读一个 token 走一步 | **自有时钟** `tick()`：每拍至多 1 次外部 IO，无输入时也能自己"思考"若干拍 |
+| 输入输出 | Embedding / LM Head + Softmax 采样 | 输入 = 1 拍瞬态位移脉冲；输出 = 触发 `PIN_OUTPUT` 引脚时吐出 1 个符号 |
+| 怎么学 | 反向传播 + AdamW（$m_t,v_t$ 优化器状态） | **闭式求解**：VarPro / 正规方程 / 仿射子空间求交，零优化器状态 |
+| 增删知识 | 继续训练（灾难性遗忘）或冻结 | **代数算子**：增量（旧约束全保留）、多端合并（严格求交）、精准擦除（双模式） |
+| 同一份知识 | 摊平在一个无法解释的稠密张量里 | **可读、可装配**：合并 $\oplus$ 满足交换/结合/幂等三律，能像文件一样 merge / split / unlearn |
+
+> 一句话总结差异：Transformer 是「用海量连续参数**逼近**一个函数」，Penrose 是「**直接构造一个向量场**，让推理退化成在这个场上做数值积分」。前者把知识摊平在浮点矩阵里，后者把知识钉在离散几何上——代价是表达能力要一项一项证明，收益是**每一份知识都可定位、可合并、可擦除、可审计**。
 
 ---
 
-## 二、六条不可协商的架构铁律
+## 一、九条第一性原理：为什么 Penrose v2 能够存在
 
-1. **单一写者（Single Writer）**：隐状态 `h` 的唯一写者是 MPU 的 `torus_add(h, round(Δh))`；外部 IO 只能通过 1 拍瞬态写微专家影响 `Δh`，绝不直接改 `h`。
-2. **零激活函数**：非负约束统一 `torch.clamp(..., min=0.0)`，包络严格用乘法平方；`audit_integrity_gate.py` 的 AST 扫描会在 `push`/`exec`/`commit` 时机械拦截 `relu/tanh/sigmoid/softmax` 等。
-3. **零计数、零频次**：`activation_counts` 等计数属性永不参与推理路由、分支选择或场强；一切训练入口先经 `canonicalize_unique_samples` 去重 + 字典序排序，重复喂入 100 次与 1 次逐 bit 相同。
-4. **零时序依赖**：约束集与原子并集均可交换，`(A⊕B)⊕C ≡ A⊕(B⊕C)`，`A⊕A ≡ A`。
-5. **环面严格周期**：$\omega/a$ 整格化后 $h \to h + 256z$ 的误差严格为 0；差值一律走 `torus_diff`（模 256 有符号最短差），绝不用普通浮点减法。
-6. **真真空与不动点严格可分**：`field_step` 返回的 `has_hit` 是纯几何判据——落在全体支撑之外 ⇒ `VACUUM_RESET`；落在支撑内但 $W^*$ 给出零位移 ⇒ `IDLE_WFI`（停顿拍零漂移）。
+以下九条不是"设计偏好"，而是**违反任意一条、系统会在数学上直接崩掉**的硬约束。每条都同时给出「为什么必须这样」与「违反后会怎样」，全部可在 `penrose_v2/` 源码中逐行核对。
 
+### 公理 1（状态空间）：知识住在离散平坦环面上
+
+$$h \in \mathbb{T}^D = (\mathbb{Z}/256)^D,\qquad h_d \in \{-128,\dots,127\}\ (\text{int8})$$
+
+**为什么不用 v1.0 的浮点超球面 $\mathbb{S}^{2047}$？** 因为 v2 的四个核心机制全都要求"整数可判定"：
+
+1. **可位级索引**：每维恰好 8 bit，任何一维都能被位平面树切开（支柱 3），一次路由只比较 1 个 bit。浮点无法做位级切分。
+2. **无归一化分母**：不必每拍除以 $\|h\|_2$，否则会引入一个随维度变化的全局尺度因子，把"知识强度"和"维数"耦合在一起。
+3. **严格可判等**：两个状态是否同一点是整数比较（`torus_diff == 0`），不是 `abs() < eps`。"真空 / 命中"因此能成为**几何事实**而非超参选择（公理 8）。
+4. **严格周期等变**：$h \to h + 256z$ 的误差恒为 0（模运算天然），使"环面上绕一整圈回来必须给出同一答案"可以被严格断言（Stage-5 W3 实测 `1.78e-13`）。
+
+**代价（如实披露）**：int8 每维只有 256 个格点，单拍位移硬界为 $[-127,127]$（`V_MIN/V_MAX`），大位移只能靠多拍累积；分辨率靠"增加维度"而非"增加位数"来换。
+
+**铁律**：坐标差一律走 `torus_diff`（模 256 有符号最短差，返回 `int16` 防溢出），加法一律走 `torus_add`；**绝不**用浮点减法直接处理坐标——否则环面拓扑当场断裂（$127$ 与 $-128$ 只差 1，浮点减出来却是 255）。
+
+### 公理 2（计算）：场是纯线性的，且没有任何激活函数
+
+$$\Delta h = \sum_{i \in S(h)} w\big(\|\delta_i\|\big)\,v_i,\qquad w(r)=\mathrm{clamp}\!\left(1-\frac{r}{R},\,0\right)^{2},\qquad \delta_i = h - u_i$$
+
+$S(h)$ 是落在半径 $R$ 内的微专家集合；$u_i$ 是坐标（风向标钉在哪），$v_i$ 是位移载荷（指向哪、多强）。$w$ 的四条性质每一条都是刚需：
+
+| 性质 | 数学表现 | 为什么必须 |
+| :--- | :--- | :--- |
+| **紧支撑** | $r \ge R \Rightarrow w=0$ | 让"够不到任何知识"成为**可被程序判定的几何事实**（真真空），而不是阈值猜测 |
+| **光滑 $C^1$** | $r=R$ 处一阶连续 | 场若在支撑边界硬跳变，闭环会抖：Stage-5 把门控强度从 104 软化到几何值时，停顿拍漂移立刻从 1 炸到 16（`学术发现.md` 发现 42） |
+| **无全局归一化分母** | $w$ 只依赖自己的 $\lVert\delta_i\rVert$ | Softmax 权重是 $e^{s_i}/\sum_j e^{s_j}$，**邻居一变所有邻居权重都变**（规模效应）；这里邻居多寡不改变任何单颗权重 ⇒ 单点知识与"库里存了多少条"彻底解耦 |
+| **对 $v$ 严格线性** | $\sum_i w_i v_i$ | 才能用正规方程闭式求解（公理 7），才能让多后端**无损叠加**、让合并在代数上闭包（公理 9） |
+
+> **机械保障**：`audit_integrity_gate.py` 用 AST 静态扫描整个引擎，把 `relu / relu6 / leaky_relu / gelu / sigmoid / tanh / silu / swish / hardswish / elu / selu / softplus / softmax` 列为禁止调用，每次 `push / exec / commit` 都会拦截。非负约束统一写成 `torch.clamp(..., min=0.0)`，包络严格用**乘法平方**。
+
+### 公理 3（单一写者）：隐状态只有一个写者，外部 IO 只能"推一把"
+
+$$\underbrace{h}_{\text{唯一写者：MPU}}\ \xleftarrow{\ \texttt{torus\_add}(h,\ \mathrm{round}(\Delta h))\ }\ \underbrace{\Delta h}_{\substack{\text{各后端场叠加}\+\ \text{至多 1 颗 1 拍瞬态微专家}}}$$
+
+- **外部设备（`StdioBus` / 引脚表）永远不允许直接改 $h$**。它只能在本拍临时挂一颗**瞬态微专家**（寿命恰好 1 拍，位置 = 当前 $h$，载荷 = 该符号的正交脉冲），给 $\Delta h$ 加一项，然后自然消失。
+- **每拍至多 1 次外部 IO**：`_pin_event()` 只返回一个事件（全局 Top-1 且踩进靶心半径内），不允许一拍同时读一个又写一个。
+
+**为什么必须这样？** 若允许 IO 直接写状态，"状态转移"就不再是纯函数，撤销 / 回放 / 审计 / 合并全部失效；"每拍最多 1 次 IO"则把系统钉成一台**可逐拍审计的时序机**——这正是 `run_episode()` 能输出逐拍 trace、`stall_drift` 能被断言为严格 `0.0` 的前提。
+
+### 公理 4（零频次 / 零顺序）：结果与「喂了多少遍、按什么顺序喂」严格无关
+
+三个入口全部先做规范化：
+
+```python
+canonicalize_unique_samples(u, v)   # 按 int8 行字节串归组 → 字典序升序输出
+_row_order(u)                       # affine 半格唯一合法的重排入口（bytes 字典序）
+sorted({bytes(s) for s in seqs})    # concept_growth 的语料先去重再建 trie
+```
+
+**为什么值得单独立一条公理？** 因为"频次"一旦混进来，就会变成隐式学习率与隐式注意力：同一条知识被喂 100 次与 1 次得到不同权重，于是**没有交换律**（先学 A 再学 B ≠ 反过来）、**没有幂等律**（重跑一遍就漂移）、**没有可合并性**（两端各训 50 次 ≠ 一端训 100 次）。Penrose 的目标是知识能像文件一样 merge/split，就必须先杀掉频次。
+
+**实现上最容易踩的坑（真实踩过）**：去重时若对"完全重复的 $(u,v)$ 对"直接求均值，float64 的求和顺序会随重复次数变化，产生末位 ULP 漂移，再被 VarPro 放大成 $10^{-10}$ 量级的参数漂移。正确做法是**先按 $(u,v)$ 逐 bit 去重，再只对"互异 $v$"求均值**（见 `canonicalize_unique_samples` 内注释）；`学术发现.md` 发现 32 记录了这次事故。
+
+> 与公理 2 合起来看：`activation_counts` 之类的计数属性在 Penrose v2 里**不存在**——它既不能进入任何路由打分，也不能做 tie-break。一次几何观测 = 一次激活（`hit_increment ≡ 1.0`）。
+
+### 公理 5（正交直和）：冷启动为什么不会撞车，也不需要一个"人工前缀编码"
+
+系统启动时只有一颗基态微专家（原点，`PIN_LISTEN`）。此后每读一个字节 $c$，它做的事是：**在当前位置 $h$ 上，叠加一条与该字节一一对应、且两两严格正交的位移脉冲** $e(c)$。
+
+$$\underbrace{e(c)}_{\text{第 } c \text{ 个 Hadamard 行}}\ \perp\ \underbrace{e(c')}_{c' \ne c},\qquad \underbrace{\mathcal{S}}_{\text{全状态空间}}=\underbrace{\mathcal{S}_{\text{pulse}}}_{\operatorname{span}\{e(1),\dots,e(V)\}}\ \oplus\ \underbrace{\mathcal{S}_{\perp}}_{\operatorname{span}\{\mathbf{1},H_{V+1},\dots,H_{D-1}\}}$$
+
+- 脉冲行 $e(1..V)$ 由 $D$ 阶 Sylvester–Hadamard 矩阵 $H_D$（元素只有 $\pm A$，零参数、零学习）取第 $1..V$ 行得到，$V$ 是符号表大小；
+- 剩下的 $D-V$ 行（含全 $+1$ 的第 0 行）**无条件留给内部隐状态**，绝不赋予任何固定语义（红线：严禁人为硬塞语义到编号上）。
+
+于是任何"栅极坐标"都天然满足唯一分解：
+
+$$G = U + e(c)\ \Longrightarrow\ G_1 = G_2 \iff U_1 = U_2\ \text{且}\ c_1 = c_2$$
+
+也就是说：**同一个前缀 + 不同后继 ⇒ 必然落在不同坐标；不同前缀 + 同一后继 ⇒ 也不可能撞在一起**。这就是"冲突驱动弹性插拍"（`elastic_insert_and_relax`）不需要任何人工前缀编码、也不需要位置加权魔数的全部原因。
+
+配套的两个几何常数都是推出来的、不是调出来的：
+
+- **靶心半径**：任意两条正交 Hadamard 行的环面距离恒为 $A\sqrt{D}$，故取 $R = A\sqrt{D}/2$，每颗微专家独占自己的靶心、互不污染；
+- **组合基数上界**：最坏单拍折叠位移是 $(2m+1)A$，必须 $\le 127$，于是 $m=\lfloor(127/A-1)/2\rfloor$。
+
+> **边界条件（如实披露）**：$A=64$ 时 $2A=128$ 恰好等于模 256 的自逆点，"零碰撞"定理要求 $|\Delta h|_\infty < 2A$ **且**所有 $h$ 互不相同，两条缺一不可（`学术发现.md` 发现 29）。另外"按位置加权求和"这类做法在 3 位输入处必然自毁，反例已记录（发现 17）——所以本系统只使用正交行，不使用位置权重。
+
+### 公理 6（知识载体）：载体可以整体替换，只要它吐出「位移 + 是否命中」
+
+知识长什么样，在不同尺度上答案不同：小规模要精确到每一个点，大规模要能泛化到没见过的组合，宏观上又要能表达连续场。Penrose 不强行用一种结构扛下全部，而是定义一个**最小协议**，让三种载体同构共存：
+
+```python
+def field_step(self, h: Tensor, quantize_v: bool = True) -> Tuple[Tensor, Tensor]:
+    """返回 (Δh: float32 [B, D], has_hit: bool [B])"""
+```
+
+`mpu_step_vector(h, layers, ...)` 对每个 layer 做一件事：
+
+1. 若它有 `field_step` → 直接按其返回值叠加（**波包层 / 位平面森林**走这条路）；
+2. 若它没有 → 退回 v2.0 的 `query_radius` 球核叠加（**微专家层**走这条路）；
+3. 所有 layer 的 $\Delta h$ **纯线性相加**，`has_hit` **逻辑或**。
+
+**为什么这条协议是 v2.2 最重要的解耦？** 在它之前，"MMIO 引脚"是写死在微专家表里的（`pin_type / pin_symbol` 是 `ManifoldLayer` 的列）。于是只要换成波包后端，整个 IO 机制就失效，Stage-5 只能靠实验脚本自己手搓引脚。v2.2 把引脚剥离成独立的 `PinTable`（公理 3 的"推一把"由它表达），三种后端立刻变成可互换零件——这一条被记为 `学术发现.md` 发现 47。
+
+### 公理 7（学习）：知识不是"炼"出来的，是**解**出来的
+
+传统训练：定义损失 → 反向传播 → 优化器迭代上万步 → 得到不可解释的参数。Penrose 把参数分成两类，分别用两把不同的钥匙：
+
+| 参数类型 | 例子 | 求法 |
+| :--- | :--- | :--- |
+| **线性载荷** | 微专家 $v_i$、波包谱载荷 $W^*$、叶子常量 | **正规方程闭式解**：$W^\*=\big(\tfrac{1}{N}\Phi^{\top}\Phi+\lambda I\big)^{-1}\tfrac{1}{N}\Phi^{\top}v$ |
+| **几何量** | 波包中心 $c_m$、频率 $\omega_m$、包络强度 $\kappa_m$ | 要么由**几何定律**直接算出，要么极小步数可微精调（VarPro）后在 $\sigma=0$ 时**格点收口** |
+
+三条"闭式"是本项目的命根子：
+
+1. **零优化器状态**：没有 $m_t,v_t$，显存只和知识量成正比，不和训练步数成正比。
+2. **可复现**：同一批约束 ⇒ 同一组参数，逐 bit 相同（这也是公理 4 能机械验证的前提）。
+3. **可合并**：因为解是"约束集"的函数而不是"训练轨迹"的函数，才能把两块分别训练的流形求交 / 求并（公理 9）。
+
+几何量也不是随便放的：包络强度有闭式定律 $\kappa_d = -\ln\eta/\Delta_d$（$\Delta_d$ 是到"最近异值层级"的环面距离），真空系数 $\eta$ 决定粒子的有界支撑边界，逆元粒子的强度是 $\kappa=-2\ln\eta/d_{\text{eff}}$。这些常数全部由"必须让最近异值层级严格落入真空"这一条几何要求唯一确定，**零搜索、零超参**。
+
+> 唯一保留的梯度用法是 VarPro 里的少量可微步（精调中心/频率），它只是把闭式解附近的舍入误差磨平；一旦进入 $\sigma=0$ 收口阶段，`snap_to_torus_lattice` 会把 $\omega,a,\kappa$ 全部整格化，此后所有推理都是整数运算。
+
+### 公理 8（真真空 vs 不动点）：两者必须严格可分
+
+系统必须能区分两种"没动静"：
+
+- **真真空**：状态点落在**所有知识的支撑之外**，谁都够不到它 ⇒ 场恒为 0。此时应立刻 `VACUUM_RESET`（回到原点），因为"站在空白处"没有任何语义。
+- **不动点（WFI）**：状态点落在**支撑之内**，但场恰好给出零位移 ⇒ 这是一条"到此为止"的沟。此时必须**原地不动**（`IDLE_WFI`），绝不能归零。
+
+区分它们不能靠阈值，只能靠几何。波包层的判据是严格恒等式：
+
+$$\lVert\phi_m(h)\rVert^2=\underbrace{E_{m,\eta}(h)^2\cos^2\theta}_{v^2}+\underbrace{E_{m,\eta}(h)^2\sin^2\theta}_{u^2}=E_{m,\eta}(h)^2$$
+
+于是 `has_hit = (phi.abs().max(-1) > 0)` **严格等价于**"至少有一颗波包的包络 $E>0$"，即"落在有界支撑内"。位平面森林同理：叶子的紧支撑核 $>0$ 就是命中。**零启发式、零频次、零计数。**
+
+> **一个必须记住的陷阱**：纯载波（$\kappa\equiv0$）的包络恒为 1，因此"含纯载波的场处处非真空"——用这种场去测试 `VACUUM_RESET` 必然假通过。真空自愈能力必须用**有界支撑后端**（全维 $\kappa>0$ 的粒子）来验证（`学术发现.md` 发现 48）。
+
+### 公理 9（代数可组合性）：合并 / 增量 / 擦除必须满足三律，且冲突必须可见
+
+若知识不能像文件一样组合，这套系统就只是个昂贵的玩具。因此每个载体都必须提供三个算子，并且满足：
+
+$$\text{交换律 } A\oplus B=B\oplus A;\qquad \text{结合律 } (A\oplus B)\oplus C=A\oplus(B\oplus C);\qquad \text{幂等律 } A\oplus A=A$$
+
+三条都能在实现层面被机械验证，但各自有硬前提：
+
+| 定律 | 成立的前提 | 不成立的后果（真实事故） |
+| :--- | :--- | :--- |
+| 交换律 | 输入顺序不影响任何中间量（坐标规范化排序） | 先学 A 后学 B 与反过来结果不同 ⇒ 无法多端并行训练 |
+| 结合律 | 合并只依赖"约束集合"，不依赖合并的括号顺序 | 分批增量 ≠ 一次性全量 |
+| 幂等律 | 重复约束必须**逐 bit 去重**，而不是"再解一遍" | 重跑一次就漂移（实测残留仅为 float64 舍入，见发现 53） |
+
+两条反面教训必须写在这里，因为它们违反了"看起来最自然"的直觉：
+
+1. **固定基座上的闭式重解不可能做到零遗忘**。新约束一进来，最小能量解必然把旧点的误差摊薄——这是数学必然，不是实现缺陷。真正的零遗忘必须**冻结旧几何，只在残差上长新原子**（`_grow_on_residual`，`学术发现.md` 发现 49）。
+2. **矛盾必须显式暴露，不能静默覆盖**。同一个坐标被两端要求互相矛盾的位移时，单值静态场在数学上无解；正确做法是保留冲突行并标记 `conflict_detected` / `empty_intersection`，让调用方去决定"是用正交上下文维把两条轨迹裂开，还是承认数据自相矛盾"（发现 50）。
 
 ---
 
-## 三、核心架构：三大支柱与一个统一引擎
+## 二、五大支柱：每个模块的结构、功能、以及"它到底为谁而生"
 
-### 3.1 支柱 0（v2.0 底座）：环面代数 + 纯线性 MPU
+九条公理给出的是"必须满足什么"，落到实处就是五个模块。先看全景，再逐个数。
 
-* **无状态环面代数**（`penrose_v2/torus_math.py`）：`torus_diff / torus_add / isotropic_kernel_weights / make_hadamard_pulses / make_hadamard_basis / split_orthogonal_basis`。全部纯函数、无 `torch.nn`、无激活。
-* **微专家流形存储**（`manifold_store.py`）：坐标唯一 $u\in\mathbb{Z}_{256}^D$ + 连续主副本 $v$（推理走 `v_int8` 量化副本），配三级环面旋转位平面索引。
-* **纯线性 MPU 单步**：$\Delta h = \sum_{i\in S(h)} w(\|\delta_i\|)\,v_i$，其中 $w(r)=\mathrm{clamp}(1-\|r\|/R,0)^2$ 是紧支撑光滑各向同性核（无全局归一化分母 ⇒ 零规模效应）。
-* **对称 MMIO 总线**（`StdioBus`）：`RUNNING / IDLE_WFI / STALLED_TX_FULL / VACUUM_RESET` 四态，TX 满时背压冻结本拍且不丢字。
+| 支柱 | 模块 | 知识形态 | 一句话职责 | 什么时候选它 |
+| :--- | :--- | :--- | :--- | :--- |
+| **0 底座** | `torus_math.py`<br>`manifold_store.py`<br>`mpu_engine.py` | 微专家 $(u_i,v_i)$ | 环面算术、稠密微专家存储 + 位平面索引、单拍运行时 + 总线 + 引脚表 + 整机存盘 | 永远在场（所有后端都跑在它上面） |
+| **1 & 2 概念生长** | `concept_growth.py` | 字节流状态图 → int8 内禀坐标 | 从裸字节流里"长出"坐标轴，零 tokenizer、零频次 | 冷启动、没有人工坐标可用时 |
+| **3 符号路由** | `bitplane_forest.py` | 位平面树森林（叶子 = 超立方 cell 常量） | 用**树结构**代替固定半径球，把"哪些维参与判别"交给训练自己决定 | 高维 + 大量无关背景维、需要组合泛化 |
+| **4 代数合并** | `affine_semilattice.py` | 线性约束空间 $A=\{V:W_AV=Y_A\}$ | 把"合并"变成**严格求交**，三律由线代自动保证 | 多端知识融合、需要可证明零冲突 |
+| **5 统一基元** | `wavepacket_mpu.py` | 环面相干波包 $\psi_m$ | 用**一个公式**同时表达宏观连续场与微观真真空粒子 | 需要连续场、需要严格真空、需要整层闭式求解 |
 
-### 3.2 支柱 3：残差自生长位平面森林（`bitplane_forest.py`）
+### 2.1 支柱 0：底座三件套
 
-树只在能降低残差方差的 `(dim, bit)` 上切分，未切分维度天然是半圆通配 `*`；叶子支持尺度由该叶最细切分位平面决定，**无全局半径 $R$、无人工树数 $H$**；三视图相位偏移 `(0, 64, 128)` 消除 `63|64`、`127|−128` 二进制接缝。
+#### `torus_math.py` — 无状态环面代数（零 `torch.nn`、零激活）
 
-### 3.3 支柱 4：局部仿射子空间求交半格（`affine_semilattice.py`）
+| 函数 | 作用 | 关键约定 |
+| :--- | :--- | :--- |
+| `torus_diff(a,b)` | 模 256 有符号最短差 | 返回 `int16`，结果落在 $[-128,127]$，**所有**坐标差必须走它 |
+| `torus_add(h,Δ)` | 模 256 加法 | 返回 `int8` |
+| `clamp_v_int8(v)` | 四舍五入 + 夹到 $[-127,127]$ | 单拍位移的唯一硬界 |
+| `isotropic_kernel_weights(δ,R)` | $w=\mathrm{clamp}(1-\lVert\delta\rVert/R,0)^2$ | 紧支撑、光滑、无全局归一化（公理 2） |
+| `make_hadamard_pulses / make_hadamard_basis / split_orthogonal_basis` | Sylvester–Hadamard 正交脉冲与空闲正交行 | 元素只有 $\pm A$，零参数 |
+| `pairwise_torus_distances` | 两两环面距离 | 索引与召回压测用 |
 
-把每份知识写成线性约束空间 $A=\{V: W_A V = Y_A\}$，「合并」即严格求交，取唯一最小能量解 $V^*=\arg\min_{\mathcal{A}\cap\mathcal{B}}\|V\|_F$。由平凡线代即得交换/结合/幂等三律；同方向矛盾右端被显式标记 `empty_intersection`，**绝不静默覆盖**。
+这个模块的设计目标只有一个：**把所有"环面拓扑"的易错运算集中到一处**，外部代码再也不用直接碰 `% 256` 和 `int8` 溢出。
 
-### 3.4 支柱 5：环面相干波包统一基元（`wavepacket_mpu.py`）
+#### `manifold_store.py` — 微专家流形与位平面索引
 
-全宇宙只有一种原子（零缝合）：
+**`ManifoldLayer`**：最朴素的存储形态，也是"精确记忆"的唯一形态。
 
-$$\psi_m(h)=E_{m,\eta}(h)\,e^{i\frac{2\pi}{256}\langle\omega_m,\,h-c_m\rangle},\qquad E_{m,\eta}(h)=\Big(\frac{\mathrm{clamp}(e^{-Q_m(h)}-\eta,0)}{1-\eta}\Big)^2$$
-
-$$Q_m(h)=\sum_d\kappa^{\text{axis}}_{m,d}\sin^2\!\frac{\pi(h_d-c_{m,d})}{256}+\sum_r\kappa^{\text{obl}}_{m,r}\sin^2\!\frac{\pi\langle a_{m,r},h-c_m\rangle}{256}$$
-
-* **波态** = $\kappa\equiv0$ 的纯载波（宏观连续场，零吉布斯振铃）；
-* **粒态** = $\omega\equiv0$ 的纯包络（孤立靶心，远处严格真空）；
-* 训练 = **反向扩散结晶**：多尺度退火 $\sigma$ + 残差驱动孕育 + VarPro 连续几何精调 + 格点收口；
-* 关键闭式定律：$\kappa_d=-\ln\eta/\Delta_d$（$\Delta_d$ = 到最近异值层级的环面距离）——层级门控的唯一正确尺度，零超参、零搜索。
-
-### 3.5 统一引擎：`PenroseV2Machine` + `PinTable`（v2.2 缺口 5）
-
-v2.2 把「MMIO 引脚」从微专家流形里彻底剥离成一张独立的**通用几何引脚表** `PinTable`：
-
-| 层 | 职责 |
+| 字段 | 含义 |
 | :--- | :--- |
-| `PinTable` | 引脚 = `u`（环面靶心）+ `pin_type` + `pin_symbol` + `radius` + 可选 `dim_mask`。触发律仍是 v2.0 的「全局 Top-1 最近邻 ∧ $\|\delta\odot\text{mask}\|_2\le$ radius」，每拍至多 1 次 IO；子空间引脚由 `dim_mask` 原生表达 |
-| `field_step` 插件协议 | 任一后端只要实现 `field_step(h, quantize_v) -> (Δh, has_hit)` 即可被 `mpu_step_vector` 接入：`TorusWavepacketLayer`、`ResidualBitPlaneForest`、`ManifoldLayer` 三者同构共存、纯线性叠加 |
-| `PenroseV2Machine` | 单拍 4 步原子流水线（取址 → MMIO → 线性叠加 → 单写者更新）；支持底座场 + 会话覆盖场（OverlayFS 语义）+ 1 拍瞬态输入；`save_checkpoint / load_checkpoint` 逐 bit 还原整机 |
+| `u` `int8 [N,D]` | 坐标，**同一层内严格唯一**（同坐标再次写入 = 位移叠加，`add_or_merge`） |
+| `v` `float32 [N,D]` | 连续主副本，训练只改它（防止坐标漂移） |
+| `v_int8` | 推理专用量化副本（`clamp_v_int8(v)`），保证推理全整数 |
+| `pin_type / pin_symbol` | v2.0 遗留的引脚列（v2.2 起推荐改用独立 `PinTable`） |
+| `readonly` | 只读底座锁：`_ensure_writable` 会在写入时直接抛错 |
 
----
+`query_radius` 用分块 `topk`（每块约 4M 元素）算半径内 Top-K，避免 $N$ 大时一次性物化 $N\times D$ 距离矩阵；`field_at` 在其上套核权重得到 $\Delta h$；`prune_zero_experts` 回收位移范数近乎零的专家（"细胞凋亡"的极简版）。
 
-## 四、波包代数算子：增量 / 合并 / 精准擦除 / 持久化（v2.2 缺口 4）
+**`TorusBitPlaneIndex`**：支柱 3 的"轻量版"，用于**大规模取址**而不是表达。
 
-| 算子 | 语义 | 代数保证 |
+- 8 个位平面 + 3 个视图相位 `(0, 64, 128)`；
+- 分裂维**零超参**：在"当前位平面内仍有区分度"的维里，取 0/1 分布最接近 50/50 的那一维（均匀锁死的维自动被忽略）；
+- 关键不变式：**同一位平面内可沿不同维度连续分裂多次**，只有该位平面所有维都失去区分度时才降位并重置可用维集合。旧实现每降一层无条件 `b-1`，树深被硬限在 8 层，当 $N > \text{bucket}\cdot 2^8$ 时叶子必然超容、索引退化成线性扫描（v2.1 修复，见 `学术发现.md` 发现 21）；
+- 三种视图是为了消除 `63|64`、`127|-128` 这两处二进制接缝——接缝只能用**相位旋转**补，不能用"同层双向探测"补（两者实测差 52 倍，发现 22）。
+
+#### `mpu_engine.py` — 纯线性 MPU / 对称总线 / 引脚表 / 整机
+
+四个组件，正好对应公理 2、3、6 与"可存档"：
+
+- **`mpu_step_vector`**：把若干个 layer 的场叠加成一次 $\Delta h$（公理 6 的协议实现者）。
+- **`StdioBus`**：`stdin`(RX) 与 `stdout`(TX) 两条**结构完全对称**的有界 FIFO（默认各 64）。收发单位都是单符号；RX 读走即删，绝不作为历史上下文回喂；**TX 满时 `push_tx` 返回 False，调用方必须背压冻结本拍，绝不丢字**。四态：`RUNNING / IDLE_WFI / STALLED_TX_FULL / VACUUM_RESET`。
+- **`PinTable`**：通用几何 MMIO 引脚表（v2.2）。每条引脚 = 靶心坐标 `u` + `pin_type` + `pin_symbol` + `radius` + 可选 `dim_mask`。触发律与 v2.0 逐字相同：**全局 Top-1 最近邻 ∧ $\lVert\delta\odot\text{mask}\rVert_2 \le$ radius**，每拍至多 1 次 IO。`dim_mask` 让"只要求某几维匹配、其余维通配"的子空间引脚成为原生能力，因此引擎内部**绝不硬编码任何任务维名或阶段常量**。
+- **`PenroseV2Machine`**：把以上装成一台机器，单拍 4 步（下一章逐帧拆解），并提供 `save_checkpoint / load_checkpoint`——微专家层、引脚表、脉冲表、波包/森林后端、当前 $h$、拍数全部装进**一个文件**，加载后逐 bit 还原。载荷全部是纯容器（list / tensor），因此可以 `torch.load(weights_only=True)`，没有 pickle 执行风险。
+
+### 2.2 支柱 3：残差自生长位平面森林（`bitplane_forest.py`）
+
+**它解决什么问题。** 球核（公理 2）把所有 $D$ 维都当成**严格 AND**：只要某个无关背景维偏了一点，真邻居也会被整颗踢出支撑。于是撞两堵硬墙——① 组合爆炸：$D=64$ 时"哪些维重要"有 $2^{64}$ 种组合；② 疏密不均：一张全局半径 $R$ 不可能同时适配密集区与稀疏区。
+
+**它的解法。** 把"哪些维参与判别"这件事**交给树结构本身**承载：
+
+- 树只在能降低残差方差的 `(dim, bit)` 上切分，**未切分的维度天然是半圆通配 `*`**（`mask_keep_bits` 中该维掩码取 `0xFF`）；
+- 叶子的支持尺度由该叶最细切分位平面决定（$2^b$），**没有全局半径 $R$**；
+- 树的数量由 **Deepen（把某树叶再切一刀）vs Spawn（新开一棵树）的单刀全局 SSE 收益**竞争决定，相等时优先 Spawn 以保证确定性——**没有人工树数 $H$**（`max_trees` 只是工程上限，默认 64）；
+- 每轮结构变更后做一次 **Gauss–Seidel backfitting**，重解叶内 cell 常量：这是加法模型的最小二乘闭式解，**不需要学习率**；
+- 三视图相位偏移 `(0, 64, 128)` 消除 `63|64`、`127|-128` 的二进制接缝（在 `bitplane_forest` 里是 `view_shift`，与索引同一套思路）。
+
+**为什么它的泛化会突然变好。** 因为"叶子 = 一个超立方 cell"意味着**同一格里所有点在训练集上共享同一个位移**——这正是"$D=64$ 里有 58 个噪声维，但组合泛化误差 `3.2e-5`"的机理（发现 25）。反过来，`v` 必须是 **cell 常量**而不是"每颗微专家一个"，否则叶子内多条样本会被平均成一团（发现 26）。
+
+**公开 API**：`fit_residual`（生长 + 重解）、`forward / field_step`（推理，二者同口径）、`expert_gid`（每颗微专家的全局唯一 id，供跨树求交精确定位；旧实现只用叶子序号作键，叶内 $K>1$ 时会互相覆盖，v2.1 已修）。
+
+**什么时候不要用它**：森林的场是**阶梯函数**（cell 常量），拟合连续场必然失败——Stage-5 的 W1 反向验证了这一点（发现 31）。要连续场请直接上支柱 5。
+
+### 2.3 支柱 4：局部仿射子空间求交半格（`affine_semilattice.py`）
+
+**它解决什么问题。** 既然知识是"我在某些点看到过某些位移"，那"合并两份知识"就只能靠并集、平均、加权这些**任意约定**——每换一种约定就换一个答案，还要额外定义谁优先。这个模块换了个视角：
+
+$$A=\{V: W_A V = Y_A\}\ \text{（一份知识 = 一个线性约束族）},\qquad A\oplus B \equiv A\cap B,\qquad V^*=\arg\min_{V\in A\cap B}\lVert V\rVert_F$$
+
+一旦把知识写成**约束族**而不是**点集**，"合并"就只有一个正确答案：**严格求交**；交非空时最小能量解唯一。三条代数定律直接由线代给出，不需要任何超参、时序权重或数量权重：
+
+| 定律 | 为什么自动成立 |
+| :--- | :--- |
+| 交换律（零时序） | 交集与顺序无关 |
+| 结合律（增量 = 并行） | $(A\cap B)\cap C$ 与 $A\cap(B\cap C)$ 是同一组约束 |
+| 幂等律（零数量） | 同方向同右端的重复超平面在规范化阶段被**彻底去重**，喂 1000 遍与 1 遍得到逐字节相同的设计矩阵 |
+
+**规范形（三件套，缺一条三律就破，发现 27）**：
+
+1. 行按 `bytes` 字典序**规范排序**（消除输入排列）；
+2. 每行先做 **L2 归一化**（`w·V=y` 与 `c·w·V=c·y` 描述同一超平面，消除重复次数与行尺度）；
+3. 同方向但右端矛盾的超平面**保留双行**并标记 `conflict_detected`，由最小二乘残差暴露真矛盾（`empty_intersection`），**绝不静默覆盖**。
+
+**公开 API**：`AffineLeafConstraint` / `canonicalize_constraint` / `intersect_affine_constraints` / `forest_affine_intersect`（与位平面森林联动，跨树求交）/ `hierarchical_forest_solve`。正交基账本 `Q` 只挂在训练与合并期，推理时可一键剥离，回归纯 $(u,v)$ 微专家。
+
+**两条用血换来的实现铁律**：
+
+- 跨树求交的**写回必须用 `_row_order` 的逆置换**，绝不能用"坐标字节串 → 列号"的字典反查：未切分维全部填 0 后，不同叶子常常拥有**逐字节相同**的坐标键，字典会互相覆盖，于是知识被写到别的叶子上（`err` 从 15.5 变 51.0 的真凶，发现 51）；
+- 位平面切分掩码必须**按位 OR 累积**（`split_masks`），旧的 `min(bit)` 会静默丢掉"同维先切的高位"（发现 52）。
+
+**适用前提必须变成诊断位，而不是论文脚注**：舒尔补式"双端同时保真"要求 $W_{AQ}=W_{BP}=0$（两端支撑互不可见）。因此报告里固定输出 `support_independent / cross_leak_a / cross_leak_b / residual_a_full / residual_b_full`，让调用方当场看到前提是否成立（发现 24）。
+
+### 2.4 支柱 5：环面相干波包 —— 波粒二象的统一基元（`wavepacket_mpu.py`）
+
+**它解决什么问题。** 前面两种载体各缺一半：微专家层能表达"孤立靶心"，但支撑是硬球、不连续；位平面森林能表达"超立方 cell"，但场是阶梯。而真实的语言知识与逻辑关系需要**同时**有"连续的宏观场"（比如一段数学关系在某个子空间里连续变化）与"孤立的靶心粒子"（比如某条具体事实，一步都不能漂）。传统做法是**缝合**两种原子，然后到处写 `if 粒子: ... else: ...`。这个模块的答案是：**根本不需要两种原子**。
+
+$$\psi_m(h)=\underbrace{E_{m,\eta}(h)}_{\text{包络（决定"在哪有值"）}}\cdot e^{\,i\frac{2\pi}{256}\langle\omega_m,\;h-c_m\rangle}_{\text{相位（决定"值怎么摆"）}}$$
+
+$$Q_m(h)=\sum_d\kappa^{\text{axis}}_{m,d}\sin^2\!\frac{\pi(h_d-c_{m,d})}{256}+\sum_r\kappa^{\text{obl}}_{m,r}\sin^2\!\frac{\pi\langle a_{m,r},\,h-c_m\rangle}{256},\qquad E_{m,\eta}(h)=\left(\frac{\mathrm{clamp}(e^{-Q_m(h)}-\eta,\,0)}{1-\eta}\right)^{2}$$
+
+| 参数 | 几何含义 | 谁决定 |
 | :--- | :--- | :--- |
-| `merge_wavepacket_layers([A, B, …])` | 多端无序合并：原子按**几何签名**去重 + 字节序规范排序，约束并集规范化后一步闭式重解 | 交换律 / 结合律 / 幂等律（浮点误差量级 $\le10^{-12}$），跨源矛盾显式 `conflict_detected` |
-| `incremental_update(layer, u, v)` | 增量灌入：旧约束全保留，先做毫秒级闭式重解；仅当残差超容差才冻结旧几何、对残差补长新原子 | 重复喂入 100× 与 1× **严格幂等**（`0.0`），旧域零遗忘 |
-| `unlearn_wavepacket_samples(layer, u, mode)` | 精准擦除：`exact_refit`（账本剔除 + 重解 + 细胞凋亡）或 `vacuum_inverse`（注入全维有界真空逆元粒子） | 前者保留集零连带损伤；后者目标点精确归零、远场漂移严格 `0.0` |
-| `to_dict / from_dict / save / load / strip_training_ledger` | 波包层持久化，以及推理态瘦身（剥离 `ref_u/ref_v/gram_inv_phi_t`） | 逐 bit 还原；`torch.load(weights_only=True)` 安全 |
+| $c_m$ | 原子中心（钉在环面哪个点） | 残差驱动孕育 + 可微精调 |
+| $\omega_m$ | 沿轴向的载波频率（相位怎么转） | 孕育时按共振维选择，收口整格化 |
+| $\kappa^{\text{axis}}_{m,d}$ | 第 $d$ 维包络的收紧程度 | 几何定律 $\kappa_d=-\ln\eta/\Delta_d$ 直接算出 |
+| $a_{m,r},\ \kappa^{\text{obl}}_{m,r}$ | 斜向子空间的"关系带"（不是沿坐标轴，而是沿某个方向） | 数据自洽的斜率闭式回归 |
+| $W^*\in\mathbb{R}^{2M\times D}$ | 闭式谱载荷：前 $M$ 列是 cos 通道，后 $M$ 列是 sin 通道 | 正规方程闭式解 |
+
+于是"波"与"粒"成了同一个公式的两个特例，**零缝合**：
+
+- **波态**（宏观连续场）：$\kappa\equiv0$ ⇒ 包络恒为 1 ⇒ 纯载波。天然零吉布斯振铃，适合表达连续关系与周期结构。
+- **粒态**（孤立靶心）：$\omega\equiv0$ ⇒ 纯包络 ⇒ 支持尺度由 $\kappa$ 自定，远处严格真空。
+- **混合态**：两者都有，一个原子同时携带"局域靶心 + 内部相位结构"。
+
+推理只有一步：$\Delta h=\Phi(h)W^*$，其中 $\Phi(h)=[\,E\cos\theta,\ E\sin\theta\,]\in\mathbb{R}^{2M}$。**注意这个特征矩阵的两列平方和恰好是 $E^2$**——公理 8 的严格真空判据就是从这里来的，不是一个额外加的补丁。
+
+**训练 = 反向扩散结晶**（`DiffusionWavepacketTrainer.fit`）：
+
+1. **多尺度退火**：$\sigma: 40\to20\to10\to4\to0$，每级在当前扩散水平上重新孕育与竞争；
+2. **残差驱动孕育**：按残差投影给候选打分，完全确定性（无随机猜测、无计数、无重复加权）；
+3. **VarPro 精调**：线性载荷闭式解，几何参数小步可微；
+4. **格点收口**：$\sigma=0$ 时 `snap_to_torus_lattice` 把 $\omega,a$ 整格化、$\kappa$ 阈值化，此后 $h\to h+256z$ 误差严格为 0。
+
+**四条"防退化成假粒子"的守卫**（全部来自 Stage-5 的实战事故）：
+
+- **支撑集在孕育瞬间冻结**：`kappa_mask / omega_mask / oblique_mask / kappa_obl_mask` 由孕育时非零的维/槽决定，之后不许在这些维之外生长。否则纯载波会被精调压扁成过拟合的局域粒子（发现 37）。
+- **几何门控行整行冻死**：κ 由 $\kappa=-\ln\eta/\Delta$ 标定的行，其 center/κ 是**结构常数**而非自由参数，必须像 0 维粒子一样不参与可微更新（否则层级门会化成一团跨层串扰，Stage-5 的 56.96 窟窿即由此而来）。
+- **族守卫**：低维门控的语义是"切出一族（≥2 个样本）共享同一坐标"。若目标权重的有效支撑 $N_{\text{eff}}=(\sum w)^2/\sum w^2$ 太低，说明残差由**单个孤立点**主导，那必须交给 $\sigma\le8$ 的全维有界粒子，不许用低维无界细管去抠单点（`_MIN_GATE_SUPPORT=2.0`）。
+- **有界支撑判据必须全维成立**：`_bounded_support_mask` 要求**每一维** $\kappa_d>10^{-3}$。旧的"$\sum\kappa>$ 阈值"会把"只在一根轴上聚焦"的波包误判为粒子，而它在其余 $D-1$ 维上包络恒为 1，宏观幅值会泄漏到任意远处，使"真真空严格 0"必然失败（发现 34）。
+
+> **一条重要的历史结论**：早期曾把"留一法泛化误差"当第一优先级，结果系统宁可饿死微观结晶粒子也要讨好宏观场，W2 直接回归（发现 39）。这说明"宏观/微观两套目标"必须由几何守卫隔离，而不能靠损失函数调和。
+
+**公开 API**：`TorusWavepacketLayer`（`append_packet / features / forward / field_step / localized_forward / effective_coupling / solve_closed_form / snap_to_torus_lattice / to_dict / from_dict / save / load / strip_training_ledger`）、`DiffusionWavepacketTrainer.fit`、以及下一章的四个代数算子。
+
+**当前边界（如实披露）**：验收尺度是 $D\le64$、$N\le512$，内部全程 `float64` 闭式求解；$D=2048$ 与百万级样本必须先做分治/GPU 化（路线图缺口 3）。
+
+### 2.5 支柱 1 & 2：从裸字节流里"长出"坐标（`concept_growth.py`）
+
+**它解决什么问题。** 上面所有载体都需要 $(u,v)$ 训练对——"读到这个状态，就该往那儿挪"。可真实语料**只有裸 UTF-8 字节流**，没有人告诉你每读一个字节后 $h$ 应该去哪（这就是路线图里的缺口 1）。这个模块提供两条**零 tokenizer、零词表、零频次**的路径：
+
+**① 行为提取：字节前缀状态机**
+`build_byte_transition_graph` 先 `sorted(set(sequences))` 去重排序，建前缀 trie，再做**精确 Moore 折叠**：签名 = 「终止标志 + 去重排序后的 `(byte, 子类)`」。于是 100% 相同的尾缀瞬间汇成同一个类（"会叫。"在"猫会叫。"与"狗会叫。"里共享），而需求不同的分支自然分开。同一前缀有多个合法后继时写入 `ambiguous_prefixes`，训练靶心取**规范主吸引子**（字典序首后继）——绝不取 L2 中点平均，否则会塌缩到两个合法坐标之间的废墟里（缺口 2 的占位处理）。
+`iterative_soft_bisimulation` 把「出边 / 入边 / 深度 ≤ horizon 的后继路径 / 上一轮共享团块 ID」这些 0-1 关系逐轮传播，让"数字 → 赋值 → 类型"这类多跳共性逐层浮现。
+
+**② 坐标生长：MDL 团块 + 双轴哈希**
+`extract_mdl_concept_cliques` 用纯 MDL 判据切出"共享团块"，并且**按互不相同的共享子链字节长度计费**，而不是按原子条数——否则 `has fur.` / `can fly.` 这类长共享后缀会被误杀（发现 28）。
+`canonical_dual_axis_hash` 用 `blake2b` 生成**确定性、无状态、永不加盐**的双轴签名，把概念命名空间撑到 $O(D^2\cdot256^2)$，并且**永不移动旧轴**（否则旧知识会整体漂移）。
+`synthesize_intrinsic_coordinates` 用引力 + 斥力合成 int8 内禀坐标：共享团块 → 公共原生双轴（引力），私有差集 → 极小步长 `±diff_step` 的局部微偏轴（斥力），最后用 `zero_collision_audit` 审计三条定理：$\lVert h\rVert_0<D/4$、全维 Hadamard 脉冲零碰撞、坐标两两互异。
+
+**当前边界**：静态全量 trie 在语料规模上来时会内存/时间爆炸；同一轴上叠加超过 3 个团块就会撞穿 `128` 红线；"字节流 → 内禀轨迹 → 训练波包 → 闭环生成字节"这条链**尚未打通**（缺口 1 仍是下一阶段的主战场）。
+
+### 2.6 冷启动与多端合并：`elastic_trainer.py` + `manifold_merge.py`
+
+**`elastic_trainer.py` — 没有坐标时怎么办。** 唯一预置是原点处 1 颗 `PIN_LISTEN` 基态微专家，其余坐标全部从**空闲正交子空间** $\mathcal{S}_\perp$ 里按需分配（公理 5）。三个算子构成一条完整链路：
+
+| 算子 | 职责 |
+| :--- | :--- |
+| `detect_branch_conflict` | 同一坐标在同一脉冲下被要求互相冲突的位移 ⇒ 单跳自由度不足，必须裂开 |
+| `solve_local_field_ridge` | 对轨迹经过的微专家做 L2 正则闭式求解（免梯度） |
+| `elastic_insert_and_relax` | 检测冲突 → 按结构哈希把"剩余需求集合"相同的分支合并、冲突的分叉到新空闲坐标 → 岭回归松弛 → 端到端重跑验证 |
+
+结构哈希本身就是**Moore 机最小化**：需求完全一致 ⇒ 复用同一颗微专家；需求冲突 ⇒ 自动分叉。所以"弹性插拍"不是启发式，而是最小状态机的直接构造（发现 18）。空闲坐标池必须**惰性枚举**——组合数在低幅值高维下会爆到 $10^8$ 量级。
+
+**`manifold_merge.py` — 两端独立训练完，怎么合。** 三个合并算子，适用场景完全不同：
+
+| 算子 | 语义 | 什么时候别用 |
+| :--- | :--- | :--- |
+| `merge_direct_sum` | 坐标并集，公共坐标位移**相加** | 两端对同一坐标给了同向位移时会饱和到 int8 边界 |
+| `merge_average` | 公共坐标取**算术平均** | 两端分歧大时互相稀释，知识变成"谁都不是" |
+| `merge_schur_modulated` | 把公共块当舒尔补消元后的唯一未知量，以"最小化相对各自独训态的扰动能量 + 场保真残差"为唯一目标**闭式求解**；再按消元关系把差额闭式补偿回各自私有块 | 两端支撑互相可见（$W_{AQ}\neq0$）时前提不成立，先看诊断位 |
+
+舒尔补的核心结论（推导见 `manifold_merge.py` 内注释）：公共块满足**刚度加权**闭式方程
+
+$$(\lambda_{\text{eff}}I+G_A+G_B)V_C^*=G_AV_C^{(A)}+G_BV_C^{(B)},\qquad G_A=W_{AC}^{\top}M_AW_{AC},\quad M_A=(W_{AP}W_{AP}^{\top}+\mu I)^{-1}$$
+
+左右两端同时出现耦合权重 $w$，**同阶约去**，于是彻底消除 $1/w$ 放大与 int8 饱和；$\lambda_{\text{eff}}$ 用相对迹归一，使条件数与 $w$ 的绝对量级解耦。只需解 $\lvert C\rvert\times\lvert C\rvert$ 的 SPD 方程。
+
+> 真正的洞察是：舒尔补胜过平均**不是因为它更"准"，而是因为它的保真度与两端分歧度解耦**——两端吵得越凶，它的补偿越集中在私有块上，公共块反而越干净（发现 23）。这个性质不是调出来的，是"最小扰动"这一目标的直接推论（发现 20）。
+
+`unlearn_by_inverse` 是"单点补丁"式擦除：在目标坐标施加精确逆元 $-\Delta v$，一行改完，其余坐标逐 bit 不变。它与支柱 5 的两种擦除模式（下一章）构成完整的遗忘体系。
 
 ---
 
-## 五、仓库结构与可复现命令
+## 三、一次 `tick()` 到底发生了什么：统一闭环引擎逐帧拆解
+
+`PenroseV2Machine.tick()` 是整台机器唯一的"心跳"，一共四步，顺序不可交换：
+
+```
+        ┌────────────────────────── 每拍至多 1 次 IO ──────────────────────────┐
+        ▼                                                                     │
+ [1] 取址：`_pin_event()`                                                      │
+        · 有 PinTable → 全局 Top-1 ∧ ‖δ⊙mask‖₂ ≤ radius                        │
+        · 无 PinTable → 退回微专家 Top-1 ∧ dist ≤ R/2                          │
+        ▼                                                                     │
+ [2] MMIO：按引脚类型处理，绝不触碰 h                                           │
+        · PIN_OUTPUT → push_tx(sym)；TX 满 ⇒ 状态置 STALLED_TX_FULL，本拍冻结返回 │
+        · PIN_LISTEN → pop_rx() 取 1 个符号 ⇒ 挂 1 颗「1 拍瞬态微专家」          │
+        · PIN_COMMIT → 预留                                                      │
+        ▼                                                                     │
+ [3] 线性叠加：`mpu_step_vector(h_prev, [m_base, m_ctx, base_field, ctx_field, transient])`
+        · Δh = Σ_k Δh_k（纯线性相加）；has_hit = OR_k has_hit_k                  │
+        ▼                                                                     │
+ [4] 单写者更新（唯一的 h 写者）                                                │
+        · has_hit = False → h ← 0，vacuum_events += 1，状态 VACUUM_RESET  ──────┘
+        · has_hit = True  → h ← torus_add(h, round(Δh))
+                            round(Δh) 全零且本拍未消费输入 → IDLE_WFI（仅当引脚是 listen）
+                            否则 RUNNING
+```
+
+### 3.1 四态总线各自意味着什么
+
+| 状态 | 触发条件 | 调用方应该做什么 |
+| :--- | :--- | :--- |
+| `RUNNING` | 正常推进 | 继续 `tick()` |
+| `IDLE_WFI` | 落在支撑内但位移为 0（不动点） | 视为"这一回合想完了"，可以取 TX 输出或灌下一个输入 |
+| `STALLED_TX_FULL` | 本拍想吐符号但 TX 满 | **本拍被完整冻结**（未写入 h、未消耗 RX），下游排空后重跑即可，绝不丢字 |
+| `VACUUM_RESET` | 落在所有支撑之外 | 状态已归零，等于"站在空白处自愈回原点" |
+
+### 3.2 三条不变量（可被逐拍审计）
+
+1. **每拍至多 1 次外部 IO**：`_pin_event()` 只返回一个事件，不存在"一拍读写并发"。
+2. **`h` 只有一个写者**：`tick()` 里的 `torus_add`；其余所有组件（总线、引脚表、瞬态层）只能通过 $\Delta h$ 间接影响它。
+3. **停顿拍零漂移**：`run_episode(inputs, stall_after=[...])` 会在指定位置插入"空 stdin 停顿拍"，逐拍测 `torus_diff(h, h_before)` 的范数。Stage-5 Round-9 的实测值是严格 `0.0`——这不是巧合，而是公理 8 的直接推论（不动点 ⇒ `round(Δh) ≡ 0`）。
+
+### 3.3 会话覆盖：上下文即流形（OverlayFS 语义）
+
+`PenroseV2Machine` 同时挂着四样东西，**纯线性叠加**：
+
+```
+底座（只读）          会话层（可写）            可插拔向量场
+m_base      ⊕        m_ctx_sess        ⊕        base_field  ⊕  ctx_field
+（长期知识，不许写）  （本次会话临时知识）        （波包/森林底座） （波包/森林会话覆盖）
+```
+
+关掉窗口 = 丢弃 `m_ctx_sess` 与 `ctx_field` ⇒ **零污染遗忘**；想把这次会话的知识并进底座 ⇒ 用上一章的合并算子（`merge_schur_modulated` / `merge_wavepacket_layers`）显式合入。这与 v1.0 的 `.pmc` OverlayFS 是同一个思想，只是从"文件挂载"变成了"张量层叠加"。
+
+### 3.4 整机存档：一个文件还原一台机器
+
+```python
+machine.save_checkpoint("run.pt")            # 微专家层 + 引脚表 + 脉冲表 + 波包后端 + h + 计数
+machine = PenroseV2Machine.load_checkpoint("run.pt")   # 逐 bit 还原
+```
+
+载荷全部是纯容器（`list` / `dict` / tensor），因此 `torch.load(weights_only=True)` 即可安全读取（不需要 `pickle` 反序列化任意对象）。后端的注册表是**惰性导入**的，核心模块在 import 期不反向依赖波包模块，避免循环依赖。
+
+---
+
+## 四、知识的完整生命周期：注入 / 增量 / 合并 / 擦除 / 存档
+
+一个知识从生到死要经过六个动作，每个动作都对应一个可独立调用的算子。这张表就是"操作手册"：
+
+| 阶段 | 动作 | 算子（波包后端为例） | 代数保证 |
+| :--- | :--- | :--- | :--- |
+| **出生** | 冷启动无坐标 → 长出坐标 | `elastic_insert_and_relax`（微专家）<br>`synthesize_intrinsic_coordinates`（概念轴） | 冲突驱动分叉，需求相同自动合并 |
+| **成型** | 给定 $(u,v)$ 拟合整层 | `DiffusionWavepacketTrainer.fit` / `ResidualBitPlaneForest.fit_residual` | 闭式解，零优化器状态 |
+| **增量** | 灌入新语料，旧知识不许忘 | `incremental_update(layer, u_new, v_new, trainer=...)` | 旧约束全保留；重复喂入 100× ≡ 1× |
+| **融合** | 两端独立训练的流形合为一体 | `merge_wavepacket_layers([A,B,…])`<br>`merge_schur_modulated(A,B,…)` | 交换 / 结合 / 幂等三律 |
+| **擦除** | 精准忘掉指定样本 | `unlearn_wavepacket_samples(layer, u, mode=…)`<br>`unlearn_by_inverse(layer, u, Δv)` | 保留集零连带损伤；远场严格 0 |
+| **存档** | 落盘、瘦身、断点续训 | `to_dict / from_dict / save / load / strip_training_ledger`<br>`PenroseV2Machine.save_checkpoint` | 逐 bit 还原；`weights_only=True` 安全 |
+
+### 4.1 增量：为什么"重复喂 100 遍"必须与"喂 1 遍"逐 bit 相同
+
+```python
+out, diag = incremental_update(layer, u_new, v_new, trainer=trainer, tol=1e-3)
+```
+
+1. 新旧约束**规范化去重后**合并（与顺序、重复次数无关）→ 幂等；
+2. 先在**现有原子**上做毫秒级闭式重解；
+3. **仅当**残差超容差 **且**提供了 trainer 时，才**冻结旧几何**、只对残差补长新原子（`_grow_on_residual`）。
+
+第 3 步是"零遗忘"的全部秘密：只要允许旧原子的几何参与优化，最小能量解就会把旧点摊薄（公理 9 的第一条教训）。实测（`--stage 6` 的 E2）：增量后旧域相对误差 `0.0133`，**低于**独立基线的 `0.0193`，生长分支触发 `grown_packets = 1`。
+
+### 4.2 合并：原子按几何签名去重，约束求并后闭式重解
+
+```python
+merged, diag = merge_wavepacket_layers([A, B, C], grow_residual=True, trainer=trainer)
+```
+
+- **原子层面**：$\psi_m$ 是纯几何对象（由 $c,\omega,\kappa,a$ 唯一确定），按 `_packet_key` 的几何签名去重 + 字节序排序 ⇒ 集合层面**天然满足交换 / 结合 / 幂等**；
+- **约束层面**：各层规范 $(u,v)$ 拼接后再规范化去重；跨源"同坐标不同位移"显式输出 `conflict_detected`，**绝不静默覆盖**；`unique_constraints` 报的是去重后的真实约束数；
+- **求解**：在并集基上一步闭式重解 $W^*$（毫秒级），可选在残差上补长少量新原子。
+
+> 幂等律的场值残差实测只剩 `1e-12` 量级，且可证明它就是"列置换后法方程的 float64 舍入"，不是实现偏差（发现 53）。因此正确判据是**原子集合严格相等 + 场值差 $\le 10^{-9}\cdot\text{scale}$**，而不是要求逐 bit 为 0。
+
+### 4.3 擦除：两种模式，各自解决一类问题
+
+```python
+layer2, diag = unlearn_wavepacket_samples(layer, u_erase, mode="auto")
+```
+
+| 模式 | 适用场景 | 原理 | 保证 |
+| :--- | :--- | :--- | :--- |
+| `exact_refit` | 手里有完整训练约束账本 `(ref_u, ref_v)` | 把 `u_erase` 整行剔除 → 在**保留集**上闭式重解 → 凋亡权范数归零的孤立原子 | 数学上等价于"从未见过这些样本"：保留集 0 连带损伤 |
+| `vacuum_inverse` | 手边只有已发布的只读流形，没有原始账本 | 在待擦点追加一颗**全维有界真空逆元粒子**（$\omega\equiv0$，载荷 $=-L(u_k)$），$\kappa=-2\ln\eta/d_{\text{eff}}$ 使最近邻保留探针严格落在真空截断之外 | 目标点精确归零，远场连带损伤严格 `0.0` |
+| `auto` | 默认 | 有账本走前者，否则走后者 | —— |
+
+实测（E3）：凋亡粒子数 `1`，保留集最大绝对误差 `9.8e-7`，控制点目标值 `6.1e-16`，远场漂移 `0.0`。
+注意 `exact_refit` 里"粒子凋亡"不是启发式剪枝，而是**精确零列的代数后果**：剔除后该列在正规方程中恒为 0，解自然把它压成 0——这正是"零连带损伤"能被硬证明的原因（发现 54）。
+
+### 4.4 存档与推理态瘦身
+
+`to_dict / from_dict` 保证 `torch.load(weights_only=True)` 可读；`strip_training_ledger()` 把 `ref_u / ref_v / gram_inv_phi_t` 一次性剥掉，推理期 100% 回归纯闭式谱载荷 `weights`（磁盘与显存都只剩"知识本体"，不含训练账本）。
+
+---
+
+## 五、为什么必须从 v1.0 推倒重来
+
+v1.0 是一套完整的、能跑通的中文对话系统（`MPU` 五段式球面流水线 + `PMC` 坐标卡 + `Harness` 全息换能总线），白皮书在 `workspace/penrose_v1.0/README_v1.0.md`。但它有三条硬约束**同时**不满足"知识可组合"这个目标：
+
+| 维度 | Penrose v1.0（已归档） | **Penrose v2.x（本仓库）** | 换掉的理由 |
+| :--- | :--- | :--- | :--- |
+| 状态空间 | 2048 维母体单位超球面 $\mathbb{S}^{2047}$ | **单位环面 $\mathbb{T}^D=(\mathbb{Z}/256)^D$**，严格 `int8` | 球面必须每拍归一化，且浮点无法做位级索引（公理 1） |
+| 计算内核 | 12 层 8 头注意力 + `Softmax` / `tanh` 门控 | **纯线性 MPU**：零激活、零注意力、零优化器状态 | 非线性让"合并两份知识"在数学上无定义（公理 2、9） |
+| 时钟 | 外部驱动、逐 token 同步 | **独立内部时钟** `tick()`，每拍至多 1 次 IO | 只有自有时钟才能验证"停顿拍零漂移"（公理 3） |
+| 知识存储 | `.pmc` 嘉当活动标架 + Kaczmarz 单点投影 | **微专家 / 位平面森林 / 环面波包** 三种可插拔后端 | Kaczmarz 一次只吃一个样本、依赖顺序，无法零频次（公理 4） |
+| 学习方式 | 反向传播 + 拖拽蒸馏 | **闭式求解**：VarPro + 正规方程 + 仿射求交 | 需要"同一约束集 ⇒ 同一参数"的可复现性（公理 7） |
+| 外设 | 2048 维全息波包换能器（$8\times256$ Hadamard） | **对称 `StdioBus`**（RX/TX 双有界 FIFO + 四态硬件流控） | 引脚必须与载体解耦，才能三后端同构（公理 6） |
+
+其中**最致命**的是第二条：只要主干里存在 Softmax 或任何非线性门控，"把两份独立训练的流形严格求交"就不再是一个有定义的运算——你只能平均、只能加权、只能继续训练。而 v2 的全部野心都建立在"合成即求交/求并"之上，所以主干必须**一条非线性都不许有**。
+
+---
+
+## 六、工程护栏：为什么仓库里有一个"看起来很多余"的审计脚本
+
+`audit_integrity_gate.py` 只做三件事，但它决定了这个项目的**全部数字是否可信**：
+
+1. **核心源码只读封印**：`.core_lock.json` 里存着每个核心文件的 SHA-256，同时把这些文件在 OS 层面设为只读。想改一个字节，必须先 `--unlock`，改完必须 `--seal --rotate` 重新封印——这个动作会留下审计日志 `workspace/core_modification_audit.log`。
+2. **AST 反作弊扫描**：静态解析语法树，禁止激活函数、禁止"手工篡改微专家状态"与"魔法加分旁路"这类把断言强行改绿的写法。
+3. **实验报告账实核对**：`report.json` 里记录着生成它的脚本的 SHA-256，门禁会核对它是否与当前 `test_remote.py` 一致；`report.md` 里的数字必须与 `report.json` 对得上。
+
+`remote_bridge.py` 的 `push / exec / launch` 与 `.git/hooks/pre-commit` 都会自动调用它。**为什么值得付出这个麻烦？** 因为本项目唯一的核心资产就是"实测账本"：一旦允许"改引擎让测试变绿"，过去所有阶段的结论就全部作废。护栏的存在使得每一条记录都可以被怀疑、被复核、被复现。
+
+---
+
+## 七、仓库结构与五分钟上手
 
 ```
 penrose_v2/                  # v2.x 引擎（AGPL-3.0）
-├── torus_math.py            # 无状态环面代数（封印）
-├── manifold_store.py        # 微专家流形 + 位平面索引（封印）
-├── mpu_engine.py            # 纯线性 MPU + StdioBus + PinTable + 统一引擎（封印）
-├── manifold_merge.py        # 直接和 / 平均 / 舒尔补调制的多端合并（封印）
-├── elastic_trainer.py       # 冷启动弹性插拍与分支冲突检测（封印）
-├── bitplane_forest.py       # 支柱 3：残差自生长位平面森林
-├── affine_semilattice.py    # 支柱 4：局部仿射求交半格
-├── concept_growth.py        # 支柱 1&2：原始字节流概念生长
-└── wavepacket_mpu.py        # 支柱 5：环面相干波包 + 合并/增量/擦除算子
-test_remote.py               # 远端验收主入口（--stage 1..6）
-audit_integrity_gate.py      # 核心源码只读封印 + AST 反作弊门禁
-remote_bridge.py             # push / exec / launch / pull（Windows ⇄ A100）
-workspace/experiment_log/    # 每轮实验的 report.json + report.md + 探针快照
+├── torus_math.py            # 公理 1：无状态环面代数（纯函数，无 torch.nn）
+├── manifold_store.py        # 支柱 0：微专家流形 v + 环面旋转位平面索引
+├── mpu_engine.py            # 公理 2/3/6：纯线性 MPU + StdioBus + PinTable + PenroseV2Machine
+├── elastic_trainer.py       # 公理 5：冷启动弹性插拍（冲突检测 / 岭回归 / 结构哈希分叉）
+├── manifold_merge.py        # 公理 9：多端合并（直接和 / 平均 / 舒尔补调制）与逆元擦除
+├── concept_growth.py        # 支柱 1&2：原始字节流 Moore 折叠 + MDL 团块 + 双轴内禀坐标
+├── bitplane_forest.py       # 支柱 3：残差自生长位平面森林（无全局 R、无人工树数）
+├── affine_semilattice.py    # 支柱 4：局部仿射子空间求交半格（三律由线代保证）
+└── wavepacket_mpu.py        # 支柱 5：环面相干波包 + 扩散结晶训练器 + 增量/合并/擦除算子
+
+test_remote.py               # 唯一验收入口：--stage 1..6 [--device auto|cpu|cuda] [--out-dir] [--seed]
+audit_integrity_gate.py      # 核心封印 + AST 反作弊 + 报告账实核对（纯标准库，< 50 ms）
+remote_bridge.py             # Windows ⇄ 远端 A100：push / exec / launch / pull / analyze
+workspace/experiment_log/    # 每轮实验的 report.json + report.md + 探针快照（永久归档）
 ```
+
+### 7.1 三条命令验证"这台机器真的能跑"
 
 ```bash
-# 1) 反作弊与核心封印自检（纯标准库，< 50 ms）
+# 1) 反作弊与核心封印自检（纯标准库，毫秒级）
 python audit_integrity_gate.py
 
-# 2) 各阶段验收（在远端 A100 的 conda env `penrose` 中执行）
-python test_remote.py --stage 1      # 环面数学闭环
-python test_remote.py --stage 5      # 支柱 5：W1–W4（约 1–2 min）
-python test_remote.py --stage 6      # 缺口 4+5：统一引擎 + 波包代数（约 3–5 min）
+# 2) 六大阶段的契约验收（纯 CPU 也能全跑通；A100 上更快）
+python test_remote.py --stage 1     # 环面数学闭环：冷启动 / 三算子合并 / 逆元擦除
+python test_remote.py --stage 5     # 支柱 5：W1–W4 四组对抗实验
+python test_remote.py --stage 6     # 统一引擎 + 波包代数（含 v2.1 三处 Bug 回归）
 
-# 3) 本地 ⇄ 远端同步与运行
-python remote_bridge.py push
-python remote_bridge.py exec "python test_remote.py --stage 6"
-python remote_bridge.py launch full <RUN> -e TOTAL_STEPS=100000   # 长时间训练
+# 3) 需要真实语料时（math / code），先准备远端数据集
+python test_remote.py --stage 3
 ```
 
+### 7.2 六个阶段各自在验证什么
+
+| 阶段 | 验证对象 | 关键断言 | CPU 实测 |
+| :---: | :--- | :--- | :--- |
+| **1** | 公理 1/5/9 的底座 | 冷启动 $D=16,32$ 多任务闭环、三算子合并对比、停顿拍零漂移、真空自愈 | `1.4 s` |
+| **2** | 位平面索引 | $D=256/2048$、$10^5$ 级微专家的召回率与读页数，单视图 vs 三视图 | `14.9 s` |
+| **3** | 真实语料（math / code） | 双领域独立训练 → 舒尔补合并零遗忘 → 多步链压 1 拍捷径等价 | 需远端数据集 |
+| **4** | 支柱 3 + 支柱 4 | 位平面森林组合泛化、仿射半格交换/结合/幂等三律 | `8.2 s` |
+| **5** | 支柱 5 | W1 三方 PK、W2 波粒统一与严格真空、W3 数学铁律、W4 时序闭环 | `42.4 s` |
+| **6** | 缺口 5 + 缺口 4 | 统一引擎契约、波包增量/合并/擦除三律、v2.1 三处 Bug 回归 | `33.1 s` |
+
+### 7.3 在远端 A100 上运行
+
+```bash
+python remote_bridge.py push                                  # 增量同步（CRLF→LF + MD5 校验）
+python remote_bridge.py exec "python test_remote.py --stage 6" # 单次执行
+python remote_bridge.py launch full <RUN> -e TOTAL_STEPS=100000  # 长训练（后台 + 完成自动回传）
+python remote_bridge.py analyze <RUN>                         # 解析日志 → summary.json
+```
+
+`launch` 会在远端后台启动、并挂一个**零轮询**的看门人（远端 `tail --pid` 阻塞），结束后自动把 `train.log / metrics.jsonl / status.json` 拉回本地并汇总——不需要人守着终端。
+
 ---
 
-## 六、演进路线图（通往真实语料训练）
+## 八、当前进度：账本，以及我们明确承认的边界
 
-| 优先级 | 缺口 | 内容 |
-| :---: | :--- | :--- |
-| **1** | 缺口 5 + 缺口 4 | ✅ 本轮：统一闭环引擎（`PinTable` + `field_step` + 整机 checkpoint）+ 波包增量/合并/擦除/持久化 |
-| **2** | 缺口 3 | 大维 / 大样本分治与 GPU 加速（当前验收维度 $D\le64$、样本 $N\le512$） |
-| **3** | 缺口 1 | 裸字节流内禀轨迹生长与波包合龙（`concept_growth` ↔ `wavepacket_mpu` 接口打通） |
-| **4** | 缺口 2 | 多峰歧义与合法续写动力学（环面谱载荷的多分支选择） |
-| **5** | 缺口 6 | 端到端裸字节语料训练与公开评测基准对照 |
+**所有数字都来自 `workspace/experiment_log/<stage>/report.json` 与对应的 `report.md`，没有任何修饰。**
 
-> 已知边界（如实披露）：Stage 3 的 `math/code` 合并实验只覆盖**静态前缀**泛化，跨域增量续训尚未验证；缺口 3 之前所有指标均在 $D\le64$ 的小尺度上取得。
+| 阶段 | 内容 | 状态 | 关键实测 | 证据 |
+| :---: | :--- | :---: | :--- | :--- |
+| **1** | 环面底座：冷启动 / 多端合并 / 可逆抹除 | ✅ | `stage_pass = true`，`1.4 s` | `v2_stage1/report.md` |
+| **2** | 位平面索引大规模压测 | ✅ | `stage_pass = true`，`14.9 s` | `v2_stage2/report.md` |
+| **3** | 真实 math/code 字节流 + 舒尔补合并零遗忘 | ✅（边界如实披露） | 仅覆盖**静态前缀**泛化 | `v2_stage3/report.md` |
+| **4** | 支柱 3 + 支柱 4 代数三律 | ✅ | `stage_pass = true`，`8.2 s` | `v2_stage4/report.md` |
+| **5** | 支柱 5：波包 W1–W4 | ✅ | W1 相对场误差 `5.36e-6`；W2 宏观 `1.03e-5` / 真空严格 `0.0` / 6 颗粒子；W3 周期 `1.78e-13` / 排列不变 `0.0`；W4 训练 `24/24`、held-out `8/8`、停顿漂移 `0.0`、20 颗波包 | `v2_stage5/report.md` |
+| **6** | 缺口 5（统一引擎）+ 缺口 4（波包代数）+ v2.1 三处 Bug 回归 | ✅ | E1 `6/6`、E2 `8/8`（旧域 `0.0133` < 基线 `0.0193`，`grown = 1`）、E3 `8/8`（保留集 `9.8e-7`、控制点 `6.1e-16`、远场 `0.0`）、E4 `3/3`（`mse 20.290216 → 20.290220`、双切掩码 `0xA0`）；`wall_seconds = 33.127` | `v2_stage6/report.md`、`v2_stage6/report.json` |
+
+**零回归**：Stage-6 完成后重跑 Stage 1 / 2 / 4 / 5，四份 `report.json` 全部 `stage_pass = true`（`v2_stage6/regression2/s{1,2,4,5}/`）。
+
+### 已知边界（宁可写清楚，也不含糊）
+
+1. **尺度**：支柱 5 的验收在 $D\le64$、$N\le512$ 上完成，内部全程 `float64` 闭式求解；$D=2048$ 与百万级样本必须先做分治 / GPU 化（缺口 3）。
+2. **Stage 3 的泛化口径**：只覆盖"静态前缀"泛化，跨域增量续训尚未验证。
+3. **多峰歧义**：目前只做了"规范主吸引子"的占位方案，真正的上下文消歧与合法分支采样未落地（缺口 2）。
+4. **端到端闭环**：从裸字节流 → 内禀轨迹 → 训练波包 → 自回归生成字节，这条链尚未打通（缺口 1）。
+5. **真实语料基准**：还没有在公开语料上跑过端到端训练与外部基准对照（缺口 6）。
+6. **执行设备**：本轮 Stage-6 与零回归验收在**本地 CPU**（`--device cpu`，不触 CUDA）上完成；远端 A100 恢复后需原样复跑以确认为同一结论。
 
 ---
 
-## 七、开源许可协议（License & Dual-Licensing Policy）
+## 九、路线图：距离"能吃真实语料"还差哪几块
 
-1. **核心机制代码（`GNU AGPL-3.0`）**：本仓库 `penrose_v2/` 全部模块、`audit_integrity_gate.py`、`remote_bridge.py` 及各阶段验证脚本均遵循 **[GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html)**。任何基于本架构的修改、衍生开发或通过网络对外提供推理/计算服务的部署，均须完整公开相应源代码。
-2. **生成的流形构件（`CC-BY-SA 4.0`）**：所有由本架构训练、结晶或合并生成的流形文件（`.bkp` / 波包层 `.pt` / `.pmc`）遵循 **[CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)**；允许在保留署名的前提下自由共享、挂载、合并、分裂或再演绎，但衍生文件必须以相同协议分发。
+| 优先级 | 缺口 | 内容 | 为什么难 |
+| :---: | :--- | :--- | :--- |
+| **1** | 缺口 3 | 大维 / 大样本分治与 GPU 加速：全局宏观波包层 + 局部坐标区波包块，混合精度向量化 | 训练期的全局配对扫描是 $O(N\cdot D^2)$（$D=2048$ 相对 $D=64$ 膨胀 1024 倍），单层全局闭式求解在 $N\ge10^6$ 时必然塞不下 |
+| **2** | 缺口 1 | 裸字节流内禀轨迹生长与波包合龙（`concept_growth` ↔ `wavepacket_mpu` 接口打通） | 需要"没有监督标签也能给出目标轨迹"的理论，目前只有两条半成品路子 |
+| **3** | 缺口 2 | 多峰歧义与合法续写动力学（同一前缀的多个合法后继必须都能走） | 单值静态场在数学上无法表达多值，必须引入上下文维裂开或分支吸引子 |
+| **4** | 缺口 6 | 端到端裸字节语料训练与公开评测基准对照 | 前三条不通，这一条无从谈起 |
+| **5** | 工程 | 更大规模的合并/擦除压测、跨机器并行训练、`.pt` 流形块的版本与分发 | 属于把已有原语工程化的收尾工作 |
 
+> 一句话现状：**发动机零件已逐个在台架上跑通（九条公理全部有硬实验账本），但还没有装成一辆能吃真实语料、能持续生长、能说话的车。** 剩下的是四块硬骨头，不是打磨。
+
+---
+
+## 十、开源许可协议（License & Dual-Licensing Policy）
+
+1. **核心机制代码（`GNU AGPL-3.0`）**：`penrose_v2/` 全部模块、`audit_integrity_gate.py`、`remote_bridge.py`、`test_remote.py` 及各阶段验证脚本均遵循 **[GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html)**。任何基于本架构代码的修改、衍生开发，或通过网络对外提供推理 / 计算服务的部署，均须完整公开相应源代码。
+2. **生成的流形构件（`CC-BY-SA 4.0`）**：所有由本架构训练、结晶或合并生成的流形文件（`.bkp` / 波包层 `.pt` / `.pmc`）遵循 **[Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/)**。允许在保留署名的前提下自由共享、挂载、合并、分裂或再演绎，但任何衍生的流形文件必须以相同协议分发。
