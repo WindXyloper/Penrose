@@ -2378,6 +2378,9 @@ def _v22_exp_w4(
                         for d in range(dim)
                         if abs(float(layer.centers[idx][d])) > 1e-6
                     ],
+                    "geometric_gate": bool(layer.geometric_gate[idx])
+                    if int(layer.geometric_gate.numel()) == len(layer)
+                    else False,
                 }
             )
         return rows
@@ -2484,6 +2487,10 @@ def _v22_exp_w4(
         "train_records": wp_train_records,
         "packet_geometry": packet_geometry(),
         "heldout_s2_audit": heldout_s2_audit(),
+        # 退火阶段台账（只读透传）：每阶段长了多少颗、清洁残差、VarPro 的 best_loss。
+        # 万一仍有残余问题，一眼就能定位是哪一阶段塞进了哪颗包（Round-8 新增）。
+        "stage_history": audit["stages"],
+        "layer_summary": audit["layer"],
         "bitplane_forest": {
             "trees": int(forest_audit["num_trees"]),
             "tree_split_dims": forest_audit["tree_split_dims"],
