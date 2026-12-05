@@ -58,6 +58,9 @@ workspace/old_bicamera/*
 .DS_Store
 Thumbs.db
 
+# Local tooling scratch (origin unknown / not authored by this repo, ignore until verified)
+acl-recovery/
+
 # Penrose v2.0 planning docs & idea archive (temporarily local-only, not for public repo)
 Penrose_v2.0需求与规划文档.md
 XOR机.md
