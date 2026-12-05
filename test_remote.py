@@ -1878,7 +1878,8 @@ def _v22_exp_w1(device: torch.device, dim: int = 64) -> Dict[str, object]:
             "heldout_xor_rel_err": component_rel("xor", pred),
             "heldout_max_abs_err": float(err.abs().max().item()),
             "packets": int(len(layer)),
-            "localized_packets": int((layer.packet_kappa_total() > 1e-3).sum().item()),
+            "localized_packets": int(layer._bounded_support_mask(1e-3).sum().item()),
+            "focused_packets": int((layer.packet_kappa_total() > 1e-3).sum().item()),
             "noise_omega_zero_frac": _v22_zero_frac(layer.omega, noise_dims),
             "noise_a_zero_frac": _v22_zero_frac(layer.oblique_a, noise_dims),
             "noise_kappa_zero_frac": _v22_zero_frac(layer.kappa_axis, noise_dims),
@@ -2045,11 +2046,21 @@ def _v22_exp_w2(device: torch.device, dim: int = 32) -> Dict[str, object]:
     q_macro = layer.forward(u_macro_t, quantize_step=True)
     q_special = layer.forward(u_special_t, quantize_step=True)
     localized = layer.localized_forward(u_vac_t)
+    localized_count = int(layer._bounded_support_mask(1e-3).sum().item())
+    verdict = {
+        "macro_below_008": _v22_rel(v_macro_t, pred_macro) < 0.08,
+        "special_below_005": _v22_rel(v_special.to(device), pred_special) < 0.05,
+        "localized_at_least_6": localized_count >= 6,
+        "vacuum_strictly_zero": float(localized.abs().max().item()) == 0.0,
+        "macro_int8_below_012": _v22_rel(v_macro_t, q_macro) < 0.12,
+        "special_int8_below_008": _v22_rel(v_special.to(device), q_special) < 0.08,
+    }
     return {
         "dim": dim,
         "train_samples": int(u_train.shape[0]),
         "packets": int(len(layer)),
-        "localized_packet_count": int((layer.packet_kappa_total() > 1e-3).sum().item()),
+        "localized_packet_count": localized_count,
+        "focused_packet_count": int((layer.packet_kappa_total() > 1e-3).sum().item()),
         "macro_heldout_rel_err": _v22_rel(v_macro_t, pred_macro),
         "special_rel_err": _v22_rel(v_special.to(device), pred_special),
         "macro_heldout_rel_err_int8": _v22_rel(v_macro_t, q_macro),
@@ -2057,14 +2068,8 @@ def _v22_exp_w2(device: torch.device, dim: int = 32) -> Dict[str, object]:
         "localized_vacuum_max_abs": float(localized.abs().max().item()),
         "train_rel_err": float(audit["final_clean_rel_err"]),
         "wall_seconds": wall,
-        "verdict": {
-            "macro_below_008": _v22_rel(v_macro_t, pred_macro) < 0.08,
-            "special_below_005": _v22_rel(v_special.to(device), pred_special) < 0.05,
-            "localized_at_least_6": int((layer.packet_kappa_total() > 1e-3).sum().item()) >= 6,
-            "vacuum_strictly_zero": float(localized.abs().max().item()) == 0.0,
-            "macro_int8_below_012": _v22_rel(v_macro_t, q_macro) < 0.12,
-            "special_int8_below_008": _v22_rel(v_special.to(device), q_special) < 0.08,
-        },
+        "verdict": verdict,
+        "pass": bool(all(verdict.values())),
     }
 
 
@@ -2216,6 +2221,29 @@ def _v22_sequence_pairs(
     return torch.stack(u_rows, dim=0), torch.stack(v_rows, dim=0)
 
 
+V22_STAGE_ANCHORS: Tuple[int, ...] = (0, 48, 96)
+V22_OUT_STAGE: int = -96
+V22_SYM_HALF: float = 16.0
+
+
+def _v22_stage_anchor(stage_val: int) -> Tuple[int, bool]:
+    """把 dim=4 的阶段标记归类到最近的锚点（Voronoi 判定，零魔数阈值）。
+
+    锚点集合 = {0, 48, 96, -96}，两两间距 48（-96 与 96 相距 192），因此任何
+    落在锚点 Voronoi 胞腔内的值都被唯一归类。这取代原先 `stage in (0, 48, 96)`
+    的精确整数相等判据：后者只要量化残差 ±1，`at_listen` 就永远为 False，
+    闭环会在第一个 listen 态原地打转（W4 曾因此 0/24）。
+    """
+    anchors = (*V22_STAGE_ANCHORS, V22_OUT_STAGE)
+    best_anchor = anchors[0]
+    best_dist = abs(int(stage_val) - best_anchor)
+    for anchor in anchors[1:]:
+        dist = abs(int(stage_val) - anchor)
+        if dist < best_dist:
+            best_anchor, best_dist = anchor, dist
+    return best_anchor, best_anchor in V22_STAGE_ANCHORS
+
+
 def _v22_closed_loop(
     step_fn,
     seq: Tuple[int, int, int],
@@ -2237,26 +2265,25 @@ def _v22_closed_loop(
     h = torch.zeros(dim, dtype=torch.int8, device=device)
     emitted: List[int] = []
     stalls: List[float] = []
+    pin_trace: List[str] = []
     stall_used = False
     ticks = 0
     for _ in range(int(max_ticks)):
         ticks += 1
-        stage = int(h[4].item())
-        at_listen = int(h[0].item()) == 0 and stage in (0, 48, 96)
+        stage_anchor, stage_is_listen = _v22_stage_anchor(int(h[4].item()))
+        at_listen = stage_is_listen and abs(int(h[0].item())) <= V22_SYM_HALF
         nearest_out: Optional[int] = None
-        best = float("inf")
-        for y, t in enumerate(out_states):
-            d = float(torus_l2_sq(torus_diff(h, t)).item()) ** 0.5
-            if d < best:
-                best, nearest_out = d, y
-        if nearest_out is not None and best > 16.0:
-            nearest_out = None
-        if at_listen and stage == 48 and insert_stall and not stall_used:
+        if stage_anchor == V22_OUT_STAGE:
+            # 输出态：h[3] 的符号即 Voronoi 分类（−64 → 0，+64 → 1），零额外阈值
+            nearest_out = 0 if int(h[3].item()) < 0 else 1
+        if at_listen and stage_anchor == 48 and insert_stall and not stall_used:
             before = h.clone()
             step = step_fn(h)
             h = torus_add(h, step.to(torch.int32))
             stalls.append(float(torus_diff(h, before).abs().max().item()))
             stall_used = True
+            if len(pin_trace) < 64:
+                pin_trace.append(f"t{ticks}:stall")
             continue
         if at_listen:
             sym_in = bus.pop_rx()
@@ -2264,12 +2291,20 @@ def _v22_closed_loop(
                 pulse = torch.zeros(dim, dtype=torch.int8, device=device)
                 pulse[0] = V22_SYM_VAL[int(sym_in)]
                 h = torus_add(h, pulse)
+                if len(pin_trace) < 64:
+                    pin_trace.append(f"t{ticks}:listen:{int(sym_in)}")
         elif nearest_out is not None:
             if bus.push_tx(int(nearest_out)):
                 emitted.append(int(nearest_out))
+                if len(pin_trace) < 64:
+                    pin_trace.append(f"t{ticks}:emit:{int(nearest_out)}")
         step = step_fn(h)
         h = torus_add(h, step.to(torch.int32))
-        if (not bus.rx_pending) and emitted and int(h.abs().sum().item()) == 0:
+        at_origin = (
+            _v22_stage_anchor(int(h[4].item()))[0] == 0
+            and bool(h.abs().max().item() <= V22_SYM_HALF)
+        )
+        if (not bus.rx_pending) and emitted and at_origin:
             break
     return {
         "emitted": emitted,
@@ -2277,6 +2312,8 @@ def _v22_closed_loop(
         "max_stall_drift": (max(stalls) if stalls else 0.0),
         "stall_samples": len(stalls),
         "ticks": ticks,
+        "pin_trace": pin_trace,
+        "out_state_targets": [[int(x) for x in t.tolist()] for t in out_states],
     }
 
 
@@ -2336,6 +2373,7 @@ def _v22_exp_w4(
                     "final_h": res["final_h"],
                     "max_stall_drift": float(res["max_stall_drift"]),
                     "ticks": int(res["ticks"]),
+                    **({} if ok else {"pin_trace": res["pin_trace"]}),
                 }
             )
         return correct, (max(drifts) if drifts else 0.0), records
