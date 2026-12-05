@@ -7,7 +7,9 @@ import ast
 import os
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+)
 
 EXPECTED = {
     "penrose_v2/wavepacket_mpu.py": {
@@ -146,7 +148,9 @@ EXPECTED = {
             "_e6_machine_contract",
             "_e6_pair_groups",
             "_e6_fit",
+            "_e6_ledger_covers",
             "_e6_merge_algebra",
+            "_e6_mixed_fixture",
             "_e6_unlearn",
             "_e6_semilattice_bugs",
             "_sha256_of_self",
