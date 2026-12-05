@@ -1,0 +1,1 @@
+{"stage": 5, "stage_pass": true, "device": "cpu", "wall_seconds": 43.73, "report": "workspace/experiment_log/v2_stage6/s5_regression\\report.json"}

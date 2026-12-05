@@ -16,8 +16,8 @@
 | **Stage 2** | 环面旋转位平面索引压测（大 N 召回率 / 读页数） | ✅ 通过 | `workspace/experiment_log/v2_stage2/report.md` |
 | **Stage 3** | 真实 math/code 字节流独立训练 + 舒尔补合并零遗忘 + 多步链压 1 拍捷径 | ✅ 通过（静态前缀泛化边界如实披露） | `workspace/experiment_log/v2_stage3/report.md` |
 | **Stage 4** | 支柱 3（位平面森林）+ 支柱 4（局部仿射半格）代数三律 | ✅ 通过 | `workspace/experiment_log/v2_stage4/report.md` |
-| **Stage 5** | 支柱 5：环面相干波包（**W1–W4 全绿，Round-9 `stage_pass = true`**） | ✅ 通过 | `workspace/experiment_log/v2_stage5/report.md` |
-| **Stage 6** | 缺口 5（统一闭环引擎）+ 缺口 4（增量/合并/擦除/持久化） | 🟡 代码就绪，验收待远端 GPU 恢复 | `workspace/experiment_log/v2_stage6/` |
+| **Stage 5** | 支柱 5：环面相干波包（**W1–W4 全绿，Round-9 `stage_pass = true`**；Round-9 后已改为真 `PenroseV2Machine` 驱动并复验零回归） | ✅ 通过 | `workspace/experiment_log/v2_stage5/report.md`、`v2_stage6/s5_regression/` |
+| **Stage 6** | 缺口 5 统一闭环引擎（**E1 全绿**）+ 缺口 4 波包代数（E2 三律/增量幂等、E3 真空逆元全绿；E2 零遗忘 / E3 exact_refit / E4 为验收判据待修） | 🟡 部分通过（详见 `v2_stage6/report.md`） | `workspace/experiment_log/v2_stage6/` |
 
 **Stage-5 Round-9 关键实测（真实远端输出，未做任何修饰）**
 

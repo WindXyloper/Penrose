@@ -1,6 +1,9 @@
 # Penrose v2.2 Stage-6 验证报告（缺口 5 统一闭环引擎 + 缺口 4 波包代数算子）
 
 > **当前状态（Run-1，2026-12-05）：`stage_pass = false` —— E1 全绿，E2/E3/E4 各有一项或多项未过。**
+> **同时 Stage-5 零回归通过**：W4 改由真 `PenroseV2Machine` 驱动后仍 `stage_pass = true`，
+> 训练 `24/24`、held-out `8/8`、`stall/idle` 漂移均 `0.0`、20 颗波包（与 Round-9 逐项一致）。
+
 > 失败项已逐项定位到**验收夹具 / 判据写法**（不是引擎缺陷），但按铁律 13，Act Mode **不得**
 > 自行修改判据或夹具让断言变绿；修复方案必须经 Plan Mode 批准后重跑。
 > 原始件：`report.json`（全量 JSON）、`run1_console.txt`（单行摘要）、`run1_stderr.txt`（空）。
@@ -17,6 +20,30 @@
 VERDICT = {"e1_unified_engine_contract": true, "e2_wavepacket_merge_algebra": false,
            "e3_precise_unlearn": false, "e4_semilattice_bugfix": false, "all_pass": false}
 ```
+
+---
+
+## E0｜Stage-5 零回归（W4 改由真引擎驱动后）——**全绿 ✅**
+
+`test_remote.py --stage 5 --device cpu --out-dir workspace/experiment_log/v2_stage6/s5_regression`
+（`wall_seconds = 43.73`，`stage_pass = true`，原始件 `s5_regression/report.json` + `console.txt`）
+
+| 面板 | 指标 | Round-9（旧硬编码闭环） | **本轮（真 `PenroseV2Machine`）** | 判定 |
+| :--- | :--- | ---: | ---: | :---: |
+| W4 | 训练闭环正确 | 24/24 | **24/24** | ✔ 一致 |
+| W4 | held-out 闭环正确 | 8/8 | **8/8** | ✔ 一致 |
+| W4 | `max_stall_drift` | 0.0 | **0.0** | ✔ 一致 |
+| W4 | `max_idle_drift`（**新增更严断言**） | 未测量 | **0.0** | ✔ |
+| W4 | 波包数 | 20 | **20** | ✔ 一致 |
+| — | W1 / W2 / W3 | 全绿 | **全绿** | ✔ |
+| — | `stage_pass` | true | **true** | ✔ |
+
+引擎装配参数（`report.json.exp_5.w4.engine`）：`machine_radius = 40.0`、`pins_listen = 11`、
+`pins_output = 2`、`pulse_symbols = 6`、`stall_after = [1]`、`hardcoded_dims_removed = true`。
+
+即：W4 从「测试脚本自造 `h[4]==96 / h[0]<16` 闭环」彻底切换为「通用 `PinTable` + `field_step` 后端 +
+`run_episode`」，**结果逐项与 Round-9 相同，并且多通过了一条 `idle_drift_zero` 的更强断言**。
+缺口 5（统一闭环引擎）的核心目标由此达成。
 
 ---
 
