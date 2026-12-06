@@ -9,8 +9,9 @@ Penrose v2.2.1 远端 A100 六阶段验证主入口（薄 CLI）
   python test_remote.py --stage 4   v2.1 四支柱定量验证（森林 / 半格 / 零碰撞 / 端到端）
   python test_remote.py --stage 5   v2.2 波包 W1..W4（全光谱 / 波粒统一 / 数学铁律 / 闭环）
   python test_remote.py --stage 6   v2.2.1 统一闭环引擎 + 波包代数三律 + v2.1 三 Bug 回归
+  python test_remote.py --stage 7   v2.3 纯 stdin 时序波包（Gap 1）+ 上下文流形分叉（Gap 2）
 
-实现按阶段拆分在 `tests/stage1..6.py`；本入口只负责参数解析、调度与 report.json 落盘。
+实现按阶段拆分在 `tests/stage1..7.py`；本入口只负责参数解析、调度与 report.json 落盘。
 本脚本只读取真实的模型输出并如实落盘，绝不注入任何合成状态或手工编造指标。
 """
 
@@ -32,6 +33,7 @@ from tests.stage3 import _exp_3
 from tests.stage4 import _exp_4
 from tests.stage5 import _exp_5
 from tests.stage6 import _exp_6
+from tests.stage7 import _exp_7
 
 
 def _sha256_of_self() -> str:
@@ -43,7 +45,7 @@ def _sha256_of_self() -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Penrose v2.0 三阶段远端验证入口")
-    parser.add_argument("--stage", type=int, default=1, choices=[1, 2, 3, 4, 5, 6])
+    parser.add_argument("--stage", type=int, default=1, choices=[1, 2, 3, 4, 5, 6, 7])
     parser.add_argument("--out-dir", type=str, default=None)
     parser.add_argument("--device", type=str, default="auto", choices=["auto", "cpu", "cuda"])
     parser.add_argument("--seed", type=int, default=0)
@@ -95,9 +97,12 @@ def main() -> int:
     elif args.stage == 5:
         payload = {"stage": 5, "exp_5": _exp_5(device)}
         payload["stage_pass"] = bool(payload["exp_5"]["verdict"].get("all_pass", False))
-    else:
+    elif args.stage == 6:
         payload = {"stage": 6, "exp_6": _exp_6(device)}
         payload["stage_pass"] = bool(payload["exp_6"]["verdict"].get("all_pass", False))
+    else:
+        payload = {"stage": 7, "exp_7": _exp_7(device)}
+        payload["stage_pass"] = bool(payload["exp_7"]["verdict"].get("all_pass", False))
 
     payload["_meta"] = {
         "script": os.path.basename(__file__),
