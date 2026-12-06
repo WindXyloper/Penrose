@@ -1,0 +1,50 @@
+[probe] device=cpu override=cpu
+[probe] === B 组：T2 组合泛化 ===
+[seq-trainer] step=    0 loss=13751.7955 pin=2684.8203 noemit=0.0000 ready=2213.3950 still=0.000000
+[seq-trainer] step=  300 loss=1991.9269 pin=51.8336 noemit=0.0000 ready=388.0187 still=0.008208
+[seq-trainer] step=  600 loss=1296.3386 pin=22.3808 noemit=0.0000 ready=254.7915 still=0.507051
+[seq-trainer] step=  900 loss=417.8723 pin=39.8573 noemit=0.0000 ready=75.6030 still=0.083850
+[seq-trainer] step= 1200 loss=17.6180 pin=5.0736 noemit=0.0000 ready=2.5089 still=0.000000
+[seq-trainer] step= 1500 loss=0.6941 pin=0.1841 noemit=0.0000 ready=0.1020 still=0.000000
+[seq-trainer] step= 1800 loss=6.0958 pin=2.1036 noemit=0.0000 ready=0.7984 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=6.0266 pin=2.1036 noemit=0.0000 ready=0.7846 still=0.000000 [int8-STE]
+[B1_wd_1e-3] step=    0 loss=13751.7955 pin=2684.8203 noemit=0.0000 ready=2213.3950 still=0.000000
+[B1_wd_1e-3] step=  300 loss=2307.8887 pin=214.9547 noemit=0.0000 ready=418.5868 still=0.140342
+[B1_wd_1e-3] step=  600 loss=2154.4876 pin=178.0878 noemit=0.0000 ready=395.2800 still=0.011951
+[B1_wd_1e-3] step=  900 loss=2112.8096 pin=199.1927 noemit=0.0000 ready=382.7234 still=0.030802
+[B1_wd_1e-3] step= 1200 loss=1831.9000 pin=160.6164 noemit=0.0000 ready=334.2567 still=0.470464
+[B1_wd_1e-3] step= 1500 loss=715.9450 pin=129.1079 noemit=0.0000 ready=117.3674 still=0.063401
+[B1_wd_1e-3] step= 1800 loss=590.1779 pin=139.5416 noemit=0.0000 ready=90.1273 still=0.057738 [int8-STE]
+[B1_wd_1e-3] step= 1999 loss=656.9613 pin=107.5162 noemit=0.0000 ready=109.8890 still=0.132823 [int8-STE]
+[B2_wd_1e-2] step=    0 loss=13751.7955 pin=2684.8203 noemit=0.0000 ready=2213.3950 still=0.000000
+[B2_wd_1e-2] step=  300 loss=2716.5890 pin=505.2165 noemit=0.0000 ready=442.2745 still=0.000559
+[B2_wd_1e-2] step=  600 loss=2634.4825 pin=492.4493 noemit=0.0000 ready=428.4066 still=0.001659
+[B2_wd_1e-2] step=  900 loss=2619.6552 pin=489.9350 noemit=0.0000 ready=425.9440 still=0.001964
+[B2_wd_1e-2] step= 1200 loss=2614.4666 pin=488.0502 noemit=0.0000 ready=425.2833 still=0.002081
+[B2_wd_1e-2] step= 1500 loss=2613.6872 pin=487.7787 noemit=0.0000 ready=425.1817 still=0.002084
+[B2_wd_1e-2] step= 1800 loss=2684.8438 pin=534.7212 noemit=0.0000 ready=430.0245 still=0.000603 [int8-STE]
+[B2_wd_1e-2] step= 1999 loss=2689.6878 pin=540.2890 noemit=0.0000 ready=429.8798 still=0.000665 [int8-STE]
+[B3_wd_5e-2] step=    0 loss=13751.7955 pin=2684.8203 noemit=0.0000 ready=2213.3950 still=0.000000
+[B3_wd_5e-2] step=  300 loss=3305.0053 pin=897.3870 noemit=0.0000 ready=481.5237 still=0.000048
+[B3_wd_5e-2] step=  600 loss=3307.1223 pin=895.8796 noemit=0.0000 ready=482.2485 still=0.000054
+[B3_wd_5e-2] step=  900 loss=3304.7891 pin=897.3422 noemit=0.0000 ready=481.4894 still=0.000045
+[B3_wd_5e-2] step= 1200 loss=3304.7858 pin=897.3385 noemit=0.0000 ready=481.4895 still=0.000045
+[B3_wd_5e-2] step= 1500 loss=3304.7852 pin=897.3379 noemit=0.0000 ready=481.4895 still=0.000045
+[B3_wd_5e-2] step= 1800 loss=3313.6968 pin=901.5045 noemit=0.0000 ready=482.4385 still=0.000038 [int8-STE]
+[B3_wd_5e-2] step= 1999 loss=3315.5088 pin=900.6882 noemit=0.0000 ready=482.9641 still=0.000051 [int8-STE]
+[seq-trainer] step=    0 loss=13751.7955 pin=2684.8203 noemit=0.0000 ready=2213.3950 still=0.000000
+[seq-trainer] step=  300 loss=2296.4324 pin=450.0993 noemit=0.0000 ready=369.2666 still=0.418937
+[seq-trainer] step=  600 loss=2309.0262 pin=361.9136 noemit=0.0000 ready=389.4225 still=33.268360
+[seq-trainer] step=  900 loss=974.5835 pin=21.9845 noemit=0.0000 ready=190.5198 still=0.027896
+[seq-trainer] step= 1200 loss=687.2469 pin=18.9844 noemit=0.0000 ready=133.6525 still=0.354777
+[seq-trainer] step= 1500 loss=591.6042 pin=31.6959 noemit=0.0000 ready=111.9817 still=10.792346
+[seq-trainer] step= 1800 loss=452.1997 pin=32.0501 noemit=0.0000 ready=84.0299 still=5.786328 [int8-STE]
+[seq-trainer] step= 1999 loss=432.7790 pin=36.3083 noemit=0.0000 ready=79.2941 still=0.049981 [int8-STE]
+[probe] === 关键判据 ===
+[B_t2_compose]
+  B0_baseline        train=24/24 ticks=[10] | held=2/8 held_ticks=[56, 56, 56, 56, 56, 56, 56, 56] | |W|max=17.959997485922166 | readyF=0.0 step_res=0.0
+  B1_wd_1e-3         train=12/24 ticks=[10, 56] | held=1/8 held_ticks=[56, 56, 56, 56, 56, 56, 56, 56] | |W|max=17.17778944974355 | readyF=2.18274506 step_res=2.0
+  B2_wd_1e-2         train=0/24 ticks=[56] | held=0/8 held_ticks=[56, 56, 56, 56, 56, 56, 56, 56] | |W|max=10.414851968949543 | readyF=0.07031047 step_res=0.0
+  B3_wd_5e-2         train=0/24 ticks=[56] | held=0/8 held_ticks=[56, 56, 56, 56, 56, 56, 56, 56] | |W|max=8.892395744470836 | readyF=0.04186953 step_res=0.0
+  B4_full_corpus     train=16/32 ticks=[10, 56] | held=None/None held_ticks=None | |W|max=23.85964736985415 | readyF=1.93761912 step_res=1.0
+{"group": "b", "device": "cpu", "wall_seconds": 285.238, "report": "workspace\\experiment_log\\v2_stage7_probe\\report_b.json", "errors": []}
