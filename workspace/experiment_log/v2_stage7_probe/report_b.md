@@ -1,7 +1,7 @@
 # Stage-7 v2.2.3 诊断探针 B 组：T2 组合泛化
 
 - 运行：`python probe_stage7_diag.py b cpu`（本地 CPU，detached，`device=cpu`）
-- 原始数据：`report_b.json` / `probe_b_cpu.out` / `probe_b_cpu.err`（空）
+- 原始数据：`report_b.json` / `probe_b_cpu.out`（UTF-8 文本日志）
 - 总墙钟：**285.24 s**
 - 任务：`compose_eq_xor_m`，`(m,a,b) → (a==b)^m`；`m∈{0,1}`、`a,b∈{2,3,4,5}` 共 32 条
   - 训练 24 条 / held-out 8 条（合法组合切分 `S7_HELDOUT_SEQUENCES`，非 OOV）
