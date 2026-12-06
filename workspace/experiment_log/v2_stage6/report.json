@@ -10,13 +10,41 @@
       "global_field_has_hit_at_far": true,
       "checkpoint_field_delta": 0.0,
       "checkpoint_emits_match": true,
+      "forest_checkpoint_field_delta": 0.0,
+      "forest_summary": {
+        "dim": 16,
+        "num_trees": 2,
+        "shifts": [
+          0,
+          0
+        ],
+        "split_dims": [
+          [
+            0,
+            3
+          ],
+          [
+            0
+          ]
+        ],
+        "depths": [
+          2,
+          1
+        ],
+        "cells": [
+          3,
+          2
+        ]
+      },
       "verdict": {
         "machine_closed_loop_perfect": true,
         "idle_drift_zero": true,
         "tx_backpressure_freezes_state": true,
         "vacuum_self_heal": true,
         "checkpoint_bit_exact": true,
-        "hidden_state_int8": true
+        "hidden_state_int8": true,
+        "forest_checkpoint_bit_exact": true,
+        "features_device_dtype_coercion": true
       },
       "pass": true
     },
@@ -153,16 +181,16 @@
       "e4_semilattice_bugfix": true,
       "all_pass": true
     },
-    "wall_seconds": 33.127
+    "wall_seconds": 45.037
   },
   "stage_pass": true,
   "_meta": {
     "script": "test_remote.py",
-    "script_sha256": "72316491cdba472d6f3c8ac143b61336eaed9a2672025506b9766ae36b2218b1",
+    "script_sha256": "f3fe83d16376ce0e281a438697be01d5b1e66ddc591900fe2a62ebb55a3f8fde",
     "device": "cpu",
     "torch_version": "2.9.1+cu130",
     "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
-    "wall_seconds": 33.131,
-    "timestamp_utc": "2026-12-05T14:27:36Z"
+    "wall_seconds": 45.042,
+    "timestamp_utc": "2026-12-06T04:20:57Z"
   }
 }

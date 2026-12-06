@@ -1,10 +1,10 @@
 {
-  "sealed_at_utc": "2026-12-05T14:35:47Z",
-  "seal_reason": "v2.2.1 Stage-6 Run-2 (green): penrose_v2/__init__.py exports 51 public symbols (v2.1 pillars + v2.2 wavepacket + concept_growth)",
+  "sealed_at_utc": "2026-12-06T04:28:34Z",
+  "seal_reason": "v2.2.2 structural refactor: split wavepacket_mpu & test_remote, forest checkpoint registry, full-package AST gate (user approved in plan mode)",
   "protected_files": {
     "penrose_v2/__init__.py": {
-      "sha256": "7efe9c20adc0ecac95ae65ddf9aaf251563040b83ee87ef809a52f9ed5c7d693",
-      "size_bytes": 3595,
+      "sha256": "22f28f859359b13d2a4c739f32282f0cb14d7a78bacac1fade8f53fb8f79e583",
+      "size_bytes": 4392,
       "os_readonly": true
     },
     "penrose_v2/torus_math.py": {
@@ -18,8 +18,8 @@
       "os_readonly": true
     },
     "penrose_v2/mpu_engine.py": {
-      "sha256": "0fdda7ceae12a7f6e9b68007f2f64f343b1eae9fe7cc2029bc81016ffd88a143",
-      "size_bytes": 27361,
+      "sha256": "26c103a020d1ab1f4e819eb03b0a6588be5ed6c090f1cee455af29164ddcc74a",
+      "size_bytes": 27713,
       "os_readonly": true
     },
     "penrose_v2/manifold_merge.py": {
@@ -32,14 +32,34 @@
       "size_bytes": 21436,
       "os_readonly": true
     },
+    "penrose_v2/bitplane_forest.py": {
+      "sha256": "fcb062f66e1cd3ebbc59debb71eeee8aaf24819e592d64a03add97a3bfef1d8a",
+      "size_bytes": 43527,
+      "os_readonly": true
+    },
+    "penrose_v2/affine_semilattice.py": {
+      "sha256": "51751cecb98cdcbf383c60a59d4b8ce8833c1a842631fb42d3bf48d240bff43d",
+      "size_bytes": 18239,
+      "os_readonly": true
+    },
+    "penrose_v2/wavepacket_layer.py": {
+      "sha256": "1762c63b405c23d3fa416ba0b7de878b48daf5674c55722e3ca71d880f77fce9",
+      "size_bytes": 25360,
+      "os_readonly": true
+    },
+    "penrose_v2/wavepacket_algebra.py": {
+      "sha256": "2f285461881b50b7b588711546b907fd780f51ddb9caa8d2895c74b39de92372",
+      "size_bytes": 18630,
+      "os_readonly": true
+    },
     "remote_bridge.py": {
-      "sha256": "b109c9437f93302ad78c3e420617e3b5c9327be275da9cfa7466942f440fa6c6",
-      "size_bytes": 61731,
+      "sha256": "c43f2ae726c8c4b8a79b81799891523ecbfff79d0a25f759c5a0e4e5727e0155",
+      "size_bytes": 61750,
       "os_readonly": true
     },
     "audit_integrity_gate.py": {
-      "sha256": "5d5ac7bd4918c6f0724e9b16da9fb155449a6a7f6e6a446344fd4b320630629e",
-      "size_bytes": 18625,
+      "sha256": "e6d859ec70061bafbe65bf17ac43683912bc7b3b5ffefd156f2da7800fbf731b",
+      "size_bytes": 20754,
       "os_readonly": true
     },
     ".clinerules": {

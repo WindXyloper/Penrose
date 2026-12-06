@@ -24,7 +24,7 @@
             "candidate_filter_ratio": 0.99804625,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 0.439
+            "query_ms": 0.347
           },
           "multi_view_margin0": {
             "views": [
@@ -39,7 +39,7 @@
             "candidate_filter_ratio": 0.9941403125,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 1.235
+            "query_ms": 0.881
           },
           "multi_view_margin1": {
             "views": [
@@ -54,7 +54,7 @@
             "candidate_filter_ratio": -2.0,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 64.489
+            "query_ms": 48.462
           }
         }
       },
@@ -80,7 +80,7 @@
             "candidate_filter_ratio": 0.9980484375,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 0.378
+            "query_ms": 0.314
           },
           "multi_view_margin0": {
             "views": [
@@ -95,7 +95,7 @@
             "candidate_filter_ratio": 0.9941440625,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 1.429
+            "query_ms": 0.762
           },
           "multi_view_margin1": {
             "views": [
@@ -110,7 +110,7 @@
             "candidate_filter_ratio": -2.0,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 73.888
+            "query_ms": 48.52
           }
         }
       },
@@ -136,7 +136,7 @@
             "candidate_filter_ratio": 0.9980453125,
             "max_leaf_size": 204,
             "leaf_size_invariant_ok": true,
-            "query_ms": 0.464
+            "query_ms": 0.343
           },
           "multi_view_margin0": {
             "views": [
@@ -151,7 +151,7 @@
             "candidate_filter_ratio": 0.9941396875,
             "max_leaf_size": 205,
             "leaf_size_invariant_ok": true,
-            "query_ms": 1.465
+            "query_ms": 0.916
           },
           "multi_view_margin1": {
             "views": [
@@ -166,7 +166,7 @@
             "candidate_filter_ratio": -2.0,
             "max_leaf_size": 205,
             "leaf_size_invariant_ok": true,
-            "query_ms": 72.015
+            "query_ms": 49.058
           }
         }
       }
@@ -175,11 +175,11 @@
   "stage_pass": true,
   "_meta": {
     "script": "test_remote.py",
-    "script_sha256": "f33c9df623aace87808e367423b6da8cdff0d998b4642846eabc551734ba95d9",
+    "script_sha256": "f3fe83d16376ce0e281a438697be01d5b1e66ddc591900fe2a62ebb55a3f8fde",
     "device": "cpu",
     "torch_version": "2.9.1+cu130",
     "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
-    "wall_seconds": 18.916,
-    "timestamp_utc": "2026-12-03T16:01:08Z"
+    "wall_seconds": 14.67,
+    "timestamp_utc": "2026-12-06T04:22:02Z"
   }
 }

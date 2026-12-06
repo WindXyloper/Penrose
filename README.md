@@ -553,22 +553,33 @@ v1.0 是一套完整的、能跑通的中文对话系统（`MPU` 五段式球面
 ## 七、仓库结构与五分钟上手
 
 ```
-penrose_v2/                  # v2.x 引擎（AGPL-3.0）
-├── torus_math.py            # 公理 1：无状态环面代数（纯函数，无 torch.nn）
-├── manifold_store.py        # 支柱 0：微专家流形 v + 环面旋转位平面索引
-├── mpu_engine.py            # 公理 2/3/6：纯线性 MPU + StdioBus + PinTable + PenroseV2Machine
-├── elastic_trainer.py       # 公理 5：冷启动弹性插拍（冲突检测 / 岭回归 / 结构哈希分叉）
-├── manifold_merge.py        # 公理 9：多端合并（直接和 / 平均 / 舒尔补调制）与逆元擦除
-├── concept_growth.py        # 支柱 1&2：原始字节流 Moore 折叠 + MDL 团块 + 双轴内禀坐标
-├── bitplane_forest.py       # 支柱 3：残差自生长位平面森林（无全局 R、无人工树数）
-├── affine_semilattice.py    # 支柱 4：局部仿射子空间求交半格（三律由线代保证）
-└── wavepacket_mpu.py        # 支柱 5：环面相干波包 + 扩散结晶训练器 + 增量/合并/擦除算子
+penrose_v2/                     # v2.x 引擎（AGPL-3.0）
+├── torus_math.py               # 公理 1：无状态环面代数（纯函数，无 torch.nn）
+├── manifold_store.py           # 支柱 0：微专家流形 v + 环面旋转位平面索引
+├── mpu_engine.py               # 公理 2/3/6：纯线性 MPU + StdioBus + PinTable + PenroseV2Machine
+├── elastic_trainer.py          # 公理 5：冷启动弹性插拍（冲突检测 / 岭回归 / 结构哈希分叉）
+├── manifold_merge.py           # 公理 9：多端合并（直接和 / 平均 / 舒尔补调制）与逆元擦除
+├── concept_growth.py           # 支柱 1&2：原始字节流 Moore 折叠 + MDL 团块 + 双轴内禀坐标
+├── bitplane_forest.py          # 支柱 3：残差自生长位平面森林（含 to_dict/from_dict 整机存盘）
+├── affine_semilattice.py       # 支柱 4：局部仿射子空间求交半格（三律由线代保证）
+├── wavepacket_layer.py         # 支柱 5-A：唯一基元 ψ_m 的前向 / 持久化 / 样本规范化
+├── wavepacket_trainer.py       # 支柱 5-B：反向扩散重整化结晶训练器（σ 退火 + VarPro + 格点结晶）
+├── wavepacket_algebra.py       # 支柱 5-C：三律代数算子（合并 / 增量 / 精准擦除）
+└── wavepacket_mpu.py           # 支柱 5 兼容门面：仅 re-export，保证旧导入路径 100% 可用
 
-test_remote.py               # 唯一验收入口：--stage 1..6 [--device auto|cpu|cuda] [--out-dir] [--seed]
-audit_integrity_gate.py      # 核心封印 + AST 反作弊 + 报告账实核对（纯标准库，< 50 ms）
-remote_bridge.py             # Windows ⇄ 远端 A100：push / exec / launch / pull / analyze
-workspace/experiment_log/    # 每轮实验的 report.json + report.md + 探针快照（永久归档）
+tests/                          # 六阶段验收实现（每阶段一个独立模块，CLI 入口仍在根目录）
+├── common.py                   # 设备选择 / 任务规格 / 样本构造 / 环面扰动 / 报告根目录
+└── stage1.py … stage6.py       # 与 `python test_remote.py --stage N` 一一对应
+
+test_remote.py                  # 唯一验收薄 CLI：--stage 1..6 [--device auto|cpu|cuda] [--out-dir] [--seed]
+audit_integrity_gate.py         # 核心封印 + 全包 AST 反作弊 + 报告账实核对（纯标准库，< 50 ms）
+remote_bridge.py                # Windows ⇄ 远端 A100：push / exec / launch / pull / analyze
+workspace/experiment_log/       # 每轮实验的 report.json + report.md + 探针快照（永久归档）
 ```
+
+> **v2.2.2 结构整理要点**：原 2181 行 `wavepacket_mpu.py` 按「推理层 / 训练器 / 代数算子」拆为 3 个职责单一模块；
+> 原 3291 行 `test_remote.py` 按阶段拆入 `tests/`，根目录只留约 130 行薄 CLI；`penrose_v2/*.py` 全部纳入
+> AST 零激活 / 零计数扫描（消灭新增模块的扫描盲区），`ResidualBitPlaneForest` 补齐 `to_dict/from_dict` 后可整机存盘。
 
 ### 7.1 三条命令验证"这台机器真的能跑"
 
@@ -589,12 +600,12 @@ python test_remote.py --stage 3
 
 | 阶段 | 验证对象 | 关键断言 | CPU 实测 |
 | :---: | :--- | :--- | :--- |
-| **1** | 公理 1/5/9 的底座 | 冷启动 $D=16,32$ 多任务闭环、三算子合并对比、停顿拍零漂移、真空自愈 | `1.4 s` |
-| **2** | 位平面索引 | $D=256/2048$、$10^5$ 级微专家的召回率与读页数，单视图 vs 三视图 | `14.9 s` |
+| **1** | 公理 1/5/9 的底座 | 冷启动 $D=16,32$ 多任务闭环、三算子合并对比、停顿拍零漂移、真空自愈 | `1.5 s` |
+| **2** | 位平面索引 | $D=256/2048$、$10^5$ 级微专家的召回率与读页数，单视图 vs 三视图 | `14.7 s` |
 | **3** | 真实语料（math / code） | 双领域独立训练 → 舒尔补合并零遗忘 → 多步链压 1 拍捷径等价 | 需远端数据集 |
-| **4** | 支柱 3 + 支柱 4 | 位平面森林组合泛化、仿射半格交换/结合/幂等三律 | `8.2 s` |
-| **5** | 支柱 5 | W1 三方 PK、W2 波粒统一与严格真空、W3 数学铁律、W4 时序闭环 | `42.4 s` |
-| **6** | 缺口 5 + 缺口 4 | 统一引擎契约、波包增量/合并/擦除三律、v2.1 三处 Bug 回归 | `33.1 s` |
+| **4** | 支柱 3 + 支柱 4 | 位平面森林组合泛化、仿射半格交换/结合/幂等三律 | `7.9 s` |
+| **5** | 支柱 5 | W1 三方 PK、W2 波粒统一与严格真空、W3 数学铁律、W4 时序闭环 | `41.9 s` |
+| **6** | 缺口 5 + 缺口 4 | 统一引擎契约（含森林后端整机存盘）、波包增量/合并/擦除三律、v2.1 三处 Bug 回归 | `45.0 s` |
 
 ### 7.3 在远端 A100 上运行
 

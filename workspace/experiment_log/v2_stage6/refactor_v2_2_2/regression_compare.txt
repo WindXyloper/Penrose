@@ -1,0 +1,30 @@
+[STAGE 1] old=workspace\experiment_log\v2_stage6\regression2\s1\report.json  diff_keys=0
+[STAGE 2] old=workspace\experiment_log\v2_stage6\regression2\s2\report.json  diff_keys=9
+    exp_2.cases[0].variants.multi_view_margin0.query_ms: 1.026 -> 0.881
+    exp_2.cases[0].variants.multi_view_margin1.query_ms: 51.046 -> 48.462
+    exp_2.cases[0].variants.single_view_margin0.query_ms: 0.246 -> 0.347
+    exp_2.cases[1].variants.multi_view_margin0.query_ms: 1.068 -> 0.762
+    exp_2.cases[1].variants.multi_view_margin1.query_ms: 50.728 -> 48.52
+    exp_2.cases[1].variants.single_view_margin0.query_ms: 0.389 -> 0.314
+    exp_2.cases[2].variants.multi_view_margin0.query_ms: 0.941 -> 0.916
+    exp_2.cases[2].variants.multi_view_margin1.query_ms: 45.902 -> 49.058
+    exp_2.cases[2].variants.single_view_margin0.query_ms: 0.346 -> 0.343
+[STAGE 4] old=workspace\experiment_log\v2_stage6\regression2\s4\report.json  diff_keys=1
+    exp_4.exp_e.forest.per_query_ms: 0.049 -> 0.045
+[STAGE 5] old=workspace\experiment_log\v2_stage6\regression2\s5\report.json  diff_keys=0
+[STAGE 6] old=workspace\_tmp\old_reports\v2_stage6.json  diff_keys=14
+    exp_6.e1.forest_checkpoint_field_delta: '<missing>' -> 0.0
+    exp_6.e1.forest_summary.cells[0]: '<missing>' -> 3
+    exp_6.e1.forest_summary.cells[1]: '<missing>' -> 2
+    exp_6.e1.forest_summary.depths[0]: '<missing>' -> 2
+    exp_6.e1.forest_summary.depths[1]: '<missing>' -> 1
+    exp_6.e1.forest_summary.dim: '<missing>' -> 16
+    exp_6.e1.forest_summary.num_trees: '<missing>' -> 2
+    exp_6.e1.forest_summary.shifts[0]: '<missing>' -> 0
+    exp_6.e1.forest_summary.shifts[1]: '<missing>' -> 0
+    exp_6.e1.forest_summary.split_dims[0][0]: '<missing>' -> 0
+    exp_6.e1.forest_summary.split_dims[0][1]: '<missing>' -> 3
+    exp_6.e1.forest_summary.split_dims[1][0]: '<missing>' -> 0
+    exp_6.e1.verdict.features_device_dtype_coercion: '<missing>' -> True
+    exp_6.e1.verdict.forest_checkpoint_bit_exact: '<missing>' -> True
+[TOTAL] 闈炴椂闂寸被瀛楁宸紓鏁?= 24

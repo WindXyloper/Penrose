@@ -1,10 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Penrose v2.0 —— 独立时钟流形语言模型（alpha 骨架）
-=================================================
-六个模块的分层：无状态环面代数 -> 微专家流形存储 -> 纯线性 MPU 运行时 ->
-多端合并闭式解 -> 冷启动弹性训练器。
+Penrose v2.2.2 —— T^D 环面流形计算架构（int8 唯一状态空间）
+==========================================================
+分层（自底向上，全部零激活函数 / 零计数 / 零时序依赖）：
+
+  支柱 1  无状态环面代数        `torus_math`
+  支柱 2  微专家流形存储 + 纯线性 MPU + 统一闭环引擎
+                                 `manifold_store` / `mpu_engine`（含 `PinTable` 与 `field_step` 插件协议）
+         多端合并闭式解 / 可逆抹除 / 冷启动弹性训练
+                                 `manifold_merge` / `elastic_trainer`
+         概念生长（零样本坐标涌现）`concept_growth`
+  支柱 3  残差自生长位平面森林  `bitplane_forest`
+  支柱 4  局部仿射子空间求交并半格 `affine_semilattice`
+  支柱 5  环面相干波包（唯一基元 ψ_m）
+          推理/持久化 `wavepacket_layer` · 反向扩散结晶 `wavepacket_trainer`
+          · 三律代数算子 `wavepacket_algebra`（`wavepacket_mpu` 仅作兼容门面）
 """
 
 from .torus_math import (
@@ -63,10 +74,11 @@ from .wavepacket_mpu import (
     canonicalize_unique_samples,
     incremental_update,
     merge_wavepacket_layers,
+    packet_key,
     unlearn_wavepacket_samples,
 )
 
-__version__ = "2.2.0"
+__version__ = "2.2.2"
 
 __all__ = [
     "__version__",
@@ -127,4 +139,5 @@ __all__ = [
     "merge_wavepacket_layers",
     "incremental_update",
     "unlearn_wavepacket_samples",
+    "packet_key",
 ]

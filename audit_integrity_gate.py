@@ -35,13 +35,31 @@ CORE_PROTECTED_FILES: List[str] = [
     "penrose_v2/mpu_engine.py",
     "penrose_v2/manifold_merge.py",
     "penrose_v2/elastic_trainer.py",
+    # v2.1 / v2.2 稳定内核（v2.2.2 结构整理后加锁：推理层 / 代数层 / 森林 / 半格）
+    "penrose_v2/bitplane_forest.py",
+    "penrose_v2/affine_semilattice.py",
+    "penrose_v2/wavepacket_layer.py",
+    "penrose_v2/wavepacket_algebra.py",
     "remote_bridge.py",
     "audit_integrity_gate.py",
     ".clinerules",
 ]
 
-# Penrose v2.0 核心计算模块（纯线性 MPU + 无状态环面代数）
-V2_CORE_MODULES: List[str] = [p for p in CORE_PROTECTED_FILES if p.startswith("penrose_v2/")]
+
+def _discover_v2_modules() -> List[str]:
+    """自动发现全部 `penrose_v2/*.py`，消灭「新增模块不被扫描」的反作弊盲区。"""
+    v2_dir = os.path.join(ROOT_DIR, "penrose_v2")
+    if not os.path.isdir(v2_dir):
+        return []
+    return sorted(
+        f"penrose_v2/{name}" for name in os.listdir(v2_dir) if name.endswith(".py")
+    )
+
+
+# Penrose v2 核心计算模块：封印只锁「稳定内核」（CORE_PROTECTED_FILES），
+# AST 反作弊扫描则覆盖「全部 v2 源码」（含仍处于活跃开发的 wavepacket_trainer /
+# concept_growth / wavepacket_mpu 门面），二者分工互不干扰。
+V2_CORE_MODULES: List[str] = _discover_v2_modules()
 
 # 七条铁律：MPU 对 v 严格线性，全图严禁任何逐点非线性激活函数
 FORBIDDEN_ACTIVATION_CALLS = {
@@ -219,6 +237,11 @@ def verify_ast_anti_cheat() -> List[str]:
         "test_remote.py",
         "workspace/experiment_log/generative_manifold_closure_audit/probe_generative_closure.py",
     ]
+    tests_dir = os.path.join(ROOT_DIR, "tests")
+    if os.path.isdir(tests_dir):
+        for name in sorted(os.listdir(tests_dir)):
+            if name.endswith(".py"):
+                probe_files.append(f"tests/{name}")
     for rel_path in probe_files:
         abs_path = os.path.join(ROOT_DIR, rel_path)
         if not os.path.isfile(abs_path):
@@ -330,6 +353,26 @@ def verify_experiment_reports() -> List[str]:
                 errors.append(
                     f"[REPORT_MD_DESYNC] `generative_manifold_closure_audit/report.md` 未包含 `report.json` "
                     f"的真实输出字段 `{key_label}` = {val_str!r}（账实不符）！"
+                )
+
+    # 阶段验收账本：`v2_stage6/report.json` 必须存在且字段合法（不绑定会随重构变化的旧 SHA）
+    stage_dir = os.path.join(ROOT_DIR, "workspace", "experiment_log", "v2_stage6")
+    if os.path.isdir(stage_dir):
+        stage_json = os.path.join(stage_dir, "report.json")
+        if not os.path.isfile(stage_json):
+            errors.append(
+                "[REPORT_MISSING] `v2_stage6/report.json` 缺失：阶段验收账本必须随实验归档一并提交。"
+            )
+        else:
+            with open(stage_json, "r", encoding="utf-8") as f:
+                stage_rep = json.load(f)
+            if not isinstance(stage_rep.get("stage_pass"), bool):
+                errors.append(
+                    "[REPORT_FIELD] `v2_stage6/report.json` 的 `stage_pass` 必须是布尔量（账实一致）。"
+                )
+            if not isinstance(stage_rep.get("_meta"), dict):
+                errors.append(
+                    "[REPORT_FIELD] `v2_stage6/report.json` 必须带 `_meta` 运行指纹（脚本/设备/耗时）。"
                 )
     return errors
 

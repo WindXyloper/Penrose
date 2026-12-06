@@ -476,3 +476,43 @@ Stage-5 W4：train `24/24`、held-out `8/8`、`max_stall_drift = 0.0`、`max_idl
 2. 每个模块必须先回答「它解决什么问题」，再回答「它怎么实现」，禁止只列 API；
 3. 九条公理与源码的对应关系一旦变化（新增后端 / 新增算子），必须同步更新第一章与第二章；
 4. 承认边界优先于宣称成绩：已知边界单列一节，不藏在正文角落。
+
+---
+
+## 附录：v2.2.2 结构整理（2026-12-06，零算法变更）
+
+> 完整账本：`workspace/experiment_log/v2_stage6/refactor_v2_2_2/README.md`（含逐字段零回归比对原始输出）。
+
+### A.1 为什么必须整理（四条架构债，全部已消除）
+
+| 债 | 处理 |
+| :--- | :--- |
+| `wavepacket_mpu.py` 2181 行上帝模块 | 拆为 `wavepacket_layer`(527) / `wavepacket_trainer`(1283) / `wavepacket_algebra`(424)，原路径保留 68 行兼容门面 |
+| `test_remote.py` 3291 行上帝测试 | 拆为 `tests/common`(124) + `tests/stage1..6`(391/179/568/776/866/687)，根目录只留 134 行薄 CLI |
+| `_field_registry()` 只注册波包层 → 森林挂底座后 `save_checkpoint()` 抛 `KeyError` | 注册表补齐 `ResidualBitPlaneForest`；`bitplane_forest` 三类全部实现 `to_dict/from_dict`（森林另有 `save/load`） |
+| `V2_CORE_MODULES` 只来自封印清单 → 新增模块逃过零激活/零计数扫描 | 改为自动发现 `penrose_v2/*.py`；`probe_files` 自动纳入 `tests/*.py` |
+
+### A.2 封印分层（13 个稳定内核 + 3 个活跃开发文件）
+
+- **OS 只读 + SHA-256 封印（13）**：原 9 个 + `bitplane_forest.py` / `affine_semilattice.py` / `wavepacket_layer.py` / `wavepacket_algebra.py`；
+- **保持可写但受全量 AST 扫描（3）**：`wavepacket_trainer.py`（缺口 3 主战场）/ `concept_growth.py` / `wavepacket_mpu.py`（门面）。
+- `remote_bridge.DEFAULT_SYNC_PATTERNS` 追加 `"tests/*.py"`，远端 `push` 不漏文件。
+
+### A.3 唯一行为修正与新增断言
+
+- `TorusWavepacketLayer.features()`：`h64 = h.to(dtype=torch.float64, device=self.device)` —— 消除「查询张量在 CPU、层在 CUDA」的设备错配（CPU 路径为 no-op，Stage 5 报告逐 bit 一致）；
+- Stage 6 E1 新增两条硬断言：`forest_checkpoint_bit_exact`（森林后端整机存盘 `Δ = 0.0`）、`features_device_dtype_coercion`。
+
+### A.4 零回归实测（对 `regression2/s*/report.json` 逐字段比对）
+
+| 阶段 | `stage_pass` | CPU 耗时 | 非时间类字段差异 |
+| :---: | :---: | ---: | :--- |
+| 1 | `true` | `1.47 s` | **0**（逐 bit 一致） |
+| 2 | `true` | `14.67 s` | 9（全部是 `query_ms` 计时） |
+| 4 | `true` | `7.89 s` | 1（`per_query_ms` 计时） |
+| 5 | `true` | `41.94 s` | **0**（逐 bit 一致） |
+| 6 | `true` | `45.04 s` | 14（**全部为新增字段**，旧字段 0 变化） |
+
+> 注：Stage 6 耗时由 `33.1 s` 升至 `45.0 s`，增量来自新增的森林建树 + 整机存盘 + `features` 交叉验证，属预期开销而非回归。
+> 远端 A100 本轮受 GPU 准入 webhook（`exclusive requires an unused approval`）阻塞，上述数字均来自本地 CPU；恢复后需以同一 commit 重跑五阶段复核。
+

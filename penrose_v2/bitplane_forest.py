@@ -204,6 +204,43 @@ class BitPlaneLeaf:
     def strip_ledger(self) -> None:
         self.ledger_q = None
 
+    # ------------------------------------------------------------------ 存盘
+    def to_dict(self, include_ledger: bool = True) -> Dict[str, object]:
+        """导出叶载荷（纯 CPU 张量 + Python 容器，`torch.load(weights_only=True)` 安全）。"""
+        return {
+            "u_view": self.u_view.detach().to("cpu").to(torch.int8),
+            "v": self.v.detach().to("cpu").to(torch.float32),
+            "active_dims": [int(d) for d in self.active_dims],
+            "split_masks": {int(d): int(m) for d, m in self.split_masks.items()},
+            "shift": int(self.shift),
+            "fit_idx": None
+            if self.fit_idx is None
+            else self.fit_idx.detach().to("cpu").to(torch.int64),
+            "ledger_q": None
+            if (not include_ledger or self.ledger_q is None)
+            else self.ledger_q.detach().to("cpu"),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: Dict[str, object], device: str = "cpu") -> "BitPlaneLeaf":
+        """从 `to_dict()` 载荷逐 bit 还原叶子（含「实际切分位掩码」而非仅最低位）。"""
+        dev = torch.device(device)
+        fit_idx = payload.get("fit_idx")
+        ledger_q = payload.get("ledger_q")
+        return cls(
+            payload["u_view"].to(dev).to(torch.int8),  # type: ignore[union-attr]
+            payload["v"].to(dev).to(torch.float32),  # type: ignore[union-attr]
+            [int(d) for d in payload["active_dims"]],  # type: ignore[union-attr]
+            shift=int(payload["shift"]),  # type: ignore[arg-type]
+            fit_idx=None
+            if fit_idx is None
+            else fit_idx.to(dev).to(torch.int64),  # type: ignore[union-attr]
+            ledger_q=None if ledger_q is None else ledger_q.to(dev),  # type: ignore[union-attr]
+            split_masks={
+                int(d): int(m) for d, m in payload["split_masks"].items()  # type: ignore[union-attr]
+            },
+        )
+
     @property
     def u(self) -> torch.Tensor:
         """原始（未旋转）空间的 cell 代表坐标 int8 [K, D]，供跨树求交与导出。"""
@@ -522,6 +559,79 @@ class BitPlaneTree:
         self.fit_hv = None
         self.fit_y = None
 
+    # ------------------------------------------------------------------ 存盘
+    @staticmethod
+    def _node_to_payload(node: Dict[str, object], include_ledger: bool) -> Dict[str, object]:
+        if node["type"] == "leaf":
+            return {
+                "type": "leaf",
+                "leaf": node["leaf"].to_dict(include_ledger),  # type: ignore[union-attr]
+            }
+        return {
+            "type": "node",
+            "bit": int(node["bit"]),  # type: ignore[arg-type]
+            "dim": int(node["dim"]),  # type: ignore[arg-type]
+            "left": BitPlaneTree._node_to_payload(node["left"], include_ledger),  # type: ignore[arg-type]
+            "right": BitPlaneTree._node_to_payload(node["right"], include_ledger),  # type: ignore[arg-type]
+        }
+
+    @staticmethod
+    def _node_from_payload(node: Dict[str, object], dev: torch.device) -> Dict[str, object]:
+        if node["type"] == "leaf":
+            return {
+                "type": "leaf",
+                "leaf": BitPlaneLeaf.from_dict(node["leaf"], device=str(dev)),  # type: ignore[arg-type]
+            }
+        return {
+            "type": "node",
+            "bit": int(node["bit"]),  # type: ignore[arg-type]
+            "dim": int(node["dim"]),  # type: ignore[arg-type]
+            "left": BitPlaneTree._node_from_payload(node["left"], dev),  # type: ignore[arg-type]
+            "right": BitPlaneTree._node_from_payload(node["right"], dev),  # type: ignore[arg-type]
+        }
+
+    def to_dict(self, include_ledger: bool = True) -> Dict[str, object]:
+        """导出整棵树（切分结构 + 叶载荷 + 可选拟合账本），全部 CPU 张量。"""
+        return {
+            "dim": int(self.dim),
+            "shift": int(self.shift),
+            "max_leaf_experts": int(self.max_leaf_experts),
+            "root": None
+            if self.root is None
+            else BitPlaneTree._node_to_payload(self.root, include_ledger),
+            "fit_hv": None
+            if self.fit_hv is None
+            else self.fit_hv.detach().to("cpu").to(torch.int8),
+            "fit_y": None
+            if self.fit_y is None
+            else self.fit_y.detach().to("cpu").to(torch.float32),
+        }
+
+    @classmethod
+    def from_dict(cls, payload: Dict[str, object], device: str = "cpu") -> "BitPlaneTree":
+        """从 `to_dict()` 载荷逐 bit 还原整棵树（递归重建切分节点）。"""
+        dev = torch.device(device)
+        tree = cls(
+            int(payload["dim"]),
+            shift=int(payload["shift"]),
+            max_leaf_experts=int(payload["max_leaf_experts"]),
+        )
+        root = payload.get("root")
+        tree.root = (
+            None
+            if root is None
+            else BitPlaneTree._node_from_payload(root, dev)  # type: ignore[arg-type]
+        )
+        fit_hv = payload.get("fit_hv")
+        fit_y = payload.get("fit_y")
+        tree.fit_hv = (
+            None if fit_hv is None else fit_hv.to(dev).to(torch.int8)  # type: ignore[union-attr]
+        )
+        tree.fit_y = (
+            None if fit_y is None else fit_y.to(dev).to(torch.float32)  # type: ignore[union-attr]
+        )
+        return tree
+
 
 # ----------------------------------------------------------------------------
 # 残差自生长位平面森林
@@ -822,6 +932,48 @@ class ResidualBitPlaneForest:
     def strip_training_ledgers(self) -> None:
         for tree in self.trees:
             tree.strip_training_ledgers()
+
+    # ------------------------------------------------------------------ 存盘
+    def to_dict(self, include_ledger: bool = True) -> Dict[str, object]:
+        """导出整座森林（视图相位 + 树结构 + 叶载荷），可直接 `torch.save`。
+
+        与 `PenroseV2Machine.save_checkpoint()` 的 `_field_registry` 后端协议严格对称：
+        森林挂到 `base_field` / `ctx_field` 后可整机逐 bit 存盘与还原。
+        """
+        return {
+            "dim": int(self.dim),
+            "shifts": [int(s) for s in self.shifts],
+            "max_trees": int(self.max_trees),
+            "trees": [tree.to_dict(include_ledger=include_ledger) for tree in self.trees],
+        }
+
+    @classmethod
+    def from_dict(
+        cls, payload: Dict[str, object], device: str = "cpu"
+    ) -> "ResidualBitPlaneForest":
+        """从 `to_dict()` 载荷逐 bit 还原整座森林。"""
+        forest = cls(
+            int(payload["dim"]),
+            shifts=tuple(int(s) for s in payload["shifts"]),  # type: ignore[union-attr]
+            max_trees=int(payload["max_trees"]),
+        )
+        forest.trees = [
+            BitPlaneTree.from_dict(item, device=device)
+            for item in payload["trees"]  # type: ignore[union-attr]
+        ]
+        return forest
+
+    def save(self, path: str, include_ledger: bool = True) -> str:
+        torch.save(self.to_dict(include_ledger=include_ledger), path)
+        return path
+
+    @classmethod
+    def load(cls, path: str, device: str = "cpu") -> "ResidualBitPlaneForest":
+        try:
+            payload = torch.load(path, map_location="cpu", weights_only=True)
+        except TypeError:  # torch < 2.0 无 weights_only 形参
+            payload = torch.load(path, map_location="cpu")
+        return cls.from_dict(payload, device=device)
 
     def summary(self) -> Dict[str, object]:
         return {

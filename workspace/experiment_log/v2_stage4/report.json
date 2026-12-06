@@ -9,14 +9,13 @@
         "train_combos": 102,
         "heldout_combos": 154,
         "noise_dims": 58,
-        "num_trees": 6,
+        "num_trees": 5,
         "tree_depths": [
-          1,
+          2,
           1,
           2,
           2,
-          1,
-          1
+          2
         ],
         "tree_split_dims": [
           [
@@ -35,9 +34,6 @@
           ],
           [
             1
-          ],
-          [
-            1
           ]
         ],
         "split_dims": [
@@ -49,14 +45,14 @@
           5
         ],
         "split_dims_subset_of_causal": true,
-        "train_rel_error": 2.9337848869748023e-05,
-        "heldout_rel_error_forest": 3.197890674566957e-05,
-        "heldout_max_abs_forest": 0.00748443603515625,
+        "train_rel_error": 2.933610445914327e-05,
+        "heldout_rel_error_forest": 3.197612183248351e-05,
+        "heldout_max_abs_forest": 0.007488250732421875,
         "heldout_rel_error_fixed_ball": 0.9989897891866367,
         "ball_radius": 177.5740203857422,
         "ball_mean_weight": 0.0016333864768967032,
         "hit_rate": 1.0,
-        "wall_seconds": 5.975,
+        "wall_seconds": 4.582,
         "pass": true
       },
       "a2": {
@@ -760,26 +756,24 @@
         }
       ],
       "forest": {
-        "trees": 3,
+        "trees": 2,
         "tree_split_dims": [
           [
-            23,
-            50
-          ],
-          [
             11,
-            21,
+            23,
+            31,
             61
           ],
           [
+            21,
             63
           ]
         ],
         "train_states": 266,
         "heldout_states": 114,
-        "heldout_rel_error": 0.8683764769955398,
+        "heldout_rel_error": 0.8963463725675698,
         "hit_rate": 1.0,
-        "per_query_ms": 0.0991
+        "per_query_ms": 0.045
       },
       "pass": true
     },
@@ -792,16 +786,16 @@
       "e_preview": true,
       "all_pass": true
     },
-    "wall_seconds": 12.987
+    "wall_seconds": 7.851
   },
   "stage_pass": true,
   "_meta": {
     "script": "test_remote.py",
-    "script_sha256": "1fccee821b4ff7cfac1a8405670de5439dfc786633abc570ac4eaa9db3c58de8",
+    "script_sha256": "f3fe83d16376ce0e281a438697be01d5b1e66ddc591900fe2a62ebb55a3f8fde",
     "device": "cpu",
     "torch_version": "2.9.1+cu130",
     "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
-    "wall_seconds": 13.033,
-    "timestamp_utc": "2026-12-04T14:04:02Z"
+    "wall_seconds": 7.887,
+    "timestamp_utc": "2026-12-06T04:22:14Z"
   }
 }

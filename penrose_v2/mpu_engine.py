@@ -343,10 +343,18 @@ def _manifold_from_payload(payload: Dict[str, object], device: torch.device) -> 
 
 
 def _field_registry() -> Dict[str, object]:
-    """后端类的惰性注册表（避免核心模块在 import 期反向依赖波包模块）。"""
-    from .wavepacket_mpu import TorusWavepacketLayer
+    """向量场后端的惰性注册表（避免核心模块在 import 期反向依赖任何后端模块）。
 
-    return {"TorusWavepacketLayer": TorusWavepacketLayer}
+    注册项与 `field_step(h, quantize_v) -> (Δh, has_hit)` 插件协议严格一一对应：
+    每个后端都必须同时实现 `to_dict()` / `from_dict()`，整机 `save_checkpoint` 才闭合。
+    """
+    from .bitplane_forest import ResidualBitPlaneForest
+    from .wavepacket_layer import TorusWavepacketLayer
+
+    return {
+        "TorusWavepacketLayer": TorusWavepacketLayer,
+        "ResidualBitPlaneForest": ResidualBitPlaneForest,
+    }
 
 
 def _field_to_payload(field: Optional[object]) -> Optional[Dict[str, object]]:

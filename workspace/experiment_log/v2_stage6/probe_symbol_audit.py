@@ -12,21 +12,9 @@ ROOT = os.path.dirname(
 )
 
 EXPECTED = {
-    "penrose_v2/wavepacket_mpu.py": {
+    "penrose_v2/wavepacket_layer.py": {
         "module": [
             "canonicalize_unique_samples",
-            "merge_wavepacket_layers",
-            "incremental_update",
-            "unlearn_wavepacket_samples",
-            "_layer_constraint_pairs",
-            "_detect_conflicts",
-            "_prune_dead_packets",
-            "_inverse_particle_kappa",
-            "_grow_on_residual",
-            "_blank_layer_like",
-            "_copy_packet",
-            "_clone_layer",
-            "_packet_key",
         ],
         "TorusWavepacketLayer": [
             "append_packet",
@@ -49,6 +37,9 @@ EXPECTED = {
             "load_params",
             "_params",
         ],
+    },
+    "penrose_v2/wavepacket_trainer.py": {
+        "module": [],
         "DiffusionWavepacketTrainer": [
             "fit",
             "_diffused_batch",
@@ -71,6 +62,25 @@ EXPECTED = {
             "_rel_err",
             "_stage_cap",
         ],
+    },
+    "penrose_v2/wavepacket_algebra.py": {
+        "module": [
+            "packet_key",
+            "merge_wavepacket_layers",
+            "incremental_update",
+            "unlearn_wavepacket_samples",
+            "_layer_constraint_pairs",
+            "_detect_conflicts",
+            "_prune_dead_packets",
+            "_inverse_particle_kappa",
+            "_grow_on_residual",
+            "_blank_layer_like",
+            "_copy_packet",
+            "_clone_layer",
+        ],
+    },
+    "penrose_v2/wavepacket_mpu.py": {
+        "module": [],
     },
     "penrose_v2/mpu_engine.py": {
         "module": [
@@ -101,7 +111,25 @@ EXPECTED = {
     },
     "penrose_v2/bitplane_forest.py": {
         "module": ["mask_low_bits", "mask_keep_bits", "leaf_relative_linf_weights"],
-        "BitPlaneLeaf": ["masked_weights", "forward", "strip_ledger", "keep_mask"],
+        "BitPlaneLeaf": [
+            "masked_weights",
+            "forward",
+            "strip_ledger",
+            "keep_mask",
+            "to_dict",
+            "from_dict",
+        ],
+        "BitPlaneTree": [
+            "build",
+            "route_batch",
+            "forward",
+            "refit_leaves",
+            "strip_training_ledgers",
+            "to_dict",
+            "from_dict",
+            "_node_to_payload",
+            "_node_from_payload",
+        ],
         "ResidualBitPlaneForest": [
             "forward",
             "field_step",
@@ -111,6 +139,10 @@ EXPECTED = {
             "evaluate",
             "merge_forests",
             "strip_training_ledgers",
+            "to_dict",
+            "from_dict",
+            "save",
+            "load",
             "summary",
         ],
     },
@@ -124,6 +156,72 @@ EXPECTED = {
     },
     "test_remote.py": {
         "module": [
+            "_sha256_of_self",
+            "main",
+        ],
+    },
+    "tests/common.py": {
+        "module": [
+            "_device",
+            "_task_specs",
+            "_to_samples",
+            "_perturb",
+        ],
+    },
+    "tests/stage1.py": {
+        "module": [
+            "_vacuum_probe",
+            "_check_stdio_contracts",
+            "_exp_1a",
+            "_make_layer",
+            "_merge_method_table",
+            "_exp_1b",
+            "pairwise_min_distance",
+        ],
+    },
+    "tests/stage2.py": {
+        "module": ["_exp_2"],
+    },
+    "tests/stage3.py": {
+        "module": [
+            "_stage3_files",
+            "_stage3_local_corpus",
+            "_stage3_read_stream",
+            "_stage3_geometry",
+            "_stage3_build_layer",
+            "_stage3_machine",
+            "_stage3_evaluate",
+            "_stage3_probes",
+            "_stage3_continue",
+            "_stage3_run",
+            "_stage3_shortcut",
+            "_exp_3",
+        ],
+    },
+    "tests/stage4.py": {
+        "module": [
+            "_v21_pipeline",
+            "_v21_axes_for",
+            "_v21_exp_a",
+            "_v21_exp_b",
+            "_v21_exp_c",
+            "_v21_exp_d",
+            "_v21_exp_d_tail",
+            "_v21_exp_e",
+            "_exp_4",
+        ],
+    },
+    "tests/stage5.py": {
+        "module": [
+            "_v22_rel",
+            "_v22_zero_frac",
+            "_v22_spec_field",
+            "_v22_exp_w1",
+            "_v22_torus_l2",
+            "_v22_exp_w2",
+            "_v22_exp_w3",
+            "_v22_task_label",
+            "_v22_sequence_pairs",
             "_v22_state",
             "_v22_listen_states",
             "_v22_output_states",
@@ -132,19 +230,13 @@ EXPECTED = {
             "_v22_machine",
             "_v22_run_episode",
             "_v22_closed_loop",
-            "_v22_sequence_pairs",
-            "_v22_task_label",
-            "_v22_exp_w1",
-            "_v22_exp_w2",
-            "_v22_exp_w3",
             "_v22_exp_w4",
-            "_exp_1a",
-            "_exp_1b",
-            "_exp_2",
-            "_exp_3",
-            "_exp_4",
             "_exp_5",
-            "_exp_6",
+        ],
+        "_V22StepAdapter": ["__init__", "field_step"],
+    },
+    "tests/stage6.py": {
+        "module": [
             "_e6_machine_contract",
             "_e6_pair_groups",
             "_e6_fit",
@@ -153,8 +245,7 @@ EXPECTED = {
             "_e6_mixed_fixture",
             "_e6_unlearn",
             "_e6_semilattice_bugs",
-            "_sha256_of_self",
-            "main",
+            "_exp_6",
         ],
     },
 }

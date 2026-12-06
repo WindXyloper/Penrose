@@ -5,7 +5,7 @@
       {
         "task": "xor2",
         "dim": 16,
-        "wall_seconds": 0.108,
+        "wall_seconds": 0.107,
         "radius": 64.0,
         "pulse_amplitude": 32,
         "min_separation": 128.0,
@@ -182,7 +182,7 @@
       {
         "task": "asym_gate_01_to_0_10_to_1",
         "dim": 16,
-        "wall_seconds": 0.051,
+        "wall_seconds": 0.06,
         "radius": 64.0,
         "pulse_amplitude": 32,
         "min_separation": 128.0,
@@ -285,7 +285,7 @@
       {
         "task": "parity3",
         "dim": 16,
-        "wall_seconds": 0.229,
+        "wall_seconds": 0.242,
         "radius": 64.0,
         "pulse_amplitude": 32,
         "min_separation": 128.0,
@@ -618,7 +618,7 @@
       {
         "task": "position_gate_3",
         "dim": 16,
-        "wall_seconds": 0.202,
+        "wall_seconds": 0.224,
         "radius": 64.0,
         "pulse_amplitude": 32,
         "min_separation": 128.0,
@@ -951,7 +951,7 @@
       {
         "task": "xor2",
         "dim": 32,
-        "wall_seconds": 0.1,
+        "wall_seconds": 0.102,
         "radius": 90.5096664428711,
         "pulse_amplitude": 32,
         "min_separation": 181.0193328857422,
@@ -1192,7 +1192,7 @@
       {
         "task": "asym_gate_01_to_0_10_to_1",
         "dim": 32,
-        "wall_seconds": 0.067,
+        "wall_seconds": 0.062,
         "radius": 90.5096664428711,
         "pulse_amplitude": 32,
         "min_separation": 181.0193328857422,
@@ -1327,7 +1327,7 @@
       {
         "task": "parity3",
         "dim": 32,
-        "wall_seconds": 0.231,
+        "wall_seconds": 0.234,
         "radius": 90.5096664428711,
         "pulse_amplitude": 32,
         "min_separation": 181.0193328857422,
@@ -1788,7 +1788,7 @@
       {
         "task": "position_gate_3",
         "dim": 32,
-        "wall_seconds": 0.216,
+        "wall_seconds": 0.25,
         "radius": 90.5096664428711,
         "pulse_amplitude": 32,
         "min_separation": 181.0193328857422,
@@ -2549,11 +2549,11 @@
   "stage_pass": true,
   "_meta": {
     "script": "test_remote.py",
-    "script_sha256": "dbb3fe966e10e8fbe1d15ee059c5a064052873b392e3bbdf42d320d7d2d1025c",
+    "script_sha256": "f3fe83d16376ce0e281a438697be01d5b1e66ddc591900fe2a62ebb55a3f8fde",
     "device": "cpu",
     "torch_version": "2.9.1+cu130",
     "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
-    "wall_seconds": 1.403,
-    "timestamp_utc": "2026-12-04T04:36:57Z"
+    "wall_seconds": 1.466,
+    "timestamp_utc": "2026-12-06T04:21:43Z"
   }
 }
