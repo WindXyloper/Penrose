@@ -1,0 +1,32 @@
+{
+  "1": {
+    "returncode": 0,
+    "report": "F:\\Penrose\\workspace\\experiment_log\\v2_stage7\\regression_v2_2_3\\stage1\\report.json",
+    "stage_pass": true,
+    "wall_seconds": 2.248
+  },
+  "2": {
+    "returncode": 0,
+    "report": "F:\\Penrose\\workspace\\experiment_log\\v2_stage7\\regression_v2_2_3\\stage2\\report.json",
+    "stage_pass": true,
+    "wall_seconds": 20.199
+  },
+  "4": {
+    "returncode": 0,
+    "report": "F:\\Penrose\\workspace\\experiment_log\\v2_stage7\\regression_v2_2_3\\stage4\\report.json",
+    "stage_pass": true,
+    "wall_seconds": 12.889
+  },
+  "5": {
+    "returncode": 0,
+    "report": "F:\\Penrose\\workspace\\experiment_log\\v2_stage7\\regression_v2_2_3\\stage5\\report.json",
+    "stage_pass": true,
+    "wall_seconds": 48.526
+  },
+  "6": {
+    "returncode": 0,
+    "report": "F:\\Penrose\\workspace\\experiment_log\\v2_stage7\\regression_v2_2_3\\stage6\\report.json",
+    "stage_pass": true,
+    "wall_seconds": 37.485
+  }
+}

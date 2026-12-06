@@ -9,7 +9,7 @@ Penrose v2.2.1 远端 A100 六阶段验证主入口（薄 CLI）
   python test_remote.py --stage 4   v2.1 四支柱定量验证（森林 / 半格 / 零碰撞 / 端到端）
   python test_remote.py --stage 5   v2.2 波包 W1..W4（全光谱 / 波粒统一 / 数学铁律 / 闭环）
   python test_remote.py --stage 6   v2.2.1 统一闭环引擎 + 波包代数三律 + v2.1 三 Bug 回归
-  python test_remote.py --stage 7   v2.3 纯 stdin 时序波包（Gap 1）+ 上下文流形分叉（Gap 2）
+  python test_remote.py --stage 7   v2.2.3 纯 stdin 时序波包（Gap 1）+ 上下文流形分叉（Gap 2）
 
 实现按阶段拆分在 `tests/stage1..7.py`；本入口只负责参数解析、调度与 report.json 落盘。
 本脚本只读取真实的模型输出并如实落盘，绝不注入任何合成状态或手工编造指标。

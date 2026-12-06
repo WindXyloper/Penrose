@@ -1,0 +1,7 @@
+stage 1: 差异 0 项（基线 s1\report.json）
+stage 2: 差异 0 项（基线 s2\report.json）
+stage 4: 差异 0 项（基线 s4\report.json）
+stage 5: 差异 0 项（基线 s5\report.json）
+stage 6: 差异 0 项（基线 ..\report.json）
+
+合计非计时差异：0 项

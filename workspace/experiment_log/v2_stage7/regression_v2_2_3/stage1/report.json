@@ -1,0 +1,2559 @@
+{
+  "stage": 1,
+  "exp_1a": {
+    "tasks": [
+      {
+        "task": "xor2",
+        "dim": 16,
+        "wall_seconds": 0.193,
+        "radius": 64.0,
+        "pulse_amplitude": 32,
+        "min_separation": 128.0,
+        "num_experts": 11,
+        "num_ticks": 14,
+        "conflicts_before_extrusion": 2,
+        "conflicts_after_extrusion": 0,
+        "ridge_max_abs_residual": 0.095916748046875,
+        "amplitude_rejects": [],
+        "episodes": [
+          {
+            "inputs": [
+              0,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          }
+        ],
+        "stdio": {
+          "idle_wfi_zero_drift": true,
+          "tx_backpressure_no_loss": true,
+          "vacuum_self_heal": true,
+          "vacuum_point_found": true
+        },
+        "pins": {
+          "total": 11,
+          "listen": 3,
+          "output": 2,
+          "commit": 0
+        },
+        "pass": true
+      },
+      {
+        "task": "asym_gate_01_to_0_10_to_1",
+        "dim": 16,
+        "wall_seconds": 0.109,
+        "radius": 64.0,
+        "pulse_amplitude": 32,
+        "min_separation": 128.0,
+        "num_experts": 9,
+        "num_ticks": 10,
+        "conflicts_before_extrusion": 2,
+        "conflicts_after_extrusion": 0,
+        "ridge_max_abs_residual": 0.095916748046875,
+        "amplitude_rejects": [],
+        "episodes": [
+          {
+            "inputs": [
+              0,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          }
+        ],
+        "stdio": {
+          "idle_wfi_zero_drift": true,
+          "tx_backpressure_no_loss": true,
+          "vacuum_self_heal": true,
+          "vacuum_point_found": true
+        },
+        "pins": {
+          "total": 9,
+          "listen": 3,
+          "output": 2,
+          "commit": 0
+        },
+        "pass": true
+      },
+      {
+        "task": "parity3",
+        "dim": 16,
+        "wall_seconds": 0.38,
+        "radius": 64.0,
+        "pulse_amplitude": 32,
+        "min_separation": 128.0,
+        "num_experts": 17,
+        "num_ticks": 22,
+        "conflicts_before_extrusion": 2,
+        "conflicts_after_extrusion": 0,
+        "ridge_max_abs_residual": 0.095916748046875,
+        "amplitude_rejects": [],
+        "episodes": [
+          {
+            "inputs": [
+              0,
+              0,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              0,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          }
+        ],
+        "stdio": {
+          "idle_wfi_zero_drift": true,
+          "tx_backpressure_no_loss": true,
+          "vacuum_self_heal": true,
+          "vacuum_point_found": true
+        },
+        "pins": {
+          "total": 17,
+          "listen": 5,
+          "output": 2,
+          "commit": 0
+        },
+        "pass": true
+      },
+      {
+        "task": "position_gate_3",
+        "dim": 16,
+        "wall_seconds": 0.346,
+        "radius": 64.0,
+        "pulse_amplitude": 32,
+        "min_separation": 128.0,
+        "num_experts": 14,
+        "num_ticks": 18,
+        "conflicts_before_extrusion": 2,
+        "conflicts_after_extrusion": 0,
+        "ridge_max_abs_residual": 0.095916748046875,
+        "amplitude_rejects": [],
+        "episodes": [
+          {
+            "inputs": [
+              0,
+              0,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              0,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          }
+        ],
+        "stdio": {
+          "idle_wfi_zero_drift": true,
+          "tx_backpressure_no_loss": true,
+          "vacuum_self_heal": true,
+          "vacuum_point_found": true
+        },
+        "pins": {
+          "total": 14,
+          "listen": 4,
+          "output": 2,
+          "commit": 0
+        },
+        "pass": true
+      },
+      {
+        "task": "xor2",
+        "dim": 32,
+        "wall_seconds": 0.162,
+        "radius": 90.5096664428711,
+        "pulse_amplitude": 32,
+        "min_separation": 181.0193328857422,
+        "num_experts": 11,
+        "num_ticks": 14,
+        "conflicts_before_extrusion": 2,
+        "conflicts_after_extrusion": 0,
+        "ridge_max_abs_residual": 0.095916748046875,
+        "amplitude_rejects": [],
+        "episodes": [
+          {
+            "inputs": [
+              0,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          }
+        ],
+        "stdio": {
+          "idle_wfi_zero_drift": true,
+          "tx_backpressure_no_loss": true,
+          "vacuum_self_heal": true,
+          "vacuum_point_found": true
+        },
+        "pins": {
+          "total": 11,
+          "listen": 3,
+          "output": 2,
+          "commit": 0
+        },
+        "pass": true
+      },
+      {
+        "task": "asym_gate_01_to_0_10_to_1",
+        "dim": 32,
+        "wall_seconds": 0.104,
+        "radius": 90.5096664428711,
+        "pulse_amplitude": 32,
+        "min_separation": 181.0193328857422,
+        "num_experts": 9,
+        "num_ticks": 10,
+        "conflicts_before_extrusion": 2,
+        "conflicts_after_extrusion": 0,
+        "ridge_max_abs_residual": 0.095916748046875,
+        "amplitude_rejects": [],
+        "episodes": [
+          {
+            "inputs": [
+              0,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 8,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          }
+        ],
+        "stdio": {
+          "idle_wfi_zero_drift": true,
+          "tx_backpressure_no_loss": true,
+          "vacuum_self_heal": true,
+          "vacuum_point_found": true
+        },
+        "pins": {
+          "total": 9,
+          "listen": 3,
+          "output": 2,
+          "commit": 0
+        },
+        "pass": true
+      },
+      {
+        "task": "parity3",
+        "dim": 32,
+        "wall_seconds": 0.368,
+        "radius": 90.5096664428711,
+        "pulse_amplitude": 32,
+        "min_separation": 181.0193328857422,
+        "num_experts": 17,
+        "num_ticks": 22,
+        "conflicts_before_extrusion": 2,
+        "conflicts_after_extrusion": 0,
+        "ridge_max_abs_residual": 0.095916748046875,
+        "amplitude_rejects": [],
+        "episodes": [
+          {
+            "inputs": [
+              0,
+              0,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              0,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          }
+        ],
+        "stdio": {
+          "idle_wfi_zero_drift": true,
+          "tx_backpressure_no_loss": true,
+          "vacuum_self_heal": true,
+          "vacuum_point_found": true
+        },
+        "pins": {
+          "total": 17,
+          "listen": 5,
+          "output": 2,
+          "commit": 0
+        },
+        "pass": true
+      },
+      {
+        "task": "position_gate_3",
+        "dim": 32,
+        "wall_seconds": 0.314,
+        "radius": 90.5096664428711,
+        "pulse_amplitude": 32,
+        "min_separation": 181.0193328857422,
+        "num_experts": 14,
+        "num_ticks": 18,
+        "conflicts_before_extrusion": 2,
+        "conflicts_after_extrusion": 0,
+        "ridge_max_abs_residual": 0.095916748046875,
+        "amplitude_rejects": [],
+        "episodes": [
+          {
+            "inputs": [
+              0,
+              0,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              0,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              0,
+              1,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              0
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              1
+            ],
+            "target": 0,
+            "emitted": [
+              0
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1,
+              0
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          },
+          {
+            "inputs": [
+              1,
+              1,
+              1
+            ],
+            "target": 1,
+            "emitted": [
+              1
+            ],
+            "ok": true,
+            "ticks": 11,
+            "final_h": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "stall_records": [
+              {
+                "after_input": 1,
+                "drift": 0.0,
+                "bus_state": "IDLE_WFI"
+              }
+            ]
+          }
+        ],
+        "stdio": {
+          "idle_wfi_zero_drift": true,
+          "tx_backpressure_no_loss": true,
+          "vacuum_self_heal": true,
+          "vacuum_point_found": true
+        },
+        "pins": {
+          "total": 14,
+          "listen": 4,
+          "output": 2,
+          "commit": 0
+        },
+        "pass": true
+      }
+    ],
+    "all_pass": true
+  },
+  "exp_1b": {
+    "dim": 32,
+    "geometries": [
+      {
+        "name": "dense_overlap",
+        "radius": 120.0,
+        "min_separation": 80.0,
+        "scenarios": [
+          {
+            "methods": {
+              "direct_sum": {
+                "experts": 10,
+                "err_vs_a": 0.6359135522746362,
+                "err_vs_b": 0.6359136499858891,
+                "pruned_experts": 2,
+                "err_vs_a_after_prune": 0.6359135522746362,
+                "err_vs_b_after_prune": 0.6359136499858891
+              },
+              "average": {
+                "experts": 10,
+                "err_vs_a": 0.06978484500899099,
+                "err_vs_b": 0.06978484917716028,
+                "pruned_experts": 2,
+                "err_vs_a_after_prune": 0.06978484500899099,
+                "err_vs_b_after_prune": 0.06978484917716028
+              },
+              "schur_modulated": {
+                "experts": 10,
+                "err_vs_a": 0.06978484500899099,
+                "err_vs_b": 0.06978484917716028,
+                "pruned_experts": 2,
+                "err_vs_a_after_prune": 0.06978484500899099,
+                "err_vs_b_after_prune": 0.06978484917716028
+              }
+            },
+            "schur_diag": {
+              "common_count": 4,
+              "residual_a": 2.2398321475761492e-08,
+              "residual_b": 2.239832281358772e-08,
+              "residual_a_full": 0.06978485247509815,
+              "residual_b_full": 0.06978484917716028,
+              "cross_leak_a": 0.1111110970377922,
+              "cross_leak_b": 0.1111110970377922,
+              "support_independent": false,
+              "saturation_rate": 0.0,
+              "cond_number": 24397.96875,
+              "p_shift_norm": 0.0013245848240330815,
+              "q_shift_norm": 0.001324583776295185
+            },
+            "best_method": "average",
+            "scenario": "consensus"
+          },
+          {
+            "methods": {
+              "direct_sum": {
+                "experts": 10,
+                "err_vs_a": 0.637260378277188,
+                "err_vs_b": 0.6350075974227214,
+                "pruned_experts": 2,
+                "err_vs_a_after_prune": 0.637260378277188,
+                "err_vs_b_after_prune": 0.6350075974227214
+              },
+              "average": {
+                "experts": 10,
+                "err_vs_a": 0.4533049649134774,
+                "err_vs_b": 0.4507664581600185,
+                "pruned_experts": 2,
+                "err_vs_a_after_prune": 0.4533049649134774,
+                "err_vs_b_after_prune": 0.4507664581600185
+              },
+              "schur_modulated": {
+                "experts": 10,
+                "err_vs_a": 0.4537718056618895,
+                "err_vs_b": 0.4513337001822475,
+                "pruned_experts": 2,
+                "err_vs_a_after_prune": 0.4537718056618895,
+                "err_vs_b_after_prune": 0.4513337001822475
+              }
+            },
+            "schur_diag": {
+              "common_count": 4,
+              "residual_a": 0.44154817556413606,
+              "residual_b": 0.440919123532495,
+              "residual_a_full": 0.4537718056618895,
+              "residual_b_full": 0.4513337001822475,
+              "cross_leak_a": 0.1111110970377922,
+              "cross_leak_b": 0.1111110970377922,
+              "support_independent": false,
+              "saturation_rate": 0.0,
+              "cond_number": 24397.96875,
+              "p_shift_norm": 18.355207443237305,
+              "q_shift_norm": 18.355234146118164
+            },
+            "best_method": "average",
+            "scenario": "orthogonal"
+          },
+          {
+            "methods": {
+              "direct_sum": {
+                "experts": 10,
+                "err_vs_a": 0.6359136120034934,
+                "err_vs_b": 0.6359136120034934,
+                "pruned_experts": 4,
+                "err_vs_a_after_prune": 0.6359136120034934,
+                "err_vs_b_after_prune": 0.6359136120034934
+              },
+              "average": {
+                "experts": 10,
+                "err_vs_a": 0.6359136120034934,
+                "err_vs_b": 0.6359136120034934,
+                "pruned_experts": 4,
+                "err_vs_a_after_prune": 0.6359136120034934,
+                "err_vs_b_after_prune": 0.6359136120034934
+              },
+              "schur_modulated": {
+                "experts": 10,
+                "err_vs_a": 0.636204491538392,
+                "err_vs_b": 0.6362045512672493,
+                "pruned_experts": 4,
+                "err_vs_a_after_prune": 0.636204491538392,
+                "err_vs_b_after_prune": 0.6362045512672493
+              }
+            },
+            "schur_diag": {
+              "common_count": 4,
+              "residual_a": 0.6243817615306261,
+              "residual_b": 0.6243817018017688,
+              "residual_a_full": 0.6362045512672493,
+              "residual_b_full": 0.6362045512672493,
+              "cross_leak_a": 0.1111110970377922,
+              "cross_leak_b": 0.1111110970377922,
+              "support_independent": false,
+              "saturation_rate": 0.0,
+              "cond_number": 24397.96875,
+              "p_shift_norm": 25.958227157592773,
+              "q_shift_norm": 25.958221435546875
+            },
+            "best_method": "direct_sum",
+            "scenario": "opposite"
+          }
+        ]
+      },
+      {
+        "name": "independent_support",
+        "radius": 67.88224983215332,
+        "separation_pc": 45.25483322143555,
+        "separation_pq": 90.5096664428711,
+        "attachment_weight": 0.11111111111111113,
+        "scenarios": [
+          {
+            "methods": {
+              "direct_sum": {
+                "experts": 3,
+                "err_vs_a": 0.10000270084172187,
+                "err_vs_b": 0.10000270084172187,
+                "pruned_experts": 0,
+                "err_vs_a_after_prune": 0.10000270084172187,
+                "err_vs_b_after_prune": 0.10000270084172187
+              },
+              "average": {
+                "experts": 3,
+                "err_vs_a": 0.0,
+                "err_vs_b": 0.0,
+                "pruned_experts": 0,
+                "err_vs_a_after_prune": 0.0,
+                "err_vs_b_after_prune": 0.0
+              },
+              "schur_modulated": {
+                "experts": 3,
+                "err_vs_a": 0.0,
+                "err_vs_b": 0.0,
+                "pruned_experts": 0,
+                "err_vs_a_after_prune": 0.0,
+                "err_vs_b_after_prune": 0.0
+              }
+            },
+            "schur_diag": {
+              "common_count": 1,
+              "residual_a": 0.0,
+              "residual_b": 0.0,
+              "residual_a_full": 0.0,
+              "residual_b_full": 0.0,
+              "cross_leak_a": 0.0,
+              "cross_leak_b": 0.0,
+              "support_independent": true,
+              "saturation_rate": 0.0,
+              "cond_number": 1.0,
+              "p_shift_norm": 0.0012451715301722288,
+              "q_shift_norm": 0.0012451715301722288
+            },
+            "best_method": "average",
+            "scenario": "consensus"
+          },
+          {
+            "methods": {
+              "direct_sum": {
+                "experts": 3,
+                "err_vs_a": 0.10000265532191757,
+                "err_vs_b": 0.11043473939249167,
+                "pruned_experts": 0,
+                "err_vs_a_after_prune": 0.10000265532191757,
+                "err_vs_b_after_prune": 0.11043473939249167
+              },
+              "average": {
+                "experts": 3,
+                "err_vs_a": 0.07071252756603483,
+                "err_vs_b": 0.0780891220178222,
+                "pruned_experts": 0,
+                "err_vs_a_after_prune": 0.07071252756603483,
+                "err_vs_b_after_prune": 0.0780891220178222
+              },
+              "schur_modulated": {
+                "experts": 3,
+                "err_vs_a": 0.007073109964618973,
+                "err_vs_b": 0.007810963150154823,
+                "pruned_experts": 0,
+                "err_vs_a_after_prune": 0.007073109964618973,
+                "err_vs_b_after_prune": 0.007810963150154823
+              }
+            },
+            "schur_diag": {
+              "common_count": 1,
+              "residual_a": 0.007073109964618973,
+              "residual_b": 0.007810963150154823,
+              "residual_a_full": 0.007073109964618973,
+              "residual_b_full": 0.007810963150154823,
+              "cross_leak_a": 0.0,
+              "cross_leak_b": 0.0,
+              "support_independent": true,
+              "saturation_rate": 0.0,
+              "cond_number": 1.0,
+              "p_shift_norm": 8.801133155822754,
+              "q_shift_norm": 8.801133155822754
+            },
+            "best_method": "schur_modulated",
+            "scenario": "orthogonal"
+          },
+          {
+            "methods": {
+              "direct_sum": {
+                "experts": 3,
+                "err_vs_a": 0.10000260980211327,
+                "err_vs_b": 0.12500407784240788,
+                "pruned_experts": 1,
+                "err_vs_a_after_prune": 0.10000260980211327,
+                "err_vs_b_after_prune": 0.12500407784240788
+              },
+              "average": {
+                "experts": 3,
+                "err_vs_a": 0.10000260980211327,
+                "err_vs_b": 0.12500407784240788,
+                "pruned_experts": 1,
+                "err_vs_a_after_prune": 0.10000260980211327,
+                "err_vs_b_after_prune": 0.12500407784240788
+              },
+              "schur_modulated": {
+                "experts": 3,
+                "err_vs_a": 0.010002887852251213,
+                "err_vs_b": 0.012503691395714585,
+                "pruned_experts": 1,
+                "err_vs_a_after_prune": 0.010002887852251213,
+                "err_vs_b_after_prune": 0.012503691395714585
+              }
+            },
+            "schur_diag": {
+              "common_count": 1,
+              "residual_a": 0.010002887852251213,
+              "residual_b": 0.012503691395714585,
+              "residual_a_full": 0.010002887852251213,
+              "residual_b_full": 0.012503691395714585,
+              "cross_leak_a": 0.0,
+              "cross_leak_b": 0.0,
+              "support_independent": true,
+              "saturation_rate": 0.0,
+              "cond_number": 1.0,
+              "p_shift_norm": 12.446682929992676,
+              "q_shift_norm": 12.446682929992676
+            },
+            "best_method": "schur_modulated",
+            "scenario": "opposite"
+          }
+        ]
+      }
+    ],
+    "verdict": {
+      "schur_precondition_satisfied": true,
+      "schur_best_scenarios": 2,
+      "scenario_count": 3
+    },
+    "unlearn": {
+      "found": true,
+      "target_field_norm_after": 0.0,
+      "collateral_max_abs": 0.0,
+      "isolated_radius": 40.0,
+      "pass": true
+    }
+  },
+  "stage_pass": true,
+  "_meta": {
+    "script": "test_remote.py",
+    "script_sha256": "4c903379fc5b77ab1c72310206fcf199d630004fa0fca28894a894a497ec864e",
+    "device": "cpu",
+    "torch_version": "2.9.1+cu130",
+    "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "wall_seconds": 2.248,
+    "timestamp_utc": "2026-12-06T09:03:51Z"
+  }
+}

@@ -516,3 +516,54 @@ Stage-5 W4：train `24/24`、held-out `8/8`、`max_stall_drift = 0.0`、`max_idl
 > 注：Stage 6 耗时由 `33.1 s` 升至 `45.0 s`，增量来自新增的森林建树 + 整机存盘 + `features` 交叉验证，属预期开销而非回归。
 > 远端 A100 本轮受 GPU 准入 webhook（`exclusive requires an unused approval`）阻塞，上述数字均来自本地 CPU；恢复后需以同一 commit 重跑五阶段复核。
 
+---
+
+## 附录 B：v2.2.3 支柱 7 落地（2026-12-06，含一处核心量化口径修复）
+
+> 完整账本：`workspace/experiment_log/v2_stage7/report.md`；探针存档：`probe_modular_clamp_divergence.py`、
+> `result_modular_clamp_divergence.txt`、`result_field_at_read_state.txt`；零回归比对：`regression_v2_2_3/regression_compare.txt`。
+
+### B.1 唯一行为修复：int8 步长量化必须是**模 256 群同态**（发现 64）
+
+| 侧 | 算子 | 对 `Δ₀ = +191.834` 的结果 |
+| :--- | :--- | :--- |
+| 训练器 `_ste_round` + `torus_add` | `round` + `mod 256` | `−64`（与训练目标一致） |
+| 引擎 `field_step(quantize_v=True)` | `clamp(round(·), ±127)` | `+127`（**非同态**，等价类被折碎） |
+
+同一条已训练轨迹、同一颗层，仅换量化口径：
+
+| 后端 | 真机 exact | 每回合拍数 | `frame_ok` | `IDLE_WFI` 零漂移 |
+| :--- | :---: | ---: | :---: | :---: |
+| 原生层（clamp ±127） | 0/6 | 56（永不 WFI） | 0/6 | 6/6 |
+| `ModularField`（实数 Δh，量化交给 `torus_add`） | **6/6** | 10 | 6/6 | 6/6 |
+
+修法：`penrose_v2/sequence_trainer.py` 新增 `ModularField` 适配器（`field_step` 以
+`quantize_v=False` 透传），`tests/stage7._s7_machine` 与 `_s7_fork_probe` 统一挂载。
+**核心源码零改动**（`wavepacket_layer.py` / `mpu_engine.py` 未动、未解封），门禁 `[AUDIT-GATE PASS]`。
+
+### B.2 Stage-7 实测（本地 CPU，总墙钟 160.28 s，`stage_pass = false`）
+
+| 压测 | 结果 | 判定 |
+| :--- | :--- | :---: |
+| T1 纯 stdin 时序（6 种读序 → 读序第 2 符号） | 自审 6/6；真机 **6/6**、10 拍、`max_ready_field_norm = 0.0` | ✅ |
+| T2 组合泛化 训练集 24 条 | 真机 **24/24**、帧完整 24/24 | ✅ |
+| T2 组合泛化 held-out 8 条（合法组合切分） | **2/8（25%）** | ❌ |
+| T3 上下文分叉 | 自审 **1/3**；`max_ready_field_norm = 550`、前缀末态全 0 | ❌ |
+| T4 零频次/零顺序（2424 条乱序 + 100× 复制） | `max_param_delta = 0.0`、输出一致、门禁 `rc=0` | ✅ |
+
+结论口径（禁止外推）：**端到端闭环成立**（T1 + T4），**组合泛化与上下文分叉均未达成**，
+属架构级缺口（记忆维塌成 0、`κ` 宽窄两难），不是调参问题。
+
+### B.3 零回归实测（对 v2.2.2 `regression2/s*/report.json` 逐字段比对，忽略计时/元数据）
+
+| 阶段 | `stage_pass` | CPU 耗时 | 非计时差异 |
+| :---: | :---: | ---: | :--- |
+| 1 | `true` | 2.25 s | **0** |
+| 2 | `true` | 20.20 s | **0** |
+| 4 | `true` | 12.89 s | **0** |
+| 5 | `true` | 48.53 s | **0** |
+| 6 | `true` | 37.49 s | **0** |
+
+> `ModularField` 只被 `tests/stage7.py` 使用，其余阶段的字段值与 v2.2.2 基线**逐字段完全一致**。
+> 远端 A100 本轮仍不可用（`coder` 会话掉线 + GPU 准入 webhook），以上全部为本地 CPU 数字。
+

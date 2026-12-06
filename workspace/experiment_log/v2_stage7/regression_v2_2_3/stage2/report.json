@@ -1,0 +1,185 @@
+{
+  "stage": 2,
+  "exp_2": {
+    "cases": [
+      {
+        "name": "iid_uniform_sparse_noise",
+        "dim": 256,
+        "experts": 100000,
+        "queries": 32,
+        "radius": 2.8284271247461903,
+        "noise_dims": 8,
+        "noise_span": 1,
+        "max_query_to_source_distance": 2.6457512378692627,
+        "source_within_radius_rate": 1.0,
+        "variants": {
+          "single_view_margin0": {
+            "views": [
+              0
+            ],
+            "probe_bits_margin": 0,
+            "recall": 1.0,
+            "avg_leaf_blocks_read": 1.0,
+            "avg_candidates": 195.375,
+            "candidate_filter_ratio": 0.99804625,
+            "max_leaf_size": 196,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 0.603
+          },
+          "multi_view_margin0": {
+            "views": [
+              0,
+              64,
+              128
+            ],
+            "probe_bits_margin": 0,
+            "recall": 1.0,
+            "avg_leaf_blocks_read": 3.0,
+            "avg_candidates": 585.96875,
+            "candidate_filter_ratio": 0.9941403125,
+            "max_leaf_size": 196,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 1.415
+          },
+          "multi_view_margin1": {
+            "views": [
+              0,
+              64,
+              128
+            ],
+            "probe_bits_margin": 1,
+            "recall": 1.0,
+            "avg_leaf_blocks_read": 1536.0,
+            "avg_candidates": 300000.0,
+            "candidate_filter_ratio": -2.0,
+            "max_leaf_size": 196,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 74.428
+          }
+        }
+      },
+      {
+        "name": "iid_uniform_dense_noise",
+        "dim": 256,
+        "experts": 100000,
+        "queries": 32,
+        "radius": 128.0,
+        "noise_dims": 256,
+        "noise_span": 8,
+        "max_query_to_source_distance": 67.779052734375,
+        "source_within_radius_rate": 1.0,
+        "variants": {
+          "single_view_margin0": {
+            "views": [
+              0
+            ],
+            "probe_bits_margin": 0,
+            "recall": 0.84375,
+            "avg_leaf_blocks_read": 1.0,
+            "avg_candidates": 195.15625,
+            "candidate_filter_ratio": 0.9980484375,
+            "max_leaf_size": 196,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 0.568
+          },
+          "multi_view_margin0": {
+            "views": [
+              0,
+              64,
+              128
+            ],
+            "probe_bits_margin": 0,
+            "recall": 1.0,
+            "avg_leaf_blocks_read": 3.0,
+            "avg_candidates": 585.59375,
+            "candidate_filter_ratio": 0.9941440625,
+            "max_leaf_size": 196,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 1.603
+          },
+          "multi_view_margin1": {
+            "views": [
+              0,
+              64,
+              128
+            ],
+            "probe_bits_margin": 1,
+            "recall": 1.0,
+            "avg_leaf_blocks_read": 1536.0,
+            "avg_candidates": 300000.0,
+            "candidate_filter_ratio": -2.0,
+            "max_leaf_size": 196,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 68.425
+          }
+        }
+      },
+      {
+        "name": "clustered_lowdim_manifold",
+        "dim": 256,
+        "experts": 100000,
+        "queries": 32,
+        "radius": 32.0,
+        "noise_dims": 16,
+        "noise_span": 8,
+        "max_query_to_source_distance": 20.71231460571289,
+        "source_within_radius_rate": 1.0,
+        "variants": {
+          "single_view_margin0": {
+            "views": [
+              0
+            ],
+            "probe_bits_margin": 0,
+            "recall": 0.8125,
+            "avg_leaf_blocks_read": 1.0,
+            "avg_candidates": 195.46875,
+            "candidate_filter_ratio": 0.9980453125,
+            "max_leaf_size": 204,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 0.535
+          },
+          "multi_view_margin0": {
+            "views": [
+              0,
+              64,
+              128
+            ],
+            "probe_bits_margin": 0,
+            "recall": 1.0,
+            "avg_leaf_blocks_read": 3.0,
+            "avg_candidates": 586.03125,
+            "candidate_filter_ratio": 0.9941396875,
+            "max_leaf_size": 205,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 1.121
+          },
+          "multi_view_margin1": {
+            "views": [
+              0,
+              64,
+              128
+            ],
+            "probe_bits_margin": 1,
+            "recall": 1.0,
+            "avg_leaf_blocks_read": 1536.0,
+            "avg_candidates": 300000.0,
+            "candidate_filter_ratio": -2.0,
+            "max_leaf_size": 205,
+            "leaf_size_invariant_ok": true,
+            "query_ms": 62.526
+          }
+        }
+      }
+    ]
+  },
+  "stage_pass": true,
+  "_meta": {
+    "script": "test_remote.py",
+    "script_sha256": "4c903379fc5b77ab1c72310206fcf199d630004fa0fca28894a894a497ec864e",
+    "device": "cpu",
+    "torch_version": "2.9.1+cu130",
+    "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "wall_seconds": 20.199,
+    "timestamp_utc": "2026-12-06T09:04:16Z"
+  }
+}

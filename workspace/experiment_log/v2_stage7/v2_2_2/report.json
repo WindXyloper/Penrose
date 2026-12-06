@@ -1,0 +1,767 @@
+{
+  "stage": 7,
+  "exp_7": {
+    "T1_order_sensitivity": {
+      "task": "order_middle_of_three",
+      "description": "6 种读序 → 只吐『读序第 2 个符号』：F≡0 时环面加法严格可交换，必须靠场打破",
+      "audit_exact": 6,
+      "audit_slot_accuracy": 1.0,
+      "machine": {
+        "records": [
+          {
+            "inputs": [
+              0,
+              1,
+              2
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              2,
+              1
+            ],
+            "want": [
+              2
+            ],
+            "got": [
+              2
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              2
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              0
+            ],
+            "want": [
+              2
+            ],
+            "got": [
+              2
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              2,
+              0,
+              1
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              2,
+              1,
+              0
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          }
+        ],
+        "exact": 6,
+        "total": 6,
+        "exact_rate": 1.0,
+        "slot_accuracy": 1.0,
+        "frames_ok": 6
+      },
+      "wall_seconds": 36.436,
+      "pass": true
+    },
+    "T2_compositional_generalization": {
+      "task": "compose_eq_xor_m",
+      "description": "(m,a,b) → (a==b)^m；25% 整条序列从未参与训练，仍由同一底座波包场推进",
+      "num_train": 24,
+      "num_held": 8,
+      "audit_exact": 24,
+      "train": {
+        "records": [
+          {
+            "inputs": [
+              0,
+              2,
+              2
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              2,
+              3
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              2,
+              4
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              3,
+              2
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              3,
+              3
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              3,
+              4
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              4,
+              2
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              4,
+              3
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              4,
+              4
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              5,
+              2
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              5,
+              3
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              5,
+              4
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              2
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              3
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              4
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              3,
+              2
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              3,
+              3
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              3,
+              4
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              4,
+              2
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              4,
+              3
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              4,
+              4
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              5,
+              2
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              5,
+              3
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              5,
+              4
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              1
+            ],
+            "ok": true,
+            "frame_ok": true
+          }
+        ],
+        "exact": 24,
+        "total": 24,
+        "exact_rate": 1.0,
+        "slot_accuracy": 1.0,
+        "frames_ok": 24
+      },
+      "held_out": {
+        "records": [
+          {
+            "inputs": [
+              0,
+              2,
+              5
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              3,
+              5
+            ],
+            "want": [
+              0
+            ],
+            "got": [
+              0
+            ],
+            "ok": true,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              4,
+              5
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              0,
+              5,
+              5
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              5
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              0
+            ],
+            "ok": false,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              3,
+              5
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              4,
+              5
+            ],
+            "want": [
+              1
+            ],
+            "got": [
+              0
+            ],
+            "ok": false,
+            "frame_ok": true
+          },
+          {
+            "inputs": [
+              1,
+              5,
+              5
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true
+          }
+        ],
+        "exact": 2,
+        "total": 8,
+        "exact_rate": 0.25,
+        "slot_accuracy": 0.25,
+        "frames_ok": 8
+      },
+      "wall_seconds": 42.705,
+      "pass": false
+    },
+    "T3_context_bifurcation": {
+      "task": "context_branching",
+      "description": "共享前缀 (2,3) 由上下文决定续写；无分支维、无 per-suffix 特例",
+      "audit_exact": 2,
+      "context_a": {
+        "inputs": [
+          0,
+          2,
+          3,
+          4
+        ],
+        "emitted": [
+          0
+        ]
+      },
+      "context_b": {
+        "inputs": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "emitted": [
+          1,
+          1
+        ]
+      },
+      "bare_prefix": {
+        "inputs": [
+          4,
+          2,
+          3,
+          4
+        ],
+        "emitted": [
+          0,
+          0
+        ],
+        "legal": true
+      },
+      "ctx_center_state": [
+        0,
+        -1,
+        2,
+        4,
+        6,
+        0,
+        -63,
+        49,
+        85,
+        -64,
+        3,
+        -1,
+        2,
+        9,
+        -56,
+        65
+      ],
+      "perturbation_sweep": [
+        {
+          "amplitude": 0,
+          "emitted": [
+            0,
+            0
+          ]
+        },
+        {
+          "amplitude": 1,
+          "emitted": [
+            0
+          ]
+        },
+        {
+          "amplitude": 2,
+          "emitted": [
+            0
+          ]
+        },
+        {
+          "amplitude": 3,
+          "emitted": [
+            0
+          ]
+        },
+        {
+          "amplitude": 4,
+          "emitted": [
+            0
+          ]
+        },
+        {
+          "amplitude": 6,
+          "emitted": [
+            0
+          ]
+        },
+        {
+          "amplitude": 8,
+          "emitted": [
+            0
+          ]
+        },
+        {
+          "amplitude": 12,
+          "emitted": [
+            0
+          ]
+        },
+        {
+          "amplitude": 16,
+          "emitted": [
+            0
+          ]
+        },
+        {
+          "amplitude": 24,
+          "emitted": [
+            0
+          ]
+        }
+      ],
+      "flip_amplitude": null,
+      "pulse_amplitude": 32,
+      "wall_seconds": 40.206,
+      "pass": false
+    },
+    "T4_zero_frequency_zero_order": {
+      "task": "zero_frequency_zero_order",
+      "description": "语料倒序 + 每条复制 100 遍后重训：参数与真机输出必须逐 bit 一致",
+      "corpus_size": 2424,
+      "unique_sequences": 24,
+      "same_params_bitwise": true,
+      "max_param_delta": 0.0,
+      "same_emissions": true,
+      "audit_gate_rc": 0,
+      "wall_seconds": 42.253,
+      "pass": true
+    },
+    "verdict": {
+      "t1_order_sensitivity": true,
+      "t2_compositional_generalization": false,
+      "t3_context_bifurcation": false,
+      "t4_zero_frequency_zero_order_and_gate": true,
+      "all_pass": false
+    },
+    "wall_seconds": 163.222
+  },
+  "stage_pass": false,
+  "_meta": {
+    "script": "test_remote.py",
+    "script_sha256": "af3c254de47d380ce9b3f988dc380cec5b1dbbcb04a6ad43f632092ea559e91d",
+    "device": "cpu",
+    "torch_version": "2.9.1+cu130",
+    "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "wall_seconds": 163.23,
+    "timestamp_utc": "2026-12-06T07:33:39Z"
+  }
+}
