@@ -4,9 +4,10 @@
 > 每个任务**开始前**先读它；任务**结束前**原地覆写它（8 段模板见下）。
 > 规则来源：`.clinerules` 规则 14。只写事实，每个数字必须带证据路径。
 
-**最后更新**：2026-12-07
+**最后更新**：2026-12-07（工作流改造轮）
 **当前版本**：`v2.2.4`（架构与行为；`penrose_v2/__init__.py.__version__` 仍为 `2.2.2`，见 §6）
-**HEAD commit**：`5da5f71` — `v2.2.4: 硬件总线复位初值消除 Stage-7 冷启动死区`
+**HEAD commit**：`5bbc7b9` — `chore(workflow): Act-Mode 自治执行 + HANDOFF 交接报告协议`
+**上一个代码 commit**：`5da5f71` — `v2.2.4: 硬件总线复位初值消除 Stage-7 冷启动死区`
 **一句话状态**：Stage-7 的真机死锁已根除（T1 6/6、T3 3/3、B4 32/32），门禁仍 `stage_pass=false`，卡在 **T2 组合泛化**（held-out 0/8）与 **T3 微扰测量口径**两件事上。
 
 ---
@@ -24,7 +25,9 @@
 
 ---
 
-## §2 本轮改动（v2.2.4，commit `5da5f71`）
+## §2 本轮改动
+
+### 2.1 v2.2.4 代码修复（commit `5da5f71`）
 
 **唯一改的动力文件**：`penrose_v2/sequence_trainer.py`（+173 行）
 
@@ -36,11 +39,24 @@
 2. `ready` 回退为 `Σ/(2·batch·slots)`。`0.5(mean+max)` 把最坏发射槽的回拉系数
    从 `5/36=0.139` 放大到 `2.5`（18 倍），超过 `L_pin` 的 ~1/12，把 `e₁` 锁死在归位波包真空里（T1 `6/6 → 0/6`）。
 3. 读拍保持严格物理口径 `s = h ⊕ round(e(x_k))`（不含 `F(h)`）；`still` 保持 int8 死区 hinge；
-   `simulate_sequence` 与 `run_episode` / 真机 `IDLE_WFI` 逐拍同口径。
-4. 模块 docstring 同步为 v2.2.4 行为说明。
+   `simulate_sequence` 与 `run_episode` / 真机 `IDLE_WFI` 逐拍同口径，docstring 同步。
 
 **为什么不靠加大 `still_weight`**：C1 对照（零初值 + `still` 升温课程）拿到 T1 `6/6` 但 T3 `0/3`、B4 `16/32`，
 死锁劈裂原样不动 ⇒ **初始条件比惩罚强度重要一个数量级**（发现 67）。
+
+### 2.2 工作流改造（commit `5bbc7b9`，无源码改动）
+
+用户授权：**不再依赖 Plan Mode**，由 Act Mode 全流程自治；任务首尾各有一份交接报告。
+
+- `.clinerules` 规则 13 重写：`Plan-Mode-Only Source Changes` → `Act-Mode Autonomous Execution & Honest Evidence`。
+  Plan Mode 变为可选、永不作闸门；保留反奖励黑客红线（禁造魔数/禁改判据/禁改封印文件/禁报无日志支撑的指标）、
+  hypothesis-first A/B（一次只改一个因果变量并归档）、small reversible steps（可能使已验证阶段失效的改动必须重跑零回归）。
+- `.clinerules` 新增**规则 14：Handoff Report Protocol** —— 任务开始先读本文件并用真实文件/日志复核，
+  结束前原地覆写 8 段模板，只写事实、每个数字带证据路径、`<=160` 行。
+- `.clinerules` 规则 9/12：封印文件变更改为官方协议 `--unlock --reason` → edit →
+  `--seal --rotate --reason` → 确认 rc=0；**`.clinerules` 自身同样受此约束**。
+- `.clinerules` 末段 `DUAL-MODEL DIVISION OF LABOR` → `EXECUTION MODEL (single-mode)`：
+  深度推理写进本文件 §4/§5 与 `experiment_log/<exp>/report_*.md`，不另开会话。
 
 ---
 
@@ -113,8 +129,9 @@ Stage 1/2/4/5/6 全部 `stage_pass=true`，`1.43 / 14.63 / 7.74 / 42.08 / 33.15 
   `remote_bridge.py`、`audit_integrity_gate.py`、`.clinerules`。
 - **修改封印文件的唯一合法路径**：`audit_integrity_gate.py --unlock --reason "<why>"` → 编辑 →
   `audit_integrity_gate.py --seal --rotate --reason "<why>"` → 确认 rc=0。
-- 2026-12-07 已按该路径重写 `.clinerules`（Plan→Act 自治 + 本交接协议），重封印原因已写入
-  `workspace/core_modification_audit.log`。
+- 2026-12-07 已按该路径重写 `.clinerules`（Plan→Act 自治 + 本交接协议）：
+  SHA-256 `1d9149ab59f6… → 1af2dac8bd69…`，`sealed_at_utc = 2026-12-07T14:00:23Z`，
+  重封印原因已写入 `workspace/core_modification_audit.log`，复跑 gate `rc=0`。
 - `verify_no_hyperparam_bias` 仍在每次 `push/exec/launch/commit` 上机械校验：
   `activation_counts` 不得进入任何几何路由分数、`hit_increment` 必须恒为 `1.0`。
 
@@ -126,19 +143,12 @@ Stage 1/2/4/5/6 全部 `stage_pass=true`，`1.43 / 14.63 / 7.74 / 42.08 / 33.15 
 **远端**：`ai-pilot.Penrose` → `/home/coder/Penrose`，conda `penrose`，A100
 
 ```powershell
-# 门禁（每次改核心/提交前）
-& 'E:\miniconda\envs\NNpython\python.exe' audit_integrity_gate.py      # 期望 rc=0
-
-# Stage-7（本地 CPU，约 2.5 分钟）
-& 'E:\miniconda\envs\NNpython\python.exe' test_remote.py --stage 7 --device cpu --out-dir workspace\experiment_log\<exp>\stage7
-
-# 零回归（本地 CPU，约 100 秒）
-& 'E:\miniconda\envs\NNpython\python.exe' workspace\regress_v224.py
-
-# 远端（A100 可用时）
-python remote_bridge.py push
-python remote_bridge.py exec "python test_remote.py --stage 7"
-# 长跑：launch {quick|full} <RUN>  → 然后立刻结束本轮（ANTI-POLLING PROTOCOL）
+$PY = 'E:\miniconda\envs\NNpython\python.exe'
+& $PY audit_integrity_gate.py                                   # 门禁（改核心/提交前），期望 rc=0
+& $PY test_remote.py --stage 7 --device cpu --out-dir workspace\experiment_log\<exp>\stage7
+& $PY workspace\regress_v224.py                                 # 零回归（~100 s，本地 CPU）
+python remote_bridge.py push; python remote_bridge.py exec "python test_remote.py --stage 7"
+# 长跑：launch {quick|full} <RUN> 后立刻结束本轮（ANTI-POLLING PROTOCOL）
 ```
 
 **归档约定**：每次探针/训练结束 → `workspace/experiment_log/<exp>/` 存脚本快照 + 完整 JSON/日志 +
@@ -153,3 +163,6 @@ python remote_bridge.py exec "python test_remote.py --stage 7"
 3. `penrose_v2/__init__.py.__version__` 仍是 `2.2.2`，与 README 声称的 v2.2.4 存在版本串不一致（实现与文档是 v2.2.4）。
 4. T3 的 `flip_amplitude_aligned=null` 是**测量取不到读数**，不是"模型没有分叉能力"——行为侧 3/3 且 `step_residual=0.0` 已实测。
 5. 本轮未改动任何封印核心文件的内容（只重写了 `.clinerules` 并走官方重封印流程）。
+6. 工作流规则（规则 13 由「Plan-Mode-Only」改为「Act-Mode 自治」）是**用户在当前对话中明确授权**的改动，
+   经 `--unlock` → 编辑 → `--seal --rotate` 官方流程重封印，审计日志与哈希变更均可复查；
+   反奖励黑客红线与两条 Penrose 公理**未被削弱**，仅移除了"必须等 Plan Mode 批准"的流程闸门。
