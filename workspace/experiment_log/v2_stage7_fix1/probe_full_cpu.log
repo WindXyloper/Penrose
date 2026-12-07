@@ -1,0 +1,46 @@
+[probe-fix1] device=cpu steps=1600+400 fast=False
+[probe-fix1] === F1_t1_regression ===
+[seq-trainer] step=    0 loss=30955.2923 pin=3287.8544 noemit=0.0000 ready=5533.4876 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=1748.6145 pin=1540.5045 noemit=0.0000 ready=41.6220 ready_max=61.7680 still=0.000000
+[seq-trainer] step=  400 loss=1633.6154 pin=1461.3948 noemit=0.0000 ready=34.4441 ready_max=56.0387 still=0.000000
+[seq-trainer] step=  600 loss=1614.4906 pin=1486.0983 noemit=0.0000 ready=25.6785 ready_max=42.2925 still=0.000000
+[seq-trainer] step=  800 loss=1618.7244 pin=1469.5314 noemit=0.0000 ready=29.8386 ready_max=44.3460 still=0.000000
+[seq-trainer] step= 1000 loss=1569.1880 pin=1464.8112 noemit=0.0000 ready=20.8754 ready_max=31.0436 still=0.000000
+[seq-trainer] step= 1200 loss=1557.2148 pin=1479.4574 noemit=0.0000 ready=15.5515 ready_max=24.3085 still=0.000000
+[seq-trainer] step= 1400 loss=1555.4717 pin=1467.1682 noemit=0.0000 ready=17.6607 ready_max=27.8379 still=0.000000
+[seq-trainer] step= 1600 loss=1543.0639 pin=1460.9436 noemit=0.0000 ready=16.4241 ready_max=24.9686 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=1574.7410 pin=1465.7621 noemit=0.0000 ready=21.7958 ready_max=35.9350 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=1561.5735 pin=1449.1279 noemit=0.0000 ready=22.4891 ready_max=35.9350 still=0.000000 [int8-STE]
+[probe-fix1] F1_t1_regression done in 33.9s
+[probe-fix1] === F2_t3_deadlock ===
+[seq-trainer] step=    0 loss=26755.4913 pin=1854.7972 noemit=0.0000 ready=4980.1388 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=23187.4433 pin=1051.7968 noemit=0.0000 ready=4426.6722 ready_max=5723.2256 still=0.228576
+[seq-trainer] step=  400 loss=23034.5754 pin=858.1563 noemit=0.0000 ready=4434.8165 ready_max=5781.9876 still=0.233658
+[seq-trainer] step=  600 loss=22800.1881 pin=797.2462 noemit=0.0000 ready=4400.5018 ready_max=5714.3387 still=0.043290
+[seq-trainer] step=  800 loss=22849.4012 pin=793.7138 noemit=0.0000 ready=4410.6858 ready_max=5712.2175 still=0.225826
+[seq-trainer] step= 1000 loss=22709.3731 pin=731.5163 noemit=0.0000 ready=4395.5514 ready_max=5711.9189 still=0.010003
+[seq-trainer] step= 1200 loss=22706.8004 pin=720.3249 noemit=0.0000 ready=4397.2938 ready_max=5713.8407 still=0.000646
+[seq-trainer] step= 1400 loss=22683.6582 pin=733.2501 noemit=0.0000 ready=4390.0600 ready_max=5695.5038 still=0.010786
+[seq-trainer] step= 1600 loss=22606.6362 pin=725.5661 noemit=0.0000 ready=4376.2010 ready_max=5671.7517 still=0.006490 [int8-STE]
+[seq-trainer] step= 1800 loss=22610.4068 pin=729.9773 noemit=0.0000 ready=4376.0761 ready_max=5671.7517 still=0.004920 [int8-STE]
+[seq-trainer] step= 1999 loss=22610.9114 pin=730.8912 noemit=0.0000 ready=4375.9927 ready_max=5671.7517 still=0.005651 [int8-STE]
+[probe-fix1] F2_t3_deadlock done in 35.1s
+[probe-fix1] === F3_b4_full_corpus ===
+[seq-trainer] step=    0 loss=30352.2582 pin=2684.8203 noemit=0.0000 ready=5533.4876 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=2119.0498 pin=989.7269 noemit=0.0000 ready=225.8646 ready_max=349.6107 still=0.000000
+[seq-trainer] step=  400 loss=1199.2881 pin=953.7892 noemit=0.0000 ready=49.0998 ready_max=68.3920 still=0.000000
+[seq-trainer] step=  600 loss=1206.9456 pin=894.5137 noemit=0.0000 ready=62.4864 ready_max=103.8821 still=0.000000
+[seq-trainer] step=  800 loss=1164.0928 pin=933.7803 noemit=0.0000 ready=46.0625 ready_max=78.6249 still=0.000000
+[seq-trainer] step= 1000 loss=1037.2465 pin=922.6675 noemit=0.0000 ready=22.9158 ready_max=39.1735 still=0.000000
+[seq-trainer] step= 1200 loss=979.5577 pin=881.0350 noemit=0.0000 ready=19.7045 ready_max=32.3835 still=0.000000
+[seq-trainer] step= 1400 loss=963.0715 pin=863.3653 noemit=0.0000 ready=19.9412 ready_max=31.7874 still=0.000000
+[seq-trainer] step= 1600 loss=960.0592 pin=846.5516 noemit=0.0000 ready=22.7015 ready_max=35.9350 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=952.8347 pin=860.0957 noemit=0.0000 ready=18.5478 ready_max=28.9678 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=976.4719 pin=866.5213 noemit=0.0000 ready=21.9901 ready_max=36.9349 still=0.000000 [int8-STE]
+[probe-fix1] F3_b4_full_corpus done in 41.1s
+[probe-fix1] === 鍏抽敭鍒ゆ嵁 ===
+  F1 T1   machine=0/6 frames_ok=6 idle_ok=6 wfi_exact=True audit=0
+  F2 T3   machine=0/3 frames_ok=0 audit=0 step_res=1.0 deadlock={'ctx_a': {'slot': 0, 'r_bus': [96, 2], 'input': 0}, 'ctx_b': {'slot': 0, 'r_bus': [96, -2], 'input': 1}, 'bare': {'slot': 0, 'r_bus': [97, 2], 'input': 4}}
+  F3 B4   audit=0/32 | m0=0/16 ticks=[9] | m1=0/16 ticks=[9]
+{"report": "workspace\\experiment_log\\v2_stage7_fix1\\report.json", "wall_seconds": 110.148}
+RC=0

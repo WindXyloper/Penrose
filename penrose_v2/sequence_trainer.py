@@ -46,10 +46,33 @@ Gap 1（原始字节流 → 内在轨迹 → 波包训练 → 自回归生成）
 
 训练目标（全可微 · 零激活函数 · 零频次/零顺序效应）
 ----------------------------------------------------
-    L = L_pin + L_noemit + L_ready
+    L = L_pin + L_noemit + ready_weight · L_ready + still_weight · L_still
     * L_pin    : 应输出拍的 `e_k` 必须落在该符号的 <output> 引脚靶心（环面 sin² 距离）；
     * L_noemit : 不应输出拍的 `e_k` 必须远离**全部**输出引脚（hinge 推斥，零乱码）；
-    * L_ready  : 每个 `r_k` 必须回到就绪线（`dim0 = 0, dim1 = 0`）。
+    * L_ready  : 每个 `r_k` 必须回到就绪线（`dim0 = 0, dim1 = 0`），口径 `Σ/(2·batch·slots)`。
+                  **不可**改成 `0.5·(mean + max)`：最坏槽的回拉系数会被放大 18 倍（`5/36 → 2.5`），
+                  把 `e₁` 永久锁死在归位波包的 η 真空区（`dim1 ∈ [-5.33, +5.33]`），
+                  实测 T1 `6/6 → 0/6`、`frames_ok 6 → 0`（`report_c.md` §1.2）；
+    * L_still  : 就绪态必须**结构静止**（`round(F(r_k)) ≡ 0` 全维），否则引擎永不 `IDLE_WFI`。
+                 用 int8 对齐的死区 hinge `Σ_d max(|F_d| - 0.5, 0)²`：一旦取整已为 0 就**停止施压**，
+                 不会像 L2 那样把整个场按扁（`学术发现.md` 发现 66 的反面教训）。
+
+读拍口径 + 硬件总线复位初值（v2.2.4 定案，`学术发现.md` 发现 67）
+------------------------------------------------------------------
+真机只有在 `h` 命中 `<listen>` 且 `round(F(h)) ≡ 0` 时才会 `pop_rx` 并注入脉冲。因此训练侧的
+读拍**只允许**是「就绪态 + 纯硬件脉冲」：`s = h ⊕ round(e(x_k))`，绝不把 `F(r_{k-1})` 掺进来。
+旧口径 `s = h ⊕ round(F(h) + e(x_k))` 允许场在「`r_{k-1}` 并未回到就绪线」时**白嫖一层额外计算**，
+于是优化器会收敛到「`slot k` 的上一个归位拍停在中途、靠下一拍的 `F(r)` 把它弹回来」这种
+在 `_rollout` 里合法、但在真机上永久死锁的非物理解（实测：T3 真机 0/3、B4 全语料的 `m=0`
+半区 16/16 全部卡死在 `slot 0`，见 `workspace/experiment_log/v2_stage7_probe/`）。
+
+但只删 `F(h)` 是不够的（G1：T1 `6/6 → 3/6`）—— 因为**零初始化把轨线生在 η 真空里**：
+`step 0` 时 `s_k` 逐槽落在 `dim0 = +64, +128, -64`，后两者落在计算波包支撑区
+`(10.34, 117.66)` 之外 ⇒ `slot 1/2` 零梯度。真正的修法是 `_init_layer` 里的
+**硬件总线复位初值**：把 `dim0 = -BUSY_LEVEL` 与 `dim1 = -level(y)` 写进 `ω ≡ 0` 常数波包，
+使 `F(就绪态) ≡ 0`、`F(忙态) = (-64, 0)`、`F(发射态) = (0, -level(y))` 在 `step 0` 就精确成立。
+实测（`report_c.md` §3）：同一套 `1600+400` 步下 T1 `6/6`、T3 `3/3`（零死锁）、
+B4 全语料 `32/32`、自审与真机逐条一致；而不加该初值的 G3 只有 `4/6 / 2/3 / 31/32`。
 
 可训练参数只有闭式谱载荷 `weights`：中心 / κ / ω 全部是硬件常量并冻结，故训练是
 「固定非线性特征 + 线性读出 + 多拍展开」的凸问题——处处有梯度、无死神经元、
@@ -83,6 +106,7 @@ DATA_LEVEL_BASE = 48  # 输出符号电平幅度基数（最小 |level| 距空�
 DATA_LEVEL_STEP = 48  # 相邻输出符号电平间距（≥ 4.8× 引脚半径，零串扰）
 BUS_GATE_KAPPA = 8.0  # 忙线门控：dim0 = 0 处 exp(-4.0) = 0.018 < η ⇒ 严格真空
 DATA_GATE_KAPPA = 12.0  # 数据线门控：dim1 = 0 处 exp(-3.70) = 0.025 < η ⇒ 严格真空
+STILL_DEAD_ZONE = 0.5  # int8 死区：|F_d| < 0.5 ⇒ round 必为 0 ⇒ 该维已结构性静止
 
 
 
@@ -247,6 +271,7 @@ class SequenceWavepacketTrainer:
         pin_radius: float = 10.0,
         noemit_margin: float = 12.0,
         ready_weight: float = 5.0,
+        still_weight: float = 10.0,
         ste_lr_scale: float = 0.2,
         grad_clip: float = 5.0,
         log_every: int = 0,
@@ -268,6 +293,7 @@ class SequenceWavepacketTrainer:
         self.pin_radius = float(pin_radius)
         self.noemit_margin = float(noemit_margin)
         self.ready_weight = float(ready_weight)
+        self.still_weight = float(still_weight)
         self.ste_lr_scale = float(ste_lr_scale)
         self.grad_clip = float(grad_clip)
         self.log_every = int(log_every)
@@ -327,7 +353,8 @@ class SequenceWavepacketTrainer:
         emit_kappa = zero_vec.clone()
         emit_kappa[BUS_READY_DIM] = BUS_GATE_KAPPA
         emit_kappa[BUS_DATA_DIM] = DATA_GATE_KAPPA
-        for sym in sorted(int(s) for s in out_syms):
+        emit_syms = sorted(int(s) for s in out_syms)
+        for sym in emit_syms:
             emit_center = zero_vec.clone()
             emit_center[BUS_DATA_DIM] = float(sequence_data_value(sym))
             for plan in carrier_vectors(dim, self.num_emit):
@@ -345,6 +372,31 @@ class SequenceWavepacketTrainer:
         weight_gate = torch.ones((2 * num_packets, 1), dtype=torch.float64, device=self.device)
         weight_gate[0] = 0.0  # cos 通道：存在波包
         weight_gate[num_packets] = 0.0  # sin 通道：存在波包
+        # ---- 硬件总线复位初值（v2.2.4）：三行硬件常数写进 ω≡0 常数波包 --------------
+        # 只写「计算区 dim0 = -BUSY_LEVEL」与「归位区 dim1 = -level(y)」两类行，
+        # 全部来自硬件总线常量（忙线电平 / 数据线电平编码），零任务语义、零频次、零顺序。
+        # 因为包络在 η 真空外严格为 0（`exp(-q) < η ⇒ env ≡ 0`），这三行只在本区中心生效：
+        #     F(就绪态 (0,0,mem))        ≡ 0                    ⇒ 就绪线是严格不动点
+        #     F(忙态   (+64,0,mem))      = (-64, 0)             ⇒ 一拍拍回就绪线
+        #     F(发射态 (0,level(y),mem)) = (0, -level(y))       ⇒ 一拍归位到数据线 0
+        # 于是 `step 0` 起机器就出生在「读拍→计算拍→就绪线」的硬件不动点上：后续训练只需
+        # 雕塑 `dim1` 的数据写入，不必再靠 `F(h)` 白嫖复位、也不会把槽生在 η 真空里。
+        # 实证：`workspace/experiment_log/v2_stage7_fix1/report_c.md`（C2 vs C1 vs G3）。
+        with torch.no_grad():
+            omega_zero = layer.omega.abs().sum(dim=-1) == 0.0
+            for idx in range(int(num_packets)):
+                if not bool(omega_zero[idx]):
+                    continue
+                center = layer.centers[idx]
+                busy = float(center[BUS_READY_DIM])
+                data = float(center[BUS_DATA_DIM])
+                if abs(busy - float(BUSY_LEVEL)) < 1e-9 and abs(data) < 1e-9:
+                    layer.weights[idx, BUS_READY_DIM] = -float(BUSY_LEVEL)
+                    continue
+                if abs(busy) < 1e-9 and any(
+                    abs(data - float(sequence_data_value(sym))) < 1e-9 for sym in emit_syms
+                ):
+                    layer.weights[idx, BUS_DATA_DIM] = -data
         return layer, weight_gate
 
     # ------------------------------------------------------------------ 前向
@@ -368,9 +420,13 @@ class SequenceWavepacketTrainer:
         逐拍与真实 `PenroseV2Machine.tick()` 严格同口径（一字节 = 读拍 + 计算拍 +
         可选归位拍，随后一拍在就绪态判定 `IDLE_WFI`）：
 
-            读拍（h 处命中 <listen>）：s = h ⊕ round(F(h) + e(x_k))
-            计算拍                  ：e = s ⊕ round(F(s))    ← <output> 唯一合法触发点
-            归位拍（仅应输出拍）     ：r = e ⊕ round(F(e))    ← 回到 (0, 0) 就绪线
+            读拍（**必须**已在 <listen> 不动点上）：s = h ⊕ round(e(x_k))
+            计算拍                                ：e = s ⊕ round(F(s))  ← <output> 唯一合法触发点
+            归位拍（仅应输出拍）                   ：r = e ⊕ round(F(e))  ← 回到 (0, 0) 就绪线
+
+        读拍**不含** `F(h)`：真机只有「命中 `<listen>` ∧ 位移为 0」才 `pop_rx`，因此读拍前的
+        `r_{k-1}` 必须是严格不动点。若把 `F(h)` 掺进读拍，场就能在尚未归位时白嫖一层额外
+        计算，从而收敛到真机上永久死锁的非物理解（见模块 docstring 的「读拍口径」）。
 
         `inputs / targets` 形状 [S, N]（`targets < 0` 表示该拍**不应输出**），
         `pulse` 为 [V, D]，`out_syms` 为全部可能被吐出的符号（引脚集合，由语料目标集合导出）。
@@ -390,21 +446,35 @@ class SequenceWavepacketTrainer:
             "pin": zero,
             "noemit": zero,
             "ready": zero,
+            "ready_max": zero,
             "still": zero,
             "still_max": zero,
             "ready_step_max": zero,
         }
         n_pin = 0
         n_noemit = 0
+
+        def still_hinge(field: torch.Tensor) -> torch.Tensor:
+            """
+            int8 对齐的结构静止罚项（逐状态）：`Σ_d max(|F_d| - 0.5, 0)²`。
+
+            真机 `IDLE_WFI` 的判据是 `round(F(r)).abs().max() == 0`（全维），等价于
+            `|F_d| < 0.5 ∀d`。因此这里只在**越过死区之后**施压：一旦取整已为 0 就零梯度，
+            不会像 L2 那样无差别把整个场按扁（发现 66：`weight_decay` 式的全局收缩
+            会把必要的 `dim0` 复位步长一起压掉）。
+            """
+            excess = torch.clamp(field.abs() - STILL_DEAD_ZONE, min=0.0)
+            return (excess * excess).sum(dim=-1)
+
         # 初始就绪态（h ≡ 0）同样必须严格静止：空机器空 stdin 时零漂移（结构性真空）
         f0 = self._field(layer, h)
-        acc["still"] = acc["still"] + (f0 * f0).sum()
+        acc["still"] = acc["still"] + still_hinge(f0).mean()
         acc["still_max"] = torch.maximum(acc["still_max"], (f0 * f0).sum(dim=-1).max())
         acc["ready_step_max"] = torch.maximum(acc["ready_step_max"], torch.round(f0).abs().max())
         for k in range(slots):
             pulse_k = pulse[inputs[:, k]].to(torch.float64)
-            # 拍 A：读拍（F(就绪态) ≡ 0 ⇒ 位移几乎全由硬件脉冲给出）
-            s = wrap_torus(step(h + self._field(layer, h) + pulse_k))
+            # 拍 A：读拍 —— 就绪态 + 纯硬件脉冲（真机 pop_rx 的前提是 r_{k-1} 已严格静止）
+            s = wrap_torus(step(h + pulse_k))
             # 拍 B：计算拍（<output> 引脚在此拍被几何命中）
             e = wrap_torus(step(s + self._field(layer, s)))
             emit = targets[:, k] >= 0
@@ -430,11 +500,14 @@ class SequenceWavepacketTrainer:
                     )
                 acc["noemit"] = acc["noemit"] + hinge.sum()
                 n_noemit += int((~emit).sum().item()) * int(pin_levels.numel())
-            acc["ready"] = acc["ready"] + (
+            ready_gap = (
                 circular_dist2(r[:, BUS_READY_DIM]) + circular_dist2(r[:, BUS_DATA_DIM])
-            ).sum()
+            )
+            acc["ready"] = acc["ready"] + ready_gap.sum()
+            # 最坏槽必须被兜住：真机只要一个 r_k 脱靶，该字节就吞不进去 ⇒ 整条序列死锁
+            acc["ready_max"] = torch.maximum(acc["ready_max"], ready_gap.max())
             f_r = self._field(layer, r)
-            acc["still"] = acc["still"] + (f_r * f_r).sum()
+            acc["still"] = acc["still"] + still_hinge(f_r).mean()
             acc["still_max"] = torch.maximum(acc["still_max"], (f_r * f_r).sum(dim=-1).max())
             acc["ready_step_max"] = torch.maximum(
                 acc["ready_step_max"], torch.round(f_r).abs().max()
@@ -442,8 +515,14 @@ class SequenceWavepacketTrainer:
             h = r
         acc["pin"] = acc["pin"] / max(1, n_pin)
         acc["noemit"] = acc["noemit"] / max(1, n_noemit)
+        # 旧口径（v2.2.3）恢复：分母 `2·batch·slots`，最坏槽不额外加权。
+        # 依据（`workspace/experiment_log/v2_stage7_fix1/report_c.md` §1.2）：
+        # `0.5·(mean + max)` 把最坏发射槽的 `ready` 回拉系数从 `5/36 = 0.139`
+        # 放大到 `5 × 0.5 = 2.5`（18 倍），超过 `L_pin` 的 `~1/12`，把 `e₁` 永久锁死在
+        # 归位波包的 η 真空区（`dim1 ∈ [-5.33, +5.33]`）—— 实测 T1 `6/6 → 0/6`、
+        # `frames_ok 6 → 0`（G2/G4）。`ready_max` 仅作为日志量保留，不参与损失。
         acc["ready"] = acc["ready"] / max(1, 2 * batch * slots)
-        acc["still"] = acc["still"] / max(1, batch * (slots + 1))
+        acc["still"] = acc["still"] / max(1, slots + 1)
         return h, acc
 
     # ------------------------------------------------------------------ 训练
@@ -498,7 +577,12 @@ class SequenceWavepacketTrainer:
                 group["lr"] = base_lr * (0.05 + 0.95 * cosine)
             optimizer.zero_grad()
             _, acc = self._rollout(layer, inputs, targets, pulse, out_syms, quantize)
-            loss = acc["pin"] + acc["noemit"] + self.ready_weight * acc["ready"]
+            loss = (
+                acc["pin"]
+                + acc["noemit"]
+                + self.ready_weight * acc["ready"]
+                + self.still_weight * acc["still"]
+            )
             loss.backward()
             torch.nn.utils.clip_grad_norm_([layer.weights], max_norm=self.grad_clip)
             optimizer.step()
@@ -512,18 +596,20 @@ class SequenceWavepacketTrainer:
                     "pin": float(acc["pin"].item()),
                     "noemit": float(acc["noemit"].item()),
                     "ready": float(acc["ready"].item()),
+                    "ready_max": float(acc["ready_max"].item()),
                     "still": float(acc["still"].item()),
                 }
                 history.append(entry)
                 if self.verbose:
                     print(
                         "[seq-trainer] step={:5d} loss={:.4f} pin={:.4f} noemit={:.4f} "
-                        "ready={:.4f} still={:.6f}{}".format(
+                        "ready={:.4f} ready_max={:.4f} still={:.6f}{}".format(
                             step_idx,
                             entry["loss"],
                             entry["pin"],
                             entry["noemit"],
                             entry["ready"],
+                            entry["ready_max"],
                             entry["still"],
                             " [int8-STE]" if quantize else "",
                         ),
@@ -545,6 +631,12 @@ class SequenceWavepacketTrainer:
             "alphabet_size": num_symb,
             "num_packets": int(layer.num_packets),
             "steps": {"continuous": self.steps_continuous, "quantized": self.steps_quantized},
+            "loss_weights": {
+                "pin": 1.0,
+                "noemit": 1.0,
+                "ready": self.ready_weight,
+                "still": self.still_weight,
+            },
             "loss_history": history,
             "train_slot_accuracy": final["slot_accuracy"],
             "train_exact_sequences": final["exact_sequences"],
@@ -600,9 +692,15 @@ class SequenceWavepacketTrainer:
         """
         单条序列的 int8 逐拍预演：返回**实际**吐出的符号列表（含乱码，绝不修正）。
 
-        逐拍口径与 `PenroseV2Machine.tick()` / `run_episode()` 严格一致：先做引脚几何判定
-        （本拍吐字节 / 吞字节），再执行 `h ← h ⊕ round(F(h) (+ 脉冲))`，并在
-        「命中 `<listen>` ∧ 位移严格为 0」时判定 `IDLE_WFI`（与真机停机条件同口径）。
+        逐拍口径与 `PenroseV2Machine.tick()` / `run_episode()` **严格一致**（v2.2.4 修法）：
+
+        1. `pin_event(h)` 先做几何判定（本拍吐字节 / 听诊 / 无事件）；
+        2. 只有在「`<listen>` 命中 ∧ 该字节尚未被吞」的那一拍，硬件脉冲才被注入
+           （真机 `pop_rx` 就发生在这里）；
+        3. 位移由 `round(Δ)` + 模 256 群加法执行，**不**做 `clamp(±127)`（发现 64）；
+        4. `IDLE_WFI` = 命中 `<listen>` ∧ 本拍未吞字节 ∧ 位移严格为 0；
+        5. 若某个字节在拍预算内始终吞不进去，真机同样死锁在此字节，
+           后续字节根本不会进场 ⇒ 预演在此停止并如实返回已吐出的字节。
         """
         levels = sorted(int(s) for s in out_syms.tolist()) if out_syms is not None else []
         zero = torch.zeros(1, dtype=torch.int8, device=self.device)
@@ -644,22 +742,37 @@ class SequenceWavepacketTrainer:
 
         h = torch.zeros(self.dim, dtype=torch.int8, device=self.device)
         out: List[int] = []
+        # 拍预算与 `run_episode` 同口径：每字节 8 拍的消化窗口，外加 4 字节的余量。
+        budget = 8 * (len(list(inputs)) + 4)
+        ticks = 0
         for x in inputs:
-            kind, sym = pin_event(h)  # 读拍：就绪态命中 <listen>
-            if kind == "output" and sym is not None:
-                out.append(int(sym))
-            raw = raw_field(h)
-            h = torus_add(
-                h, wrap_torus(raw + pulse[int(x)].to(torch.float64)).to(torch.int8)
-            )
-            for _ in range(8):
-                kind, sym = pin_event(h)  # 计算拍 / 发射拍：引脚几何判定
+            consumed = False
+            while ticks < budget:
+                ticks += 1
+                kind, sym = pin_event(h)
                 if kind == "output" and sym is not None:
                     out.append(int(sym))
                 raw = raw_field(h)
-                if kind == "listen" and float(raw.abs().max().item()) == 0.0:
-                    break  # 引擎 IDLE_WFI 判据（与 `PenroseV2Machine.tick()` 同口径）
-                h = torus_add(h, wrap_torus(raw).to(torch.int8))
+                # 真机只在 `<listen>` 命中且 rx 非空时 `pop_rx` 并**当拍**注入硬件脉冲；
+                # 其余拍只叠加场自身位移（`mpu_step_vector` 的纯场分支）。
+                consume_now = kind == "listen" and not consumed
+                if consume_now:
+                    step_vec = wrap_torus(raw + pulse[int(x)].to(torch.float64))
+                    consumed = True
+                else:
+                    step_vec = wrap_torus(raw)
+                step_int = step_vec.to(torch.int8)
+                h = torus_add(h, step_int)
+                # 引擎 `IDLE_WFI` 判据：命中 `<listen>` ∧ 本拍**未**吞字节 ∧ 位移严格为 0
+                if (
+                    kind == "listen"
+                    and not consume_now
+                    and float(step_int.abs().max().item()) == 0.0
+                ):
+                    break
+            if not consumed:
+                # 该字节永远吞不进去（真机同样死锁在此字节，后续字节根本不会进场）
+                break
         return out
 
 

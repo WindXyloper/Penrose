@@ -1,0 +1,196 @@
+{
+  "stage": 6,
+  "exp_6": {
+    "e1": {
+      "closed_loop_correct": 6,
+      "closed_loop_sequences": 6,
+      "max_idle_drift": 0.0,
+      "backpressure_state": "STALLED_TX_FULL",
+      "vacuum_state": "VACUUM_RESET",
+      "global_field_has_hit_at_far": true,
+      "checkpoint_field_delta": 0.0,
+      "checkpoint_emits_match": true,
+      "forest_checkpoint_field_delta": 0.0,
+      "forest_summary": {
+        "dim": 16,
+        "num_trees": 2,
+        "shifts": [
+          0,
+          0
+        ],
+        "split_dims": [
+          [
+            0,
+            3
+          ],
+          [
+            0
+          ]
+        ],
+        "depths": [
+          2,
+          1
+        ],
+        "cells": [
+          3,
+          2
+        ]
+      },
+      "verdict": {
+        "machine_closed_loop_perfect": true,
+        "idle_drift_zero": true,
+        "tx_backpressure_freezes_state": true,
+        "vacuum_self_heal": true,
+        "checkpoint_bit_exact": true,
+        "hidden_state_int8": true,
+        "forest_checkpoint_bit_exact": true,
+        "features_device_dtype_coercion": true
+      },
+      "pass": true
+    },
+    "e2": {
+      "layers": 3,
+      "packets": [
+        12,
+        13,
+        17
+      ],
+      "merged_packets": 38,
+      "commutative_delta": 0.0,
+      "idempotent_delta": 5.893241450394271e-10,
+      "idempotent_atom_set_equal": true,
+      "associative_delta": 0.0,
+      "merged_relative_error": 0.3015686544089595,
+      "incremental_delta": 0.0,
+      "incremental_old_domain_err": 0.013298741739218854,
+      "incremental_old_domain_baseline": 0.01930459665084131,
+      "incremental_new_domain_err": 0.018771446469484032,
+      "incremental_ledger_covers_old": true,
+      "incremental_grown": 8,
+      "growth_branch": {
+        "grown_packets": 1,
+        "relative_error": 1.9999960001052195e-06,
+        "max_abs_err": 7.211084183467165e-05
+      },
+      "conflict_gap": 64.0,
+      "merge_unique_constraints": 29,
+      "verdict": {
+        "commutative": true,
+        "idempotent": true,
+        "associative": true,
+        "incremental_100x_idempotent": true,
+        "incremental_zero_forgetting": true,
+        "incremental_new_domain_learned": true,
+        "incremental_growth_branch": true,
+        "conflict_detected": true
+      },
+      "pass": true
+    },
+    "e3": {
+      "macro_points": 27,
+      "isolated_specials": 2,
+      "packets_initial": 6,
+      "initial_max_abs_err": 1.1599999467648558e-06,
+      "erase_coord": [
+        0,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96,
+        -96
+      ],
+      "erase_target_norm": 40.0,
+      "exact_refit": {
+        "mode": "exact_refit",
+        "erased_rows": 1,
+        "pruned_packets": 1,
+        "retained_rows": 28,
+        "max_retained_abs_err": 9.799999602932985e-07,
+        "max_erased_abs_value": 12.499999959601343,
+        "spike_residual_to_background": 4.4690929890123243e-07,
+        "other_specialist_abs_err": 9.799999602932985e-07,
+        "control_max_abs_delta": 0.0
+      },
+      "vacuum_inverse": {
+        "mode": "vacuum_inverse",
+        "injected_packets": 1,
+        "packets": 6,
+        "max_abs_at_erased": 6.113102458474922e-16,
+        "tol": 1e-12,
+        "far_field_delta": 0.0,
+        "far_probe_delta": 0.0
+      },
+      "verdict": {
+        "exact_refit_prunes_isolated_particle": true,
+        "exact_refit_spike_returns_to_macro_background": true,
+        "exact_refit_retained_untouched": true,
+        "exact_refit_other_specialist_untouched": true,
+        "exact_refit_equivalent_to_never_seen": true,
+        "vacuum_inverse_auto_mode_after_strip": true,
+        "vacuum_inverse_zero_at_target": true,
+        "vacuum_inverse_zero_collateral": true
+      },
+      "pass": true
+    },
+    "e4": {
+      "bug1": {
+        "rank": 4,
+        "rows_conflict": 2,
+        "legal_row_gap": 0.0,
+        "conflict_gap": 7.5
+      },
+      "bug2": {
+        "trees": 6,
+        "leaves": 14,
+        "coord_collisions": 5,
+        "mse_before": 20.29021644592285,
+        "mse_after": 20.290220260620117,
+        "components": 1,
+        "max_v_change": 16.769577026367188
+      },
+      "bug3": {
+        "masked_value": 32,
+        "expected_masked_value": 32,
+        "single_bit_weight": 1.0,
+        "dual_split_keep_mask": 160,
+        "dual_split_hit": 1.0,
+        "dual_split_high_bit_miss": 0.0,
+        "dual_split_mid_bit_wildcard": 1.0
+      },
+      "verdict": {
+        "bug1_conflict_keeps_valid_rows": true,
+        "bug2_cross_tree_writeback_aligned": true,
+        "bug3_skip_bit_split_wildcards_high_bits": true
+      },
+      "pass": true
+    },
+    "verdict": {
+      "e1_unified_engine_contract": true,
+      "e2_wavepacket_merge_algebra": true,
+      "e3_precise_unlearn": true,
+      "e4_semilattice_bugfix": true,
+      "all_pass": true
+    },
+    "wall_seconds": 33.147
+  },
+  "stage_pass": true,
+  "_meta": {
+    "script": "test_remote.py",
+    "script_sha256": "4c903379fc5b77ab1c72310206fcf199d630004fa0fca28894a894a497ec864e",
+    "device": "cpu",
+    "torch_version": "2.9.1+cu130",
+    "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
+    "wall_seconds": 33.152,
+    "timestamp_utc": "2026-12-07T03:27:20Z"
+  }
+}

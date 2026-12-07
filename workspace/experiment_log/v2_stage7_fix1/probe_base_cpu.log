@@ -1,0 +1,45 @@
+[probe-fix1] device=cpu steps=1600+400 fast=False mode=base
+[probe-fix1] === H_honest_baseline ===
+[seq-trainer] step=    0 loss=14354.8296 pin=3287.8544 noemit=0.0000 ready=2213.3950 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=3184.1922 pin=1359.2633 noemit=0.0000 ready=364.8522 ready_max=1829.4756 still=0.066802
+[seq-trainer] step=  400 loss=2015.3630 pin=914.4894 noemit=0.0000 ready=220.1436 ready_max=911.9349 still=0.015540
+[seq-trainer] step=  600 loss=1801.0289 pin=586.2730 noemit=0.0000 ready=225.3532 ready_max=1949.3718 still=8.798995
+[seq-trainer] step=  800 loss=542.5186 pin=261.7847 noemit=0.0000 ready=56.1468 ready_max=264.6352 still=0.000000
+[seq-trainer] step= 1000 loss=673.1352 pin=223.7685 noemit=0.0000 ready=48.3390 ready_max=889.3977 still=20.767150
+[seq-trainer] step= 1200 loss=263.0674 pin=224.4684 noemit=0.0000 ready=7.7198 ready_max=166.9980 still=0.000000
+[seq-trainer] step= 1400 loss=168.9092 pin=165.9285 noemit=0.0000 ready=0.5961 ready_max=16.4514 still=0.000000
+[seq-trainer] step= 1600 loss=150.8404 pin=144.1776 noemit=0.0000 ready=1.3326 ready_max=16.9871 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=166.5006 pin=143.9678 noemit=0.0000 ready=4.5065 ready_max=120.2668 still=0.000043 [int8-STE]
+[seq-trainer] step= 1999 loss=145.9548 pin=143.5944 noemit=0.0000 ready=0.4721 ready_max=8.9959 still=0.000000 [int8-STE]
+  [base] F1_t1 done
+[seq-trainer] step=    0 loss=10155.0286 pin=1854.7972 noemit=0.0000 ready=1660.0463 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=7590.1209 pin=482.5429 noemit=0.0000 ready=1324.3336 ready_max=5760.1054 still=48.590982
+[seq-trainer] step=  400 loss=7571.4049 pin=501.6590 noemit=0.0000 ready=1349.6513 ready_max=5943.8709 still=32.148934
+[seq-trainer] step=  600 loss=4960.4396 pin=618.0209 noemit=0.0000 ready=868.4580 ready_max=6164.3767 still=0.012850
+[seq-trainer] step=  800 loss=3302.2080 pin=792.1204 noemit=0.0000 ready=501.9703 ready_max=5030.4005 still=0.023631
+[seq-trainer] step= 1000 loss=4302.0720 pin=1130.3155 noemit=0.0000 ready=634.0755 ready_max=6546.3242 still=0.137872
+[seq-trainer] step= 1200 loss=2120.5013 pin=688.1884 noemit=0.0000 ready=285.7169 ready_max=2511.8619 still=0.372827
+[seq-trainer] step= 1400 loss=1232.1285 pin=455.0970 noemit=0.0000 ready=155.4061 ready_max=2085.0762 still=0.000117
+[seq-trainer] step= 1600 loss=698.9551 pin=92.8680 noemit=0.0000 ready=121.2021 ready_max=2049.5481 still=0.007637 [int8-STE]
+[seq-trainer] step= 1800 loss=624.8558 pin=84.6078 noemit=0.0000 ready=108.0418 ready_max=1975.6538 still=0.003906 [int8-STE]
+[seq-trainer] step= 1999 loss=638.6021 pin=77.4974 noemit=0.0000 ready=112.1650 ready_max=2049.5481 still=0.027961 [int8-STE]
+  [base] F2_t3 done
+[seq-trainer] step=    0 loss=13751.7955 pin=2684.8203 noemit=0.0000 ready=2213.3950 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=2052.5544 pin=24.3372 noemit=0.0000 ready=405.6434 ready_max=2251.0895 still=0.000000
+[seq-trainer] step=  400 loss=1913.6995 pin=10.3327 noemit=0.0000 ready=380.6734 ready_max=2022.8156 still=0.000000
+[seq-trainer] step=  600 loss=1761.4574 pin=30.6913 noemit=0.0000 ready=346.0747 ready_max=1694.5872 still=0.039287
+[seq-trainer] step=  800 loss=2259.8136 pin=566.5689 noemit=0.0000 ready=337.3336 ready_max=6120.6486 still=0.657678
+[seq-trainer] step= 1000 loss=670.5596 pin=81.8931 noemit=0.0000 ready=117.6807 ready_max=713.3639 still=0.026299
+[seq-trainer] step= 1200 loss=445.2711 pin=24.2247 noemit=0.0000 ready=84.1993 ready_max=618.0770 still=0.004995
+[seq-trainer] step= 1400 loss=78.6734 pin=12.3376 noemit=0.0000 ready=13.2672 ready_max=98.5342 still=0.000000
+[seq-trainer] step= 1600 loss=2.5153 pin=0.7968 noemit=0.0000 ready=0.3437 ready_max=8.9959 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=41.3433 pin=8.6113 noemit=0.0000 ready=6.5464 ready_max=148.3786 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=9.2516 pin=2.5618 noemit=0.0000 ready=1.3380 ready_max=33.9646 still=0.000000 [int8-STE]
+  [base] F3_b4 done
+[probe-fix1] H_honest_baseline done in 128.6s
+[probe-fix1] === H 璇氬疄鍩虹嚎锛坴2.2.3 璁粌鍙ｅ緞 + 濡傚疄鑷锛?==
+  H1 T1  machine=4/6 frames=6 audit=4
+  H2 T3  machine=2/3 frames=2 audit=2 deadlock={'ctx_a': {'slot': None, 'r_bus': [0, 0], 'input': None}, 'ctx_b': {'slot': 0, 'r_bus': [-48, 0], 'input': 1}, 'bare': {'slot': None, 'r_bus': [0, 0], 'input': None}}
+  H3 B4  audit=31/32 | m0=15/16 ticks=[10, 56] | m1=16/16 ticks=[10]
+{"report": "workspace\\experiment_log\\v2_stage7_fix1\\report_base.json", "wall_seconds": 128.601}
+RC=0

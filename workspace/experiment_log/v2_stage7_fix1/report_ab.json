@@ -1,0 +1,257 @@
+{
+  "device": "cpu",
+  "fast_mode": false,
+  "mode": "ab",
+  "steps": {
+    "continuous": 1600,
+    "quantized": 400
+  },
+  "trainer_kwargs": {
+    "dim": 16,
+    "num_compute": 64,
+    "num_emit": 16,
+    "eta": 0.05,
+    "steps_continuous": 1600,
+    "steps_quantized": 400,
+    "pin_radius": 10.0,
+    "log_every": 300,
+    "verbose": true
+  },
+  "still_weight_env": null,
+  "results": {
+    "G_isolation_t1": {
+      "G0_old_all": {
+        "read_with_field": true,
+        "ready_mode": "legacy",
+        "still_weight": 0.0,
+        "audit_exact": 6,
+        "audit_slot_accuracy": 1.0,
+        "max_ready_step_residual": 0.0,
+        "wfi_exact": true,
+        "loss_tail": {
+          "step": 1999.0,
+          "loss": 3.0829275831251306,
+          "pin": 0.5833040509357166,
+          "noemit": 0.0,
+          "ready": 0.49992470643788284,
+          "ready_max": 4.9991466756505,
+          "still": 0.0
+        },
+        "machine": {
+          "exact": 6,
+          "total": 6,
+          "frames_ok": 6,
+          "idle_wfi_zero_drift": 6,
+          "got": [
+            [
+              1
+            ],
+            [
+              2
+            ],
+            [
+              0
+            ],
+            [
+              2
+            ],
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "ticks": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ]
+        },
+        "wall_seconds": 39.929
+      },
+      "G1_read_tick_only": {
+        "read_with_field": false,
+        "ready_mode": "legacy",
+        "still_weight": 0.0,
+        "audit_exact": 3,
+        "audit_slot_accuracy": 0.5,
+        "max_ready_step_residual": 5.0,
+        "wfi_exact": false,
+        "loss_tail": {
+          "step": 1999.0,
+          "loss": 311.43145147257104,
+          "pin": 180.1967241717227,
+          "noemit": 0.0,
+          "ready": 26.246945460169666,
+          "ready_max": 654.369157561388,
+          "still": 1.7853969408106867
+        },
+        "machine": {
+          "exact": 3,
+          "total": 6,
+          "frames_ok": 4,
+          "idle_wfi_zero_drift": 6,
+          "got": [
+            [
+              1
+            ],
+            [],
+            [],
+            [],
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "ticks": [
+            10,
+            10,
+            56,
+            56,
+            10,
+            10
+          ]
+        },
+        "wall_seconds": 30.074
+      },
+      "G2_ready_scale_only": {
+        "read_with_field": true,
+        "ready_mode": "half_mean_plus_max",
+        "still_weight": 0.0,
+        "audit_exact": 0,
+        "audit_slot_accuracy": 0.0,
+        "max_ready_step_residual": 654.0,
+        "wfi_exact": false,
+        "loss_tail": {
+          "step": 1999.0,
+          "loss": 10015.349548130174,
+          "pin": 1107.064545283106,
+          "noemit": 0.0,
+          "ready": 1781.6570005694134,
+          "ready_max": 2832.9337911416824,
+          "still": 119383.36945976177
+        },
+        "machine": {
+          "exact": 0,
+          "total": 6,
+          "frames_ok": 0,
+          "idle_wfi_zero_drift": 6,
+          "got": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "ticks": [
+            56,
+            56,
+            56,
+            56,
+            56,
+            56
+          ]
+        },
+        "wall_seconds": 34.172
+      },
+      "G3_still_only": {
+        "read_with_field": true,
+        "ready_mode": "legacy",
+        "still_weight": 10.0,
+        "audit_exact": 4,
+        "audit_slot_accuracy": 0.666667,
+        "max_ready_step_residual": 0.0,
+        "wfi_exact": true,
+        "loss_tail": {
+          "step": 1999.0,
+          "loss": 145.95476742917003,
+          "pin": 143.5943603925725,
+          "noemit": 0.0,
+          "ready": 0.4720814073195079,
+          "ready_max": 8.99593458303954,
+          "still": 0.0
+        },
+        "machine": {
+          "exact": 4,
+          "total": 6,
+          "frames_ok": 6,
+          "idle_wfi_zero_drift": 6,
+          "got": [
+            [
+              1
+            ],
+            [],
+            [
+              0
+            ],
+            [],
+            [
+              0
+            ],
+            [
+              1
+            ]
+          ],
+          "ticks": [
+            10,
+            10,
+            10,
+            10,
+            10,
+            10
+          ]
+        },
+        "wall_seconds": 32.79
+      },
+      "G4_all_three": {
+        "read_with_field": false,
+        "ready_mode": "half_mean_plus_max",
+        "still_weight": 10.0,
+        "audit_exact": 0,
+        "audit_slot_accuracy": 0.0,
+        "max_ready_step_residual": 0.0,
+        "wfi_exact": true,
+        "loss_tail": {
+          "step": 1999.0,
+          "loss": 1561.573488289391,
+          "pin": 1449.1279482511338,
+          "noemit": 0.0,
+          "ready": 22.489108007651428,
+          "ready_max": 35.93498858322164,
+          "still": 0.0
+        },
+        "machine": {
+          "exact": 0,
+          "total": 6,
+          "frames_ok": 6,
+          "idle_wfi_zero_drift": 6,
+          "got": [
+            [],
+            [],
+            [],
+            [],
+            [],
+            []
+          ],
+          "ticks": [
+            9,
+            9,
+            9,
+            9,
+            9,
+            9
+          ]
+        },
+        "wall_seconds": 28.08
+      }
+    }
+  },
+  "wall_seconds": 165.564
+}

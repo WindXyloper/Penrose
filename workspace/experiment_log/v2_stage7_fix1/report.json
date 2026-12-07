@@ -1,0 +1,766 @@
+{
+  "device": "cpu",
+  "fast_mode": false,
+  "steps": {
+    "continuous": 1600,
+    "quantized": 400
+  },
+  "trainer_kwargs": {
+    "dim": 16,
+    "num_compute": 64,
+    "num_emit": 16,
+    "eta": 0.05,
+    "steps_continuous": 1600,
+    "steps_quantized": 400,
+    "pin_radius": 10.0,
+    "log_every": 300,
+    "verbose": true
+  },
+  "still_weight_env": null,
+  "results": {
+    "F1_t1_regression": {
+      "task": "order_middle_of_three",
+      "audit_exact": 0,
+      "audit_slot_accuracy": 0.0,
+      "max_ready_step_residual": 0.0,
+      "wfi_exact": true,
+      "loss_weights": {
+        "pin": 1.0,
+        "noemit": 1.0,
+        "ready": 5.0,
+        "still": 10.0
+      },
+      "loss_tail": {
+        "step": 1999.0,
+        "loss": 1561.573488289391,
+        "pin": 1449.1279482511338,
+        "noemit": 0.0,
+        "ready": 22.489108007651428,
+        "ready_max": 35.93498858322164,
+        "still": 0.0
+      },
+      "machine": {
+        "exact": 0,
+        "total": 6,
+        "frames_ok": 6,
+        "idle_wfi_zero_drift": 6,
+        "records": [
+          {
+            "inputs": [
+              0,
+              1,
+              2
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true,
+            "ticks": 9,
+            "max_idle_drift": 0.0
+          },
+          {
+            "inputs": [
+              0,
+              2,
+              1
+            ],
+            "want": [
+              2
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true,
+            "ticks": 9,
+            "max_idle_drift": 0.0
+          },
+          {
+            "inputs": [
+              1,
+              0,
+              2
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true,
+            "ticks": 9,
+            "max_idle_drift": 0.0
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              0
+            ],
+            "want": [
+              2
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true,
+            "ticks": 9,
+            "max_idle_drift": 0.0
+          },
+          {
+            "inputs": [
+              2,
+              0,
+              1
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true,
+            "ticks": 9,
+            "max_idle_drift": 0.0
+          },
+          {
+            "inputs": [
+              2,
+              1,
+              0
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": true,
+            "ticks": 9,
+            "max_idle_drift": 0.0
+          }
+        ]
+      },
+      "wall_seconds": 33.869
+    },
+    "F2_t3_deadlock": {
+      "task": "context_branching",
+      "audit_exact": 0,
+      "max_ready_step_residual": 1.0,
+      "wfi_exact": false,
+      "loss_tail": {
+        "step": 1999.0,
+        "loss": 22610.911372739356,
+        "pin": 730.8911716044504,
+        "noemit": 0.0,
+        "ready": 4375.992739105037,
+        "ready_max": 5671.751695621269,
+        "still": 0.005650560972161078
+      },
+      "machine": {
+        "exact": 0,
+        "total": 3,
+        "frames_ok": 0,
+        "records": [
+          {
+            "inputs": [
+              0,
+              2,
+              3,
+              4
+            ],
+            "want": [
+              0,
+              0
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": false,
+            "ticks": 64,
+            "max_idle_drift": 0.0
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "want": [
+              1,
+              1
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": false,
+            "ticks": 64,
+            "max_idle_drift": 0.0
+          },
+          {
+            "inputs": [
+              4,
+              2,
+              3,
+              4
+            ],
+            "want": [
+              0,
+              0
+            ],
+            "got": [],
+            "ok": false,
+            "frame_ok": false,
+            "ticks": 64,
+            "max_idle_drift": 0.0
+          }
+        ]
+      },
+      "bare_stall": {
+        "emitted": [],
+        "legal": false,
+        "ticks": 65,
+        "max_stall_drift": 0.0
+      },
+      "deadlock_slot": {
+        "ctx_a": {
+          "slot": 0,
+          "r_bus": [
+            96,
+            2
+          ],
+          "input": 0
+        },
+        "ctx_b": {
+          "slot": 0,
+          "r_bus": [
+            96,
+            -2
+          ],
+          "input": 1
+        },
+        "bare": {
+          "slot": 0,
+          "r_bus": [
+            97,
+            2
+          ],
+          "input": 4
+        }
+      },
+      "traces": {
+        "ctx_a": [
+          {
+            "slot": 0,
+            "input": 0,
+            "emit": false,
+            "want": null,
+            "s_bus": [
+              64,
+              0
+            ],
+            "e_bus": [
+              96,
+              2
+            ],
+            "r_bus": [
+              96,
+              2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 1.766571,
+              "step_max": 1.0
+            }
+          },
+          {
+            "slot": 1,
+            "input": 2,
+            "emit": false,
+            "want": null,
+            "s_bus": [
+              -96,
+              2
+            ],
+            "e_bus": [
+              -96,
+              2
+            ],
+            "r_bus": [
+              -96,
+              2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          },
+          {
+            "slot": 2,
+            "input": 3,
+            "emit": true,
+            "want": 0,
+            "s_bus": [
+              -32,
+              2
+            ],
+            "e_bus": [
+              -32,
+              2
+            ],
+            "r_bus": [
+              -32,
+              2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          },
+          {
+            "slot": 3,
+            "input": 4,
+            "emit": true,
+            "want": 0,
+            "s_bus": [
+              32,
+              2
+            ],
+            "e_bus": [
+              3,
+              43
+            ],
+            "r_bus": [
+              0,
+              -1
+            ],
+            "r_ready_ok": true,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          }
+        ],
+        "ctx_b": [
+          {
+            "slot": 0,
+            "input": 1,
+            "emit": false,
+            "want": null,
+            "s_bus": [
+              64,
+              0
+            ],
+            "e_bus": [
+              96,
+              -2
+            ],
+            "r_bus": [
+              96,
+              -2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 1.28043,
+              "step_max": 1.0
+            }
+          },
+          {
+            "slot": 1,
+            "input": 2,
+            "emit": false,
+            "want": null,
+            "s_bus": [
+              -96,
+              -2
+            ],
+            "e_bus": [
+              -96,
+              -2
+            ],
+            "r_bus": [
+              -96,
+              -2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          },
+          {
+            "slot": 2,
+            "input": 3,
+            "emit": true,
+            "want": 1,
+            "s_bus": [
+              -32,
+              -2
+            ],
+            "e_bus": [
+              -32,
+              -2
+            ],
+            "r_bus": [
+              -32,
+              -2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          },
+          {
+            "slot": 3,
+            "input": 4,
+            "emit": true,
+            "want": 1,
+            "s_bus": [
+              32,
+              -2
+            ],
+            "e_bus": [
+              3,
+              -40
+            ],
+            "r_bus": [
+              0,
+              2
+            ],
+            "r_ready_ok": true,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          }
+        ],
+        "bare": [
+          {
+            "slot": 0,
+            "input": 4,
+            "emit": false,
+            "want": null,
+            "s_bus": [
+              64,
+              0
+            ],
+            "e_bus": [
+              97,
+              2
+            ],
+            "r_bus": [
+              97,
+              2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 1.493252,
+              "step_max": 1.0
+            }
+          },
+          {
+            "slot": 1,
+            "input": 2,
+            "emit": false,
+            "want": null,
+            "s_bus": [
+              -95,
+              2
+            ],
+            "e_bus": [
+              -95,
+              2
+            ],
+            "r_bus": [
+              -95,
+              2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          },
+          {
+            "slot": 2,
+            "input": 3,
+            "emit": true,
+            "want": 0,
+            "s_bus": [
+              -31,
+              2
+            ],
+            "e_bus": [
+              -31,
+              2
+            ],
+            "r_bus": [
+              -31,
+              2
+            ],
+            "r_ready_ok": false,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          },
+          {
+            "slot": 3,
+            "input": 4,
+            "emit": true,
+            "want": 0,
+            "s_bus": [
+              33,
+              2
+            ],
+            "e_bus": [
+              -1,
+              50
+            ],
+            "r_bus": [
+              -4,
+              4
+            ],
+            "r_ready_ok": true,
+            "f_r": {
+              "f_norm": 0.0,
+              "step_max": 0.0
+            }
+          }
+        ]
+      },
+      "wall_seconds": 34.935
+    },
+    "F3_b4_full_corpus": {
+      "task": "compose_eq_xor_m",
+      "num_rows": 32,
+      "num_train_subset": 24,
+      "audit_exact": 0,
+      "audit_slot_accuracy": 0.0,
+      "max_ready_step_residual": 0.0,
+      "wfi_exact": true,
+      "loss_tail": {
+        "step": 1999.0,
+        "loss": 976.4719028406961,
+        "pin": 866.5213208299679,
+        "noemit": 0.0,
+        "ready": 21.990116402145638,
+        "ready_max": 36.934938384825436,
+        "still": 0.0
+      },
+      "group_m0": {
+        "exact": 0,
+        "total": 16,
+        "frames_ok": 16,
+        "ticks": [
+          9
+        ],
+        "failures": [
+          {
+            "inputs": [
+              0,
+              2,
+              2
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              0,
+              2,
+              3
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              0,
+              2,
+              4
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              0,
+              2,
+              5
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              0,
+              3,
+              2
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              0,
+              3,
+              3
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              0,
+              3,
+              4
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              0,
+              3,
+              5
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ticks": 9
+          }
+        ]
+      },
+      "group_m1": {
+        "exact": 0,
+        "total": 16,
+        "frames_ok": 16,
+        "ticks": [
+          9
+        ],
+        "failures": [
+          {
+            "inputs": [
+              1,
+              2,
+              2
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              3
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              4
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              1,
+              2,
+              5
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              1,
+              3,
+              2
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              1,
+              3,
+              3
+            ],
+            "want": [
+              0
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              1,
+              3,
+              4
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ticks": 9
+          },
+          {
+            "inputs": [
+              1,
+              3,
+              5
+            ],
+            "want": [
+              1
+            ],
+            "got": [],
+            "ticks": 9
+          }
+        ]
+      },
+      "held_out_size": 8,
+      "wall_seconds": 40.834
+    }
+  },
+  "wall_seconds": 110.148
+}

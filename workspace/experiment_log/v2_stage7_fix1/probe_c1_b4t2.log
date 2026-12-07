@@ -1,0 +1,28 @@
+### JOB c1 b4,t2
+[probe-fix1] device=cpu steps=1600+400 fast=False mode=c1
+[seq-trainer] step=    0 loss=13751.7955 pin=2684.8203 noemit=0.0000 ready=2213.3950 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=2512.2295 pin=585.6828 noemit=0.0000 ready=385.3015 ready_max=2176.1309 still=0.010861
+[seq-trainer] step=  400 loss=2131.9285 pin=379.6475 noemit=0.0000 ready=349.1498 ready_max=2079.0133 still=0.912188
+[seq-trainer] step=  600 loss=1389.6910 pin=55.6720 noemit=0.0000 ready=266.7734 ready_max=2056.2112 still=0.015192
+[seq-trainer] step=  800 loss=1221.4303 pin=51.5286 noemit=0.0000 ready=233.8554 ready_max=2067.9618 still=0.062459
+[seq-trainer] step= 1000 loss=940.8774 pin=9.7446 noemit=0.0000 ready=186.2266 ready_max=1911.9096 still=0.000000
+[seq-trainer] step= 1200 loss=709.9655 pin=17.6613 noemit=0.0000 ready=138.2715 ready_max=1209.9904 still=0.094688
+[seq-trainer] step= 1400 loss=382.2738 pin=17.4712 noemit=0.0000 ready=72.9605 ready_max=530.6672 still=0.000000
+[seq-trainer] step= 1600 loss=183.8645 pin=14.2281 noemit=0.0000 ready=33.9273 ready_max=231.4660 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=139.7360 pin=13.7670 noemit=0.0000 ready=25.1938 ready_max=176.5670 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=110.2025 pin=12.3164 noemit=0.0000 ready=19.5772 ready_max=151.9580 still=0.000000 [int8-STE]
+  [C3] B4 audit=16/32 | m0=0/16 ticks=[56] | m1=16/16 ticks=[10]
+[seq-trainer] step=    0 loss=13751.7955 pin=2684.8203 noemit=0.0000 ready=2213.3950 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=2266.8632 pin=163.3527 noemit=0.0000 ready=420.6955 ready_max=2280.5667 still=0.009185
+[seq-trainer] step=  400 loss=2073.0095 pin=165.7980 noemit=0.0000 ready=381.4423 ready_max=1985.9874 still=0.000000
+[seq-trainer] step=  600 loss=1903.2561 pin=65.1839 noemit=0.0000 ready=367.6142 ready_max=1883.7481 still=0.000139
+[seq-trainer] step=  800 loss=1352.1219 pin=96.2908 noemit=0.0000 ready=251.0731 ready_max=1025.0450 still=0.046551
+[seq-trainer] step= 1000 loss=728.1308 pin=23.9384 noemit=0.0000 ready=140.8385 ready_max=581.9695 still=0.000000
+[seq-trainer] step= 1200 loss=254.8052 pin=31.9176 noemit=0.0000 ready=44.4457 ready_max=439.0732 still=0.065914
+[seq-trainer] step= 1400 loss=3.8008 pin=1.4119 noemit=0.0000 ready=0.4778 ready_max=10.2021 still=0.000000
+[seq-trainer] step= 1600 loss=6.5818 pin=1.7913 noemit=0.0000 ready=0.9581 ready_max=16.9871 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=6.8385 pin=2.1867 noemit=0.0000 ready=0.9304 ready_max=12.9951 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=7.0814 pin=2.1869 noemit=0.0000 ready=0.9789 ready_max=12.9951 still=0.000000 [int8-STE]
+  [C4] T2 train=24/24 held=0/8 audit=24/24
+{"report": "workspace\\experiment_log\\v2_stage7_fix1\\report_c1_b4t2.json", "wall_seconds": 97.932}
+### RC=0

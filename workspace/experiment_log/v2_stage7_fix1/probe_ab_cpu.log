@@ -1,0 +1,71 @@
+[probe-fix1] device=cpu steps=1600+400 fast=False mode=ab
+[probe-fix1] === G_isolation_t1 ===
+[seq-trainer] step=    0 loss=14354.8296 pin=3287.8544 noemit=0.0000 ready=2213.3950 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=2497.6873 pin=1069.3336 noemit=0.0000 ready=285.6707 ready_max=1576.5282 still=0.032300
+[seq-trainer] step=  400 loss=2047.2976 pin=1129.4006 noemit=0.0000 ready=183.5794 ready_max=1643.1245 still=40.235228
+[seq-trainer] step=  600 loss=596.3261 pin=333.9781 noemit=0.0000 ready=52.4696 ready_max=805.1048 still=39.966364
+[seq-trainer] step=  800 loss=311.7688 pin=219.5315 noemit=0.0000 ready=18.4475 ready_max=367.3404 still=0.258813
+[seq-trainer] step= 1000 loss=128.8462 pin=99.1412 noemit=0.0000 ready=5.9410 ready_max=74.1926 still=0.000000
+[seq-trainer] step= 1200 loss=113.5661 pin=37.1943 noemit=0.0000 ready=15.2744 ready_max=252.7203 still=0.170738
+[seq-trainer] step= 1400 loss=0.6856 pin=0.0824 noemit=0.0000 ready=0.1206 ready_max=1.7609 still=0.000000
+[seq-trainer] step= 1600 loss=1.3610 pin=0.2500 noemit=0.0000 ready=0.2222 ready_max=4.9991 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=1.6387 pin=0.2500 noemit=0.0000 ready=0.2777 ready_max=4.9991 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=3.0829 pin=0.5833 noemit=0.0000 ready=0.4999 ready_max=4.9991 still=0.000000 [int8-STE]
+  [G] G0_old_all             read_F=1 ready=legacy               still=  0.0 -> machine=6/6 got=[[1], [2], [0], [2], [0], [1]]
+[seq-trainer] step=    0 loss=14354.8296 pin=3287.8544 noemit=0.0000 ready=2213.3950 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=2976.0600 pin=1120.4350 noemit=0.0000 ready=371.1250 ready_max=1824.4845 still=0.000802
+[seq-trainer] step=  400 loss=2592.1245 pin=1028.8555 noemit=0.0000 ready=312.6538 ready_max=1790.6840 still=0.030799
+[seq-trainer] step=  600 loss=2305.0314 pin=1002.5758 noemit=0.0000 ready=260.4911 ready_max=1627.8627 still=0.465419
+[seq-trainer] step=  800 loss=1269.3987 pin=510.2781 noemit=0.0000 ready=151.8241 ready_max=891.9705 still=0.051762
+[seq-trainer] step= 1000 loss=1086.4347 pin=476.8780 noemit=0.0000 ready=121.9113 ready_max=778.0451 still=7.304785
+[seq-trainer] step= 1200 loss=714.6930 pin=414.8533 noemit=0.0000 ready=59.9679 ready_max=1121.4280 still=0.688053
+[seq-trainer] step= 1400 loss=422.5990 pin=269.9247 noemit=0.0000 ready=30.5349 ready_max=398.9158 still=0.000000
+[seq-trainer] step= 1600 loss=269.9538 pin=198.4241 noemit=0.0000 ready=14.3059 ready_max=198.0783 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=227.3223 pin=169.7170 noemit=0.0000 ready=11.5211 ready_max=146.9613 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=311.4315 pin=180.1967 noemit=0.0000 ready=26.2469 ready_max=654.3692 still=1.785397 [int8-STE]
+  [G] G1_read_tick_only      read_F=0 ready=legacy               still=  0.0 -> machine=3/6 got=[[1], [], [], [], [0], [1]]
+[seq-trainer] step=    0 loss=30955.2923 pin=3287.8544 noemit=0.0000 ready=5533.4876 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=8574.4369 pin=1128.6150 noemit=0.0000 ready=1489.1644 ready_max=2133.7777 still=20277.248081
+[seq-trainer] step=  400 loss=11830.4690 pin=1659.7519 noemit=0.0000 ready=2034.1434 ready_max=2723.3931 still=53136.747177
+[seq-trainer] step=  600 loss=12425.5154 pin=1664.9188 noemit=0.0000 ready=2152.1193 ready_max=3124.1674 still=74489.510515
+[seq-trainer] step=  800 loss=10388.5921 pin=1556.5200 noemit=0.0000 ready=1766.4144 ready_max=2548.5511 still=74913.964123
+[seq-trainer] step= 1000 loss=9374.5544 pin=1196.1840 noemit=0.0000 ready=1635.6741 ready_max=2455.4062 still=77721.616979
+[seq-trainer] step= 1200 loss=12094.2352 pin=1678.2982 noemit=0.0000 ready=2083.1874 ready_max=3055.8414 still=113968.543285
+[seq-trainer] step= 1400 loss=10696.1656 pin=1498.1278 noemit=0.0000 ready=1839.6076 ready_max=2833.5948 still=114352.470205
+[seq-trainer] step= 1600 loss=10154.0932 pin=1309.7306 noemit=0.0000 ready=1768.8725 ready_max=2752.4833 still=112856.143166 [int8-STE]
+[seq-trainer] step= 1800 loss=10014.8655 pin=1118.7682 noemit=0.0000 ready=1779.2195 ready_max=2832.9338 still=118637.097228 [int8-STE]
+[seq-trainer] step= 1999 loss=10015.3495 pin=1107.0645 noemit=0.0000 ready=1781.6570 ready_max=2832.9338 still=119383.369460 [int8-STE]
+  [G] G2_ready_scale_only    read_F=1 ready=half_mean_plus_max   still=  0.0 -> machine=0/6 got=[[], [], [], [], [], []]
+[seq-trainer] step=    0 loss=14354.8296 pin=3287.8544 noemit=0.0000 ready=2213.3950 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=3184.1922 pin=1359.2633 noemit=0.0000 ready=364.8522 ready_max=1829.4756 still=0.066802
+[seq-trainer] step=  400 loss=2015.3630 pin=914.4894 noemit=0.0000 ready=220.1436 ready_max=911.9349 still=0.015540
+[seq-trainer] step=  600 loss=1801.0289 pin=586.2730 noemit=0.0000 ready=225.3532 ready_max=1949.3718 still=8.798995
+[seq-trainer] step=  800 loss=542.5186 pin=261.7847 noemit=0.0000 ready=56.1468 ready_max=264.6352 still=0.000000
+[seq-trainer] step= 1000 loss=673.1352 pin=223.7685 noemit=0.0000 ready=48.3390 ready_max=889.3977 still=20.767150
+[seq-trainer] step= 1200 loss=263.0674 pin=224.4684 noemit=0.0000 ready=7.7198 ready_max=166.9980 still=0.000000
+[seq-trainer] step= 1400 loss=168.9092 pin=165.9285 noemit=0.0000 ready=0.5961 ready_max=16.4514 still=0.000000
+[seq-trainer] step= 1600 loss=150.8404 pin=144.1776 noemit=0.0000 ready=1.3326 ready_max=16.9871 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=166.5006 pin=143.9678 noemit=0.0000 ready=4.5065 ready_max=120.2668 still=0.000043 [int8-STE]
+[seq-trainer] step= 1999 loss=145.9548 pin=143.5944 noemit=0.0000 ready=0.4721 ready_max=8.9959 still=0.000000 [int8-STE]
+  [G] G3_still_only          read_F=1 ready=legacy               still= 10.0 -> machine=4/6 got=[[1], [], [0], [], [0], [1]]
+[seq-trainer] step=    0 loss=30955.2923 pin=3287.8544 noemit=0.0000 ready=5533.4876 ready_max=6640.1851 still=0.000000
+[seq-trainer] step=  200 loss=1748.6145 pin=1540.5045 noemit=0.0000 ready=41.6220 ready_max=61.7680 still=0.000000
+[seq-trainer] step=  400 loss=1633.6154 pin=1461.3948 noemit=0.0000 ready=34.4441 ready_max=56.0387 still=0.000000
+[seq-trainer] step=  600 loss=1614.4906 pin=1486.0983 noemit=0.0000 ready=25.6785 ready_max=42.2925 still=0.000000
+[seq-trainer] step=  800 loss=1618.7244 pin=1469.5314 noemit=0.0000 ready=29.8386 ready_max=44.3460 still=0.000000
+[seq-trainer] step= 1000 loss=1569.1880 pin=1464.8112 noemit=0.0000 ready=20.8754 ready_max=31.0436 still=0.000000
+[seq-trainer] step= 1200 loss=1557.2148 pin=1479.4574 noemit=0.0000 ready=15.5515 ready_max=24.3085 still=0.000000
+[seq-trainer] step= 1400 loss=1555.4717 pin=1467.1682 noemit=0.0000 ready=17.6607 ready_max=27.8379 still=0.000000
+[seq-trainer] step= 1600 loss=1543.0639 pin=1460.9436 noemit=0.0000 ready=16.4241 ready_max=24.9686 still=0.000000 [int8-STE]
+[seq-trainer] step= 1800 loss=1574.7410 pin=1465.7621 noemit=0.0000 ready=21.7958 ready_max=35.9350 still=0.000000 [int8-STE]
+[seq-trainer] step= 1999 loss=1561.5735 pin=1449.1279 noemit=0.0000 ready=22.4891 ready_max=35.9350 still=0.000000 [int8-STE]
+  [G] G4_all_three           read_F=0 ready=half_mean_plus_max   still= 10.0 -> machine=0/6 got=[[], [], [], [], [], []]
+[probe-fix1] G_isolation_t1 done in 165.6s
+[probe-fix1] === G 缁勫崟鍙橀噺闅旂锛圱1锛?==
+  G0_old_all             read_F=1 ready=legacy               still=  0.0 | machine=6/6 frames=6 | pin=0.58 ready=0.5 still=0.0 | got=[[1], [2], [0], [2], [0], [1]]
+  G1_read_tick_only      read_F=0 ready=legacy               still=  0.0 | machine=3/6 frames=4 | pin=180.2 ready=26.25 still=1.7854 | got=[[1], [], [], [], [0], [1]]
+  G2_ready_scale_only    read_F=1 ready=half_mean_plus_max   still=  0.0 | machine=0/6 frames=0 | pin=1107.06 ready=1781.66 still=119383.3695 | got=[[], [], [], [], [], []]
+  G3_still_only          read_F=1 ready=legacy               still= 10.0 | machine=4/6 frames=6 | pin=143.59 ready=0.47 still=0.0 | got=[[1], [], [0], [], [0], [1]]
+  G4_all_three           read_F=0 ready=half_mean_plus_max   still= 10.0 | machine=0/6 frames=6 | pin=1449.13 ready=22.49 still=0.0 | got=[[], [], [], [], [], []]
+{"report": "workspace\\experiment_log\\v2_stage7_fix1\\report_ab.json", "wall_seconds": 165.564}
+RC=0
