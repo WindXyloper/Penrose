@@ -1,6 +1,6 @@
 {
-  "sealed_at_utc": "2026-12-06T04:28:34Z",
-  "seal_reason": "v2.2.2 structural refactor: split wavepacket_mpu & test_remote, forest checkpoint registry, full-package AST gate (user approved in plan mode)",
+  "sealed_at_utc": "2026-12-07T14:00:23Z",
+  "seal_reason": "user-authorized 2026-12-07: .clinerules rewritten to Act-Mode autonomy + HANDOFF handoff-report protocol (rules 9/12/13 updated, rule 14 added, dual-model section replaced); other 12 sealed files content unchanged",
   "protected_files": {
     "penrose_v2/__init__.py": {
       "sha256": "22f28f859359b13d2a4c739f32282f0cb14d7a78bacac1fade8f53fb8f79e583",
@@ -63,8 +63,8 @@
       "os_readonly": true
     },
     ".clinerules": {
-      "sha256": "1d9149ab59f6ef6f8a85c0a49d8f7850f2c8c84fc0f538858959c7899f1613b1",
-      "size_bytes": 12909,
+      "sha256": "1af2dac8bd69920516485c5114a61443b3922e26777667dfbb43426469656334",
+      "size_bytes": 15856,
       "os_readonly": true
     }
   }
