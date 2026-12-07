@@ -6,8 +6,8 @@
 
 **最后更新**：2026-12-07（工作流改造轮）
 **当前版本**：`v2.2.4`（架构与行为；`penrose_v2/__init__.py.__version__` 仍为 `2.2.2`，见 §6）
-**HEAD commit**：`5bbc7b9` — `chore(workflow): Act-Mode 自治执行 + HANDOFF 交接报告协议`
-**上一个代码 commit**：`5da5f71` — `v2.2.4: 硬件总线复位初值消除 Stage-7 冷启动死区`
+**HEAD commit**：以 `git log --oneline -3` 为准；本文件补记时 HEAD 为 `e1cf215`（`docs(handoff): 补记工作流改造轮`）
+**本轮两个关键 commit**：`5bbc7b9` 工作流改造（.clinerules + 规则 14 + 本文件）→ `5da5f71` v2.2.4 代码修复
 **一句话状态**：Stage-7 的真机死锁已根除（T1 6/6、T3 3/3、B4 32/32），门禁仍 `stage_pass=false`，卡在 **T2 组合泛化**（held-out 0/8）与 **T3 微扰测量口径**两件事上。
 
 ---
