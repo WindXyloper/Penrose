@@ -1,0 +1,4450 @@
+{
+  "_meta": {
+    "device": "cpu",
+    "dim": 16,
+    "eta": 0.05,
+    "started_utc": "2026-12-08T12:02:08Z",
+    "python": "3.10.19",
+    "torch": "2.9.1+cu130",
+    "script": "probe_v23_beta.py",
+    "only": "all",
+    "wall_seconds": 11.69
+  },
+  "b1_1": {
+    "train_24": {
+      "hits": "24/24"
+    },
+    "held_out_8": {
+      "hits": "8/8",
+      "records": [
+        {
+          "inputs": [
+            0,
+            2,
+            3
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            0,
+            3,
+            5
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            0,
+            4,
+            4
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            0,
+            5,
+            2
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            1,
+            2,
+            3
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            1,
+            3,
+            4
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            1,
+            4,
+            2
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            1,
+            5,
+            5
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        }
+      ]
+    },
+    "oov_8": {
+      "hits": "8/8",
+      "records": [
+        {
+          "inputs": [
+            0,
+            6,
+            6
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            0,
+            7,
+            7
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            0,
+            6,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            0,
+            7,
+            6
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            1,
+            6,
+            6
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            1,
+            7,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            1,
+            6,
+            7
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        },
+        {
+          "inputs": [
+            1,
+            7,
+            6
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 11,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended"
+          ],
+          "num_ctx_packets": 1
+        }
+      ]
+    },
+    "all_40": "40/40",
+    "ctx_packets_values": [
+      1
+    ],
+    "commit_modes_sample": [
+      "appended"
+    ],
+    "max_idle_drift": 0.0,
+    "ticks_range": [
+      11,
+      11
+    ],
+    "timeouts": 0,
+    "frames_ok": 40,
+    "ablation_off": {
+      "all_40": "28/40",
+      "a_eq_b_wrong": "12/12",
+      "a_ne_b_wrong": "0/28"
+    },
+    "sample_records": [
+      {
+        "inputs": [
+          0,
+          2,
+          2
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "ticks": 11,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended"
+        ],
+        "num_ctx_packets": 1
+      },
+      {
+        "inputs": [
+          0,
+          2,
+          3
+        ],
+        "want": [
+          0
+        ],
+        "got": [
+          0
+        ],
+        "ok": true,
+        "ticks": 11,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended"
+        ],
+        "num_ctx_packets": 1
+      },
+      {
+        "inputs": [
+          0,
+          2,
+          4
+        ],
+        "want": [
+          0
+        ],
+        "got": [
+          0
+        ],
+        "ok": true,
+        "ticks": 11,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended"
+        ],
+        "num_ctx_packets": 1
+      },
+      {
+        "inputs": [
+          1,
+          7,
+          7
+        ],
+        "want": [
+          0
+        ],
+        "got": [
+          0
+        ],
+        "ok": true,
+        "ticks": 11,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended"
+        ],
+        "num_ctx_packets": 1
+      },
+      {
+        "inputs": [
+          1,
+          6,
+          7
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "ticks": 11,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended"
+        ],
+        "num_ctx_packets": 1
+      },
+      {
+        "inputs": [
+          1,
+          7,
+          6
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "ticks": 11,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended"
+        ],
+        "num_ctx_packets": 1
+      }
+    ],
+    "verdict": {
+      "train_24_of_24": true,
+      "held_out_8_of_8": true,
+      "oov_8_of_8": true,
+      "zero_idle_drift": true,
+      "no_timeouts": true,
+      "frames_all_ok": true,
+      "single_ctx_packet_per_episode": true,
+      "ablation_eq_b_all_wrong": true,
+      "ablation_ne_b_all_right": true
+    },
+    "pass": true
+  },
+  "b1_2": {
+    "regular": {
+      "hits": "56/56",
+      "false_positive": 0
+    },
+    "hard_interference_16": {
+      "hits": "16/16",
+      "false_positive": 0,
+      "records": [
+        {
+          "inputs": [
+            2,
+            3,
+            0,
+            3
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            2,
+            3,
+            1,
+            2
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            2,
+            4,
+            0,
+            4
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            2,
+            4,
+            1,
+            2
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            2,
+            5,
+            0,
+            5
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            2,
+            5,
+            1,
+            2
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            3,
+            2,
+            0,
+            2
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            3,
+            2,
+            1,
+            3
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            3,
+            4,
+            0,
+            4
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            3,
+            4,
+            1,
+            3
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            3,
+            5,
+            0,
+            5
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            3,
+            5,
+            1,
+            3
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            7,
+            0,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            7,
+            1,
+            6
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            6,
+            0,
+            6
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            6,
+            1,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        }
+      ]
+    },
+    "pure_oov_16": {
+      "hits": "16/16",
+      "records": [
+        {
+          "inputs": [
+            6,
+            6,
+            0,
+            6
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            6,
+            0,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            6,
+            1,
+            6
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            6,
+            1,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            7,
+            0,
+            6
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            7,
+            0,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            7,
+            1,
+            6
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            7,
+            1,
+            7
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            6,
+            0,
+            6
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            6,
+            0,
+            7
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            6,
+            1,
+            6
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            6,
+            1,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            7,
+            0,
+            6
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            7,
+            0,
+            7
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            7,
+            1,
+            6
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            7,
+            7,
+            1,
+            7
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        }
+      ]
+    },
+    "same_symbol_4": {
+      "hits": "4/4",
+      "records": [
+        {
+          "inputs": [
+            6,
+            6,
+            0,
+            6
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            6,
+            1,
+            6
+          ],
+          "want": [
+            1
+          ],
+          "got": [
+            1
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            6,
+            0,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        },
+        {
+          "inputs": [
+            6,
+            6,
+            1,
+            7
+          ],
+          "want": [
+            0
+          ],
+          "got": [
+            0
+          ],
+          "ok": true,
+          "ticks": 15,
+          "frame_ok": true,
+          "timeout": false,
+          "max_idle_drift": 0.0,
+          "commit_modes": [
+            "appended",
+            "appended"
+          ],
+          "num_ctx_packets": 2
+        }
+      ]
+    },
+    "ctx_packets_values": [
+      2
+    ],
+    "commit_modes_sample": [
+      "appended",
+      "appended"
+    ],
+    "max_idle_drift": 0.0,
+    "ticks_range": [
+      15,
+      15
+    ],
+    "timeouts": 0,
+    "frames_ok": "92/92",
+    "ablation_off_true_positives": "0/32",
+    "sample_records": [
+      {
+        "inputs": [
+          2,
+          2,
+          0,
+          2
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "ticks": 15,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended",
+          "appended"
+        ],
+        "num_ctx_packets": 2
+      },
+      {
+        "inputs": [
+          2,
+          2,
+          1,
+          2
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "ticks": 15,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended",
+          "appended"
+        ],
+        "num_ctx_packets": 2
+      },
+      {
+        "inputs": [
+          2,
+          3,
+          0,
+          2
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "ticks": 15,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended",
+          "appended"
+        ],
+        "num_ctx_packets": 2
+      },
+      {
+        "inputs": [
+          2,
+          3,
+          0,
+          3
+        ],
+        "want": [
+          0
+        ],
+        "got": [
+          0
+        ],
+        "ok": true,
+        "ticks": 15,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended",
+          "appended"
+        ],
+        "num_ctx_packets": 2
+      },
+      {
+        "inputs": [
+          2,
+          3,
+          1,
+          2
+        ],
+        "want": [
+          0
+        ],
+        "got": [
+          0
+        ],
+        "ok": true,
+        "ticks": 15,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended",
+          "appended"
+        ],
+        "num_ctx_packets": 2
+      },
+      {
+        "inputs": [
+          2,
+          4,
+          0,
+          4
+        ],
+        "want": [
+          0
+        ],
+        "got": [
+          0
+        ],
+        "ok": true,
+        "ticks": 15,
+        "frame_ok": true,
+        "timeout": false,
+        "max_idle_drift": 0.0,
+        "commit_modes": [
+          "appended",
+          "appended"
+        ],
+        "num_ctx_packets": 2
+      }
+    ],
+    "verdict": {
+      "regular_all_correct": true,
+      "hard_interference_zero_false_positive": true,
+      "hard_interference_all_correct": true,
+      "oov_all_correct": true,
+      "same_symbol_all_correct": true,
+      "two_ctx_packets_per_episode": true,
+      "zero_idle_drift": true,
+      "no_timeouts": true,
+      "frames_all_ok": true,
+      "ablation_all_true_positives_fail": true
+    },
+    "pass": true
+  },
+  "b1_3": {
+    "records": [
+      {
+        "tag": "turn1_write",
+        "phase": "write",
+        "inputs": [
+          2,
+          3,
+          0,
+          2
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "num_ctx_packets": 2,
+        "commit_modes": [
+          "appended",
+          "appended"
+        ],
+        "ticks": 15,
+        "timeout": false,
+        "max_idle_drift": 0.0
+      },
+      {
+        "tag": "turn1_query_slot0_2",
+        "phase": "query",
+        "inputs": [
+          6,
+          7,
+          0,
+          2
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "num_ctx_packets": 2,
+        "commit_modes": [
+          "flag_pulse",
+          "flag_pulse"
+        ],
+        "ticks": 15,
+        "timeout": false,
+        "max_idle_drift": 0.0
+      },
+      {
+        "tag": "turn1_query_slot1_3",
+        "phase": "query",
+        "inputs": [
+          6,
+          7,
+          1,
+          3
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "num_ctx_packets": 2,
+        "commit_modes": [
+          "flag_pulse",
+          "flag_pulse"
+        ],
+        "ticks": 15,
+        "timeout": false,
+        "max_idle_drift": 0.0
+      },
+      {
+        "tag": "turn2_write",
+        "phase": "write",
+        "inputs": [
+          4,
+          3,
+          0,
+          4
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "num_ctx_packets": 2,
+        "commit_modes": [
+          "appended",
+          "appended"
+        ],
+        "ticks": 15,
+        "timeout": false,
+        "max_idle_drift": 0.0
+      },
+      {
+        "tag": "turn2_query_slot0_4",
+        "phase": "query",
+        "inputs": [
+          6,
+          7,
+          0,
+          4
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "num_ctx_packets": 2,
+        "commit_modes": [
+          "flag_pulse",
+          "flag_pulse"
+        ],
+        "ticks": 15,
+        "timeout": false,
+        "max_idle_drift": 0.0
+      },
+      {
+        "tag": "turn2_query_slot0_2",
+        "phase": "query",
+        "inputs": [
+          6,
+          7,
+          0,
+          2
+        ],
+        "want": [
+          0
+        ],
+        "got": [
+          0
+        ],
+        "ok": true,
+        "num_ctx_packets": 2,
+        "commit_modes": [
+          "flag_pulse",
+          "flag_pulse"
+        ],
+        "ticks": 15,
+        "timeout": false,
+        "max_idle_drift": 0.0
+      },
+      {
+        "tag": "turn2_query_slot1_3",
+        "phase": "query",
+        "inputs": [
+          6,
+          7,
+          1,
+          3
+        ],
+        "want": [
+          1
+        ],
+        "got": [
+          1
+        ],
+        "ok": true,
+        "num_ctx_packets": 2,
+        "commit_modes": [
+          "flag_pulse",
+          "flag_pulse"
+        ],
+        "ticks": 15,
+        "timeout": false,
+        "max_idle_drift": 0.0
+      }
+    ],
+    "slots_after_turn1": [
+      {
+        "key_level": -64.0,
+        "center": [
+          64,
+          0,
+          -64,
+          0,
+          32,
+          32,
+          -32,
+          -32,
+          32,
+          32,
+          -32,
+          -32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "key_level": 64.0,
+        "center": [
+          64,
+          0,
+          64,
+          48,
+          32,
+          -32,
+          -32,
+          32,
+          32,
+          -32,
+          -32,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "selective_erase_removed": 1,
+    "slots_after_selective_erase": [
+      {
+        "key_level": 64.0,
+        "center": [
+          64,
+          0,
+          64,
+          48,
+          32,
+          -32,
+          -32,
+          32,
+          32,
+          -32,
+          -32,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "remaining_erase_removed": 1,
+    "slots_after_turn2": [
+      {
+        "key_level": -64.0,
+        "center": [
+          64,
+          0,
+          -64,
+          0,
+          32,
+          32,
+          32,
+          32,
+          -32,
+          -32,
+          -32,
+          -32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "key_level": 64.0,
+        "center": [
+          64,
+          0,
+          64,
+          48,
+          32,
+          -32,
+          -32,
+          32,
+          32,
+          -32,
+          -32,
+          32,
+          0,
+          0,
+          0,
+          0
+        ],
+        "payload": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "repeat_read_precharge_evidence": {
+      "first_ticks": 15,
+      "second_ticks": 64,
+      "second_timeout": true,
+      "second_commit_modes": [
+        "replaced_by_key",
+        "flag_pulse"
+      ],
+      "second_emitted": []
+    },
+    "max_idle_drift": 0.0,
+    "verdict": {
+      "turn1_two_packets": true,
+      "turn1_queries_correct": true,
+      "selective_erase_removed_exactly_one": true,
+      "slot1_packet_bitwise_untouched": true,
+      "turn2_slot0_matches_new": true,
+      "turn2_slot0_forgets_old": true,
+      "turn2_slot1_intact": true,
+      "turn2_two_packets": true,
+      "zero_idle_drift": true
+    },
+    "pass": true
+  },
+  "b2a": {
+    "baseline": {
+      "p1_records": [
+        {
+          "start": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "final": [
+            0,
+            -24,
+            -1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "err": 1.0,
+          "ok": false
+        },
+        {
+          "start": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "final": [
+            0,
+            -24,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "err": 0.0,
+          "ok": true
+        },
+        {
+          "start": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            -64,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "final": [
+            0,
+            -24,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "err": 0.0,
+          "ok": true
+        }
+      ],
+      "p1_exact": 2,
+      "p1_within_pin_scale": 3,
+      "p1_max_err": 1.0,
+      "p2_trajectory": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          -24,
+          -1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "p2_err_to_y_new": 48.010415536631214,
+      "p2_corrected": false
+    },
+    "stiffness_anchor_count": 6,
+    "excluded_old_path_anchors": 2,
+    "arms": {
+      "rigid_overwrite": {
+        "gain": null,
+        "hub_displacement": 0.0,
+        "z1_displacement": 0.0,
+        "stiffness": {
+          "z1_init": 4.5740512378090905,
+          "hub": 439.8597822718738
+        },
+        "after_merge": {
+          "p1_records": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                6,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 30.01666203960727,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -15,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 9.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -15,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 9.0,
+              "ok": false
+            }
+          ],
+          "p1_exact": 0,
+          "p1_within_pin_scale": 0,
+          "p1_max_err": 30.01666203960727,
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              6,
+              -1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 18.027756377319946,
+          "p2_corrected": false
+        }
+      },
+      "gain_0": {
+        "gain": 0.0,
+        "hub_displacement": 23.790754506740637,
+        "z1_displacement": 11.224972160321824,
+        "stiffness": {
+          "z1_init": 1.0,
+          "hub": 1.0,
+          "z2_star": 1.0
+        },
+        "energy_before": 2337.173793166756,
+        "energy_after": 792.8537426323062,
+        "detour_accepted": false,
+        "after_merge": {
+          "p1_records": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            }
+          ],
+          "p1_exact": 0,
+          "p1_within_pin_scale": 3,
+          "p1_max_err": 1.0,
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              11,
+              -2,
+              0,
+              0,
+              0,
+              63,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              22,
+              55,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 0.0,
+          "p2_corrected": true
+        }
+      },
+      "gain_2": {
+        "gain": 2.0,
+        "hub_displacement": 26.019223662515376,
+        "z1_displacement": 12.529964086141668,
+        "stiffness": {
+          "z1_init": 1.035740512378091,
+          "hub": 5.388597822718738,
+          "z2_star": 1.7959834182092866
+        },
+        "energy_before": 12594.089608936532,
+        "energy_after": 1205.332518771312,
+        "detour_accepted": true,
+        "after_merge": {
+          "p1_records": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            }
+          ],
+          "p1_exact": 0,
+          "p1_within_pin_scale": 3,
+          "p1_max_err": 1.0,
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              -3,
+              0,
+              0,
+              0,
+              62,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              54,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 0.0,
+          "p2_corrected": true
+        }
+      },
+      "gain_10": {
+        "gain": 10.0,
+        "hub_displacement": 27.313000567495326,
+        "z1_displacement": 12.529964086141668,
+        "stiffness": {
+          "z1_init": 1.1787025618904545,
+          "hub": 22.94298911359369,
+          "z2_star": 4.5504844044881985
+        },
+        "energy_before": 53621.752872015626,
+        "energy_after": 2587.4984871570277,
+        "detour_accepted": true,
+        "after_merge": {
+          "p1_records": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            }
+          ],
+          "p1_exact": 0,
+          "p1_within_pin_scale": 3,
+          "p1_max_err": 1.0,
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              -3,
+              0,
+              0,
+              0,
+              62,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              25,
+              53,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 0.0,
+          "p2_corrected": true
+        }
+      },
+      "gain_50": {
+        "gain": 50.0,
+        "hub_displacement": 27.331300737432898,
+        "z1_displacement": 12.529964086141668,
+        "stiffness": {
+          "z1_init": 1.8935128094522726,
+          "hub": 110.71494556796846,
+          "z2_star": 18.724215592117574
+        },
+        "energy_before": 258760.06918741114,
+        "energy_after": 9099.028374784448,
+        "detour_accepted": true,
+        "after_merge": {
+          "p1_records": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            }
+          ],
+          "p1_exact": 0,
+          "p1_within_pin_scale": 3,
+          "p1_max_err": 1.0,
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              12,
+              -3,
+              0,
+              0,
+              0,
+              62,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              25,
+              53,
+              0,
+              -1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 0.0,
+          "p2_corrected": true
+        }
+      },
+      "gain_200": {
+        "gain": 200.0,
+        "hub_displacement": 28.653097563788805,
+        "z1_displacement": 11.575836902790225,
+        "stiffness": {
+          "z1_init": 4.5740512378090905,
+          "hub": 439.8597822718738,
+          "z2_star": 63.92013851293727
+        },
+        "energy_before": 1028028.7553701443,
+        "energy_after": 33319.29898617444,
+        "detour_accepted": true,
+        "after_merge": {
+          "p1_records": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            }
+          ],
+          "p1_exact": 0,
+          "p1_within_pin_scale": 3,
+          "p1_max_err": 1.0,
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              11,
+              -3,
+              0,
+              0,
+              0,
+              62,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              26,
+              52,
+              0,
+              -1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 0.0,
+          "p2_corrected": true
+        }
+      },
+      "gain_1000": {
+        "gain": 1000.0,
+        "hub_displacement": 28.653097563788805,
+        "z1_displacement": 11.575836902790225,
+        "stiffness": {
+          "z1_init": 18.870256189045453,
+          "hub": 2195.298911359369,
+          "z2_star": 315.60069256468637
+        },
+        "energy_before": 5130795.081678053,
+        "energy_after": 162404.9927785061,
+        "detour_accepted": true,
+        "after_merge": {
+          "p1_records": [
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                -1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            },
+            {
+              "start": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                -64,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "final": [
+                0,
+                -24,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              "err": 1.0,
+              "ok": false
+            }
+          ],
+          "p1_exact": 0,
+          "p1_within_pin_scale": 3,
+          "p1_max_err": 1.0,
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              11,
+              -3,
+              0,
+              0,
+              0,
+              62,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              26,
+              52,
+              0,
+              -1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 0.0,
+          "p2_corrected": true
+        }
+      }
+    },
+    "phase_gains": [
+      0.0,
+      2.0,
+      10.0,
+      50.0,
+      200.0,
+      1000.0
+    ],
+    "phase_p1_max_err": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "phase_p1_exact": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "phase_hub_displacement": [
+      23.790754506740637,
+      26.019223662515376,
+      27.313000567495326,
+      27.331300737432898,
+      28.653097563788805,
+      28.653097563788805
+    ],
+    "verdict": {
+      "baseline_p1_within_pin_scale": true,
+      "baseline_p2_not_y_new": true,
+      "rigid_overwrite_degrades_p1": true,
+      "gain200_p1_within_pin_scale": true,
+      "gain200_p2_corrected": true,
+      "p1_err_non_increasing_with_gain": true,
+      "hub_displacement_grows_with_gain": true
+    },
+    "pass_core": true
+  },
+  "b2b": {
+    "baseline": {
+      "p1_mid_err": [
+        0.0,
+        0.0
+      ],
+      "p1_mid_retained": "2/2",
+      "p1_end_err": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "p1_end_retained": "3/3",
+      "p2_trajectory": [
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          -24,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ],
+      "p2_err_to_y_new": 48.0,
+      "p2_err_to_y_old": 0.0
+    },
+    "stiffness": {
+      "values": [
+        6.408512954441824,
+        6.408512954441824,
+        306.37889073660006,
+        306.3788907366001,
+        63.160399192499
+      ],
+      "labels": [
+        "entry",
+        "z1",
+        "z2",
+        "z3",
+        "y_new"
+      ],
+      "anchor_count": 7
+    },
+    "arms": {
+      "gain_0": {
+        "gain": 0.0,
+        "z1_displacement": 8.306623862918075,
+        "z2_displacement": 15.968719422671311,
+        "z3_displacement": 25.573423705088842,
+        "energy_before": 2303.9784431173907,
+        "energy_after": 708.1943486592535,
+        "after_merge": {
+          "p1_mid_err": [
+            0.0,
+            0.0
+          ],
+          "p1_mid_retained": "2/2",
+          "p1_end_err": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "p1_end_retained": "3/3",
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              8,
+              -1,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              -2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              15,
+              -2,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              59,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              23,
+              53,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              2,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 0.0,
+          "p2_err_to_y_old": 48.0
+        }
+      },
+      "gain_300": {
+        "gain": 300.0,
+        "z1_displacement": 11.357816691600547,
+        "z2_displacement": 23.62202362203543,
+        "z3_displacement": 27.0,
+        "energy_before": 705890.3592490285,
+        "energy_after": 24668.5869610834,
+        "after_merge": {
+          "p1_mid_err": [
+            0.0,
+            0.0
+          ],
+          "p1_mid_retained": "2/2",
+          "p1_end_err": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "p1_end_retained": "3/3",
+          "p2_trajectory": [
+            [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              64,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              10,
+              0,
+              0,
+              0,
+              0,
+              62,
+              0,
+              0,
+              0,
+              -5,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              19,
+              1,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              50,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              52,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              3,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              24,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "p2_err_to_y_new": 0.0,
+          "p2_err_to_y_old": 48.0
+        }
+      }
+    },
+    "zero_frequency_audit": {
+      "max_stiffness_delta": 0.0,
+      "chain_bitwise_equal": true
+    },
+    "verdict": {
+      "baseline_p1_mid_2_of_2": true,
+      "baseline_p1_end_3_of_3": true,
+      "baseline_p2_goes_y_old": true,
+      "gain300_p2_reaches_y_new": true,
+      "gain300_upstream_moves_most": false,
+      "zero_frequency_delta_zero": true,
+      "zero_frequency_chain_bitwise": true
+    },
+    "pass_core": true
+  },
+  "b3a": {
+    "arms": {
+      "fista": {
+        "debiased_refit": false,
+        "rel_err": 0.0038146584601072434,
+        "fista_rel_err": null,
+        "iters": 129.0,
+        "phi_rank": 10,
+        "norms": {
+          "f": 35.877796465959605,
+          "e": 39.87983330955292,
+          "d": 47.72692436935238,
+          "junk_1": 1e-12,
+          "g": 47.7269243605194,
+          "junk_2": 1e-12
+        },
+        "norms_exact": {
+          "f": 35.877796465959605,
+          "e": 39.87983330955292,
+          "d": 47.72692436935238,
+          "junk_1": 0.0,
+          "g": 47.7269243605194,
+          "junk_2": 0.0
+        },
+        "commutativity": {
+          "max_field_diff": 0.0,
+          "relative_field_error": 0.0,
+          "int8_io_equal": true,
+          "num_probes": 56
+        },
+        "idempotency": {
+          "max_field_diff": 0.0,
+          "relative_field_error": 0.0,
+          "int8_io_equal": true,
+          "num_probes": 56
+        },
+        "erase_B": {
+          "norms": {
+            "f": 35.88426110729343,
+            "e": 39.88848897905828,
+            "d": 47.799198929703756,
+            "junk_1": 0.0,
+            "g": 0.0,
+            "junk_2": 0.0
+          },
+          "vs_independent_A": {
+            "max_field_diff": 1.4210854715202004e-14,
+            "relative_field_error": 2.9654407837859096e-16,
+            "int8_io_equal": true,
+            "num_probes": 40
+          }
+        },
+        "erase_A": {
+          "norms": {
+            "f": 35.88426110871895,
+            "e": 39.888488982568894,
+            "d": 0.0,
+            "junk_1": 0.0,
+            "g": 47.79919895546046,
+            "junk_2": 0.0
+          },
+          "vs_independent_B": {
+            "max_field_diff": 7.105427357601002e-15,
+            "relative_field_error": 1.4827203919551346e-16,
+            "int8_io_equal": true,
+            "num_probes": 40
+          }
+        }
+      },
+      "debiased_ridge_1e-10": {
+        "debiased_refit": true,
+        "rel_err": 3.42285019914881e-10,
+        "fista_rel_err": 0.0038146584601072434,
+        "iters": 129.0,
+        "phi_rank": 10,
+        "norms": {
+          "f": 35.99999999125161,
+          "e": 39.999999990412,
+          "d": 47.99999997395019,
+          "junk_1": 1e-12,
+          "g": 47.99999997395019,
+          "junk_2": 1e-12
+        },
+        "norms_exact": {
+          "f": 35.99999999125161,
+          "e": 39.999999990412,
+          "d": 47.99999997395019,
+          "junk_1": 0.0,
+          "g": 47.99999997395019,
+          "junk_2": 0.0
+        },
+        "commutativity": {
+          "max_field_diff": 0.0,
+          "relative_field_error": 0.0,
+          "int8_io_equal": true,
+          "num_probes": 56
+        },
+        "idempotency": {
+          "max_field_diff": 0.0,
+          "relative_field_error": 0.0,
+          "int8_io_equal": true,
+          "num_probes": 56
+        },
+        "erase_B": {
+          "norms": {
+            "f": 35.9999999917208,
+            "e": 39.999999991132974,
+            "d": 47.99999998087332,
+            "junk_1": 0.0,
+            "g": 0.0,
+            "junk_2": 0.0
+          },
+          "vs_independent_A": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 40
+          }
+        },
+        "erase_A": {
+          "norms": {
+            "f": 35.9999999917208,
+            "e": 39.999999991132974,
+            "d": 0.0,
+            "junk_1": 0.0,
+            "g": 47.99999998087332,
+            "junk_2": 0.0
+          },
+          "vs_independent_B": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 40
+          }
+        }
+      },
+      "debiased_ridge_1e-12": {
+        "debiased_refit": true,
+        "rel_err": 3.422628271125056e-12,
+        "fista_rel_err": 0.0038146584601072434,
+        "iters": 129.0,
+        "phi_rank": 10,
+        "norms": {
+          "f": 35.99999999991253,
+          "e": 39.99999999990417,
+          "d": 47.999999999739494,
+          "junk_1": 1e-12,
+          "g": 47.9999999997395,
+          "junk_2": 1e-12
+        },
+        "norms_exact": {
+          "f": 35.99999999991253,
+          "e": 39.99999999990417,
+          "d": 47.999999999739494,
+          "junk_1": 0.0,
+          "g": 47.9999999997395,
+          "junk_2": 0.0
+        },
+        "commutativity": {
+          "max_field_diff": 0.0,
+          "relative_field_error": 0.0,
+          "int8_io_equal": true,
+          "num_probes": 56
+        },
+        "idempotency": {
+          "max_field_diff": 0.0,
+          "relative_field_error": 0.0,
+          "int8_io_equal": true,
+          "num_probes": 56
+        },
+        "erase_B": {
+          "norms": {
+            "f": 35.999999999917215,
+            "e": 39.99999999991135,
+            "d": 47.99999999980872,
+            "junk_1": 0.0,
+            "g": 0.0,
+            "junk_2": 0.0
+          },
+          "vs_independent_A": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 40
+          }
+        },
+        "erase_A": {
+          "norms": {
+            "f": 35.999999999917215,
+            "e": 39.99999999991135,
+            "d": 0.0,
+            "junk_1": 0.0,
+            "g": 47.99999999980872,
+            "junk_2": 0.0
+          },
+          "vs_independent_B": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 40
+          }
+        }
+      }
+    },
+    "verdict": {
+      "fista_rel_err_around_3e_3": true,
+      "debiased_rel_err_lt_1e_10": true,
+      "default_ridge_1e_10_floor_is_ridge": true,
+      "debiased_kills_g_and_junk_exactly": true,
+      "debiased_keeps_d_e_f": true,
+      "debiased_erase_B_matches_A": true,
+      "debiased_erase_A_matches_B": true,
+      "debiased_commutativity": true,
+      "debiased_idempotency": true
+    },
+    "pass": true
+  },
+  "b3b": {
+    "curve": [
+      {
+        "shift": 64,
+        "col_cos": 0.0,
+        "cond": 4.889176861042876,
+        "phi_rank": 6,
+        "norm_d": 47.99999998087332,
+        "norm_junk": 0.0,
+        "junk_apoptosed": true,
+        "debiased_rel_err": 2.5795418267711746e-10
+      },
+      {
+        "shift": 32,
+        "col_cos": 0.6324555320336757,
+        "cond": 133.4153630424482,
+        "phi_rank": 6,
+        "norm_d": 47.99999998087332,
+        "norm_junk": 0.0,
+        "junk_apoptosed": true,
+        "debiased_rel_err": 2.5795418267711746e-10
+      },
+      {
+        "shift": 16,
+        "col_cos": 0.9999999999999999,
+        "cond": 2.1726329241071554,
+        "phi_rank": 5,
+        "norm_d": 47.99999998087332,
+        "norm_junk": 0.0,
+        "junk_apoptosed": true,
+        "debiased_rel_err": 2.5795418267711746e-10
+      },
+      {
+        "shift": 8,
+        "col_cos": 1.0,
+        "cond": 2.1947058600161635,
+        "phi_rank": 5,
+        "norm_d": 29.73076294998772,
+        "norm_junk": 23.30573858515035,
+        "junk_apoptosed": false,
+        "debiased_rel_err": 2.06325319173721e-10
+      },
+      {
+        "shift": 4,
+        "col_cos": 1.0000000000000002,
+        "cond": 2.243993966893703,
+        "phi_rank": 5,
+        "norm_d": 25.459108604492943,
+        "norm_junk": 23.955604424255355,
+        "junk_apoptosed": false,
+        "debiased_rel_err": 1.964453457813006e-10
+      },
+      {
+        "shift": 2,
+        "col_cos": 1.0,
+        "cond": 2.2621631157775113,
+        "phi_rank": 5,
+        "norm_d": 24.365261686247692,
+        "norm_junk": 23.997167039702834,
+        "junk_apoptosed": false,
+        "debiased_rel_err": 1.9408967737015039e-10
+      },
+      {
+        "shift": 1,
+        "col_cos": 1.0000000000000002,
+        "cond": 2.2671342560239425,
+        "phi_rank": 5,
+        "norm_d": 24.091320645012406,
+        "norm_junk": 23.999815000245782,
+        "junk_apoptosed": false,
+        "debiased_rel_err": 1.9351158812199384e-10
+      },
+      {
+        "shift": 0,
+        "col_cos": 1.0,
+        "cond": 2.1974912888831755,
+        "phi_rank": 5,
+        "norm_d": 47.99999998087332,
+        "norm_junk": 47.99999998087332,
+        "junk_apoptosed": false,
+        "debiased_rel_err": 2.5795418267711746e-10
+      }
+    ],
+    "verdict": {
+      "far_junk_apoptoses": true,
+      "collinear_junk_shares_weight": true,
+      "rel_err_always_lt_1e_9": true,
+      "col_cos_monotone_increasing": true
+    },
+    "pass": true
+  },
+  "gate_rc": 0
+}

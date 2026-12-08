@@ -39,6 +39,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 import torch
 
 from .sequence_trainer import ModularField
+from .mpu_engine import PenroseV2Machine
 from .torus_math import torus_add, torus_diff
 from .wavepacket_algebra import packet_key
 from .wavepacket_layer import (
@@ -259,6 +260,28 @@ class SessionWavepacketWriter:
             return None
         return int(torch.nonzero(hit, as_tuple=False)[0].item())
 
+    def _key_index(
+        self,
+        center: torch.Tensor,
+        kappa_axis: torch.Tensor,
+        key_dims: Sequence[int],
+    ) -> Optional[int]:
+        """按「键维」查同 κ 的已有波包（局内选择性覆写：只换被指定槽位的那一颗）。"""
+        layer = self.ctx_layer
+        if int(layer.num_packets) == 0:
+            return None
+        dims = [int(d) for d in key_dims]
+        probe_c = center.to(torch.float64).reshape(1, self.dim)
+        probe_k = kappa_axis.to(torch.float64).reshape(1, self.dim)
+        hit_kappa = (layer.kappa_axis - probe_k).abs().max(dim=-1).values < 1e-9
+        hit_key = (
+            (layer.centers[:, dims] - probe_c[:, dims]).abs().max(dim=-1).values < 1e-9
+        )
+        hit = hit_kappa & hit_key
+        if not bool(hit.any()):
+            return None
+        return int(torch.nonzero(hit, as_tuple=False)[0].item())
+
     def commit_residual(
         self,
         base_layer: Optional[TorusWavepacketLayer],
@@ -328,6 +351,10 @@ class SessionWavepacketWriter:
         kappa_obl: Optional[torch.Tensor] = None,
         oblique_a: Optional[torch.Tensor] = None,
         replace_existing: bool = False,
+        wildcard_dims: Sequence[int] = (),
+        code_dims: Sequence[int] = (),
+        code_kappa: float = 0.0,
+        replace_key_dims: Optional[Sequence[int]] = None,
     ) -> Dict[str, object]:
         """
         指认脉冲写（`V1-B` 的 S3 定律）：载荷是**显式几何标志**而非状态残差。
@@ -342,7 +369,16 @@ class SessionWavepacketWriter:
         任何「b 恰好等于某个历史 a」都会被误判成匹配 —— 那不是 `b == a`，
         而是 `b ∈ 历史 a 集合`。会话层保存的只能是**当前这一个** a 的几何副本。
         """
-        kappa = kappa_axis.to(torch.float64).reshape(self.dim).to(self.device)
+        kappa = kappa_axis.to(torch.float64).reshape(self.dim).to(self.device).clone()
+        # 几何口径策略（全部可由硬件常量 / 真空定律推出，零任务语义）：
+        #   wildcard_dims —— 相位等「时钟维」不参与身份判定，κ 强制 0（否则同一 a 的读拍与比较拍
+        #                    共用同一几何，会在读拍提前点火）；
+        #   code_dims/κ   —— 码维比较容差：不同码必在 |code_dims|/2 个维上互反 ±64，
+        #                    Q = (|code_dims|/2)·κ 必须 > ln(1/η) = 2.996；κ=4 ⇒ Q=8（余量 2.7 个数量级）。
+        if len(wildcard_dims) > 0:
+            kappa[list(int(d) for d in wildcard_dims)] = 0.0
+        if len(code_dims) > 0 and float(code_kappa) > 0.0:
+            kappa[list(int(d) for d in code_dims)] = float(code_kappa)
         index = self._signature_index(center, kappa)
         if index is not None:
             record = {
@@ -352,6 +388,27 @@ class SessionWavepacketWriter:
             }
             self.write_log.append(dict(record))
             return record
+        if replace_key_dims is not None:
+            key_index = self._key_index(center, kappa, replace_key_dims)
+            if key_index is not None:
+                with torch.no_grad():
+                    self.ctx_layer.centers[key_index] = (
+                        center.to(torch.float64).reshape(self.dim).to(self.device)
+                    )
+                    self.ctx_layer.weights[key_index] = (
+                        payload.to(torch.float64).reshape(self.dim).to(self.device)
+                    )
+                    self.ctx_layer.weights[int(self.ctx_layer.num_packets) + key_index] = (
+                        torch.zeros(self.dim, dtype=torch.float64, device=self.device)
+                    )
+                record = {
+                    "written": True,
+                    "mode": "replaced_by_key",
+                    "key_dims": [int(d) for d in replace_key_dims],
+                    "num_ctx_packets": int(self.ctx_layer.num_packets),
+                }
+                self.write_log.append(dict(record))
+                return record
         if replace_existing and int(self.ctx_layer.num_packets) > 0:
             with torch.no_grad():
                 self.ctx_layer.centers[0] = (
@@ -386,6 +443,51 @@ class SessionWavepacketWriter:
         }
         self.write_log.append(dict(record))
         return record
+
+    def erase_by_key(
+        self, key_dims: Sequence[int], key_levels: Sequence[float]
+    ) -> int:
+        """
+        硬件擦除命令：按键维删除匹配的 S3 波包，返回删除颗数（与 `wavepacket_algebra`
+        的擦除律同一语义，逐 bit 保持其余波包的几何与载荷）。
+
+        为什么需要它：线性场的**唯一写律是"加"**。若新几何与旧几何不同（`code(a1) ≠ code(a3)`），
+        「就地覆写」在数学上不可能——追加后两颗波包会在同一比较拍同时点火（又退回集合隶属）。
+        因此「选择性覆写」的真实硬件形态是 `erase(slot) + commit(slot)`，擦除按**键维**定位，
+        与另一槽位严格无关。
+        """
+        layer = self.ctx_layer
+        total = int(layer.num_packets)
+        if total == 0:
+            return 0
+        dims = [int(d) for d in key_dims]
+        probe = torch.tensor([float(v) for v in key_levels], dtype=torch.float64)
+        keep = [
+            i
+            for i in range(total)
+            if not bool(torch.allclose(layer.centers[i, dims].cpu(), probe, atol=1e-9))
+        ]
+        if len(keep) == total:
+            return 0
+        rebuilt = self._blank_layer()
+        for i in keep:
+            append_wavepacket_preserving_weights(
+                rebuilt,
+                center=layer.centers[i],
+                omega=layer.omega[i],
+                kappa_axis=layer.kappa_axis[i],
+                oblique_a=layer.oblique_a[i],
+                kappa_obl=layer.kappa_obl[i],
+                cos_weight=layer.weights[i],
+                sin_weight=layer.weights[total + i],
+                geometric_gate=bool(layer.geometric_gate[i].item()),
+            )
+        self.ctx_layer = rebuilt
+        removed = total - len(keep)
+        self.write_log.append(
+            {"written": False, "reason": "erase_by_key", "removed": removed, "num_ctx_packets": len(keep)}
+        )
+        return removed
 
     def as_field(self) -> ModularField:
         """把 S3 直接挂到原生真机：`machine.attach_ctx_field(writer.as_field())`。"""
@@ -446,6 +548,40 @@ class GeometricStiffnessElasticChain:
         u_uniq, v_uniq = canonicalize_unique_samples(ref_u, ref_v)
         return u_uniq.to(self.device), v_uniq.to(self.device)
 
+    def filter_out_anchors(
+        self,
+        u_uniq: torch.Tensor,
+        v_uniq: torch.Tensor,
+        exclude_u: torch.Tensor,
+        tol: int = 0,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """
+        从刚度锚点集里**严格剔除**待纠错的旧路径锚点（集合差，零频次 / 零顺序）。
+
+        实现口径：`int8` 行字节串哈希集合差，`tol` 只作为「容差阅口」保留（默认 0 = 逐字节精确）。
+        为什么必须排除：P2 自己那条旧约束若参与刚度布点，会把 `z1_init` 抬成假的高刚度峰，
+        于是「上游较软」这个前提被人为破坏，2 跳归因实验就变成自证。
+        """
+        if int(exclude_u.numel()) == 0:
+            return u_uniq, v_uniq
+        u_host = u_uniq.to(torch.int8).to("cpu").contiguous()
+        ex_host = exclude_u.to(torch.int8).reshape(-1, self.dim).to("cpu").contiguous()
+        excluded = {u_host_byte for u_host_byte in (row.numpy().tobytes() for row in ex_host)}
+        if int(tol) > 0:
+            # 容差阅口：把与任一旧锚点的每维环面差都 ≤ tol 的行也剔除
+            deltas = torus_diff(u_host.unsqueeze(1), ex_host.unsqueeze(0)).abs()
+            near = deltas.max(dim=-1).values <= int(tol)
+            keep_mask = ~near.any(dim=-1)
+            keep = [i for i in range(int(u_host.shape[0])) if bool(keep_mask[i].item())]
+        else:
+            keep = [
+                i
+                for i in range(int(u_host.shape[0]))
+                if u_host[i].numpy().tobytes() not in excluded
+            ]
+        idx = torch.tensor(keep, dtype=torch.long, device=self.device)
+        return u_uniq.to(self.device)[idx], v_uniq.to(self.device)[idx]
+
     def stiffness_at(
         self, points: torch.Tensor, u_uniq: torch.Tensor, v_uniq: torch.Tensor
     ) -> torch.Tensor:
@@ -475,6 +611,7 @@ class GeometricStiffnessElasticChain:
         steps: int = 250,
         lr: float = 0.8,
         detour_probe_amp: float = 28.0,
+        include_entry_pair: bool = False,
     ) -> Dict[str, object]:
         """
         冻结场上的最小作用量松弛（确定性 Adam，零随机源，`field` 参数严格冻结）。
@@ -558,7 +695,8 @@ class GeometricStiffnessElasticChain:
         relaxed_i8 = _to_int8(chain_new)
         init_i8 = _to_int8(chain)
         local_pairs: List[Tuple[torch.Tensor, torch.Tensor]] = []
-        for k in range(1, hops):
+        pair_start = 0 if bool(include_entry_pair) else 1
+        for k in range(pair_start, hops):
             step_vec = torus_diff(relaxed_i8[k + 1], relaxed_i8[k]).to(torch.float64)
             local_pairs.append((relaxed_i8[k].clone(), step_vec))
         step_deltas: List[float] = []
@@ -713,8 +851,15 @@ class TwoLevelKnowledgeLedger:
         self,
         extra_atom_layers: Sequence[TorusWavepacketLayer] = (),
         prune_apoptosed: bool = False,
+        debiased_refit: bool = False,
+        refit_ridge: float = 1e-10,
     ) -> Tuple[TorusWavepacketLayer, Dict[str, object]]:
-        """测度空间稀疏凸编译：返回 `(compiled_layer, diag)`。"""
+        """测度空间稀疏凸编译：返回 `(compiled_layer, diag)`。
+
+        `debiased_refit=True` 走 **Post-LASSO 两段无偏编译**：Stage 1 用 Group-L1 选存活支撑
+        （凋亡原子的权重行严格为 0），Stage 2 只在存活原子上解一次极小岭回归（`refit_ridge`），
+        于是 `rel_err` 从 λ 的收缩偏置（~3e-3）降到数值精度，而凋亡行保持**精确 0.0**。
+        """
         u_act, v_act = self.active_constraints()
         sources: List[TorusWavepacketLayer] = list(self.chunk_atoms.values())
         sources.extend([layer for layer in extra_atom_layers if layer is not None])
@@ -756,18 +901,60 @@ class TwoLevelKnowledgeLedger:
         )
         alive = norms > self.apoptosis_tol
         atom_tags = [hashlib_key(key) for key in keys]
+        fista_rel_err = float(solver["rel_err"])
+        debiased_rel_err: Optional[float] = None
+        if debiased_refit:
+            keep = [i for i in range(m) if bool(alive[i].item())]
+            weights_unbiased = torch.zeros_like(pool.weights)
+            if keep:
+                keep_t = torch.tensor(keep, dtype=torch.long, device=phi.device)
+                cols = torch.cat([phi[:, keep_t], phi[:, m + keep_t]], dim=-1)
+                n_act = float(max(1, int(phi.shape[0])))
+                gram = (cols.t() @ cols) / n_act
+                eye = torch.eye(int(cols.shape[1]), dtype=torch.float64, device=phi.device)
+                rhs = (cols.t() @ v_act) / n_act
+                w_sub = torch.linalg.solve(gram + float(refit_ridge) * eye, rhs)
+                k_alive = len(keep)
+                with torch.no_grad():
+                    weights_unbiased[keep_t] = w_sub[:k_alive]
+                    weights_unbiased[m + keep_t] = w_sub[k_alive:]
+            with torch.no_grad():
+                pool.weights = weights_unbiased.to(pool.device)
+            resid = phi @ weights_unbiased - v_act
+            debiased_rel_err = float(resid.norm().item()) / max(1e-12, float(v_act.norm().item()))
+            norms = torch.sqrt(
+                (pool.weights[:m] * pool.weights[:m]).sum(dim=-1)
+                + (pool.weights[m : 2 * m] * pool.weights[m : 2 * m]).sum(dim=-1)
+                + _TINY
+            )
+            alive = norms > self.apoptosis_tol
         diag.update(
             {
                 "atom_norms": [float(x) for x in norms.tolist()],
+                # 「精确凋亡」判据必须用**不带 epsilon** 的原生范数：sqrt(0) = 0.0，
+                # 而 `norms` 里为了梯度安全加了 _TINY，会让死原子的读数变成 1e-12。
+                "atom_norms_exact": [
+                    float(
+                        torch.sqrt(
+                            (pool.weights[i] * pool.weights[i]).sum()
+                            + (pool.weights[m + i] * pool.weights[m + i]).sum()
+                        ).item()
+                    )
+                    for i in range(m)
+                ],
                 "alive": [bool(x) for x in alive.tolist()],
                 "apoptosed": [tag for tag, ok in zip(atom_tags, alive.tolist()) if not ok],
                 "atom_tags": atom_tags,
                 "iters": float(solver["iters"]),
-                "rel_err": float(solver["rel_err"]),
+                "rel_err": float(debiased_rel_err if debiased_rel_err is not None else fista_rel_err),
                 "objective": float(solver["objective"]),
                 "zero_packets": float(solver["zero_packets"]),
             }
         )
+        if debiased_refit:
+            diag["fista_rel_err"] = fista_rel_err
+            diag["debiased_rel_err"] = float(debiased_rel_err or 0.0)
+            diag["refit_ridge"] = float(refit_ridge)
         if prune_apoptosed:
             compact, kept_tags = self._prune(pool, alive, atom_tags)
             diag["kept_atoms"] = kept_tags
@@ -922,3 +1109,132 @@ def solve_group_lasso_fista(
         "zero_packets": float(int((norms <= 1e-3).sum().item())),
     }
     return w.detach(), diag
+
+
+# ---------------------------------------------------------------------------- #
+# 4. 引擎原生拍末 `<commit>` 写钩子（`PenroseV23Machine`）
+# ---------------------------------------------------------------------------- #
+class PenroseV23Machine(PenroseV2Machine):
+    r"""
+    在**不改父类一个字节**的前提下，把符号盲 S3 写机制内建成 `tick()` 的拍末钩子。
+
+    物理时序（关键，不可交换）
+    ------------------------
+    1. `h_before = self.h.clone()`
+    2. `info = super().tick()` —— 取址 / MMIO / 纯线性叠加 / `IDLE_WFI` / `VACUUM_RESET`
+       全部沿用原生逻辑（一个字都不重写）；
+    3. 若本拍消费了 `<listen>` 输入脉冲：`writer.latch_anchor(self.h)` 锁存脉冲**落地后**的
+       内部状态 `s`（绝不锁 `<listen>` 不动点本身）；真空复位则清空链接寄存器；
+    4. 若本拍 `h_before` 踩中通用几何 `<commit>` 引脚：拍末按 `commit_mode` 写 S3。
+
+    因为写入发生在 `h_before → h_next` **之后**，新波包绝不会在当拍反打自己（物理优势校验）。
+    """
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)
+        self.session_writer: Optional[SessionWavepacketWriter] = None
+        self.commit_mode: str = "residual"
+        self.commit_flag_payload: Optional[torch.Tensor] = None
+        self.commit_replace_existing: bool = False
+        self.commit_wildcard_dims: Tuple[int, ...] = ()
+        self.commit_code_dims: Tuple[int, ...] = ()
+        self.commit_code_kappa: float = 0.0
+        self.commit_replace_key_dims: Optional[Tuple[int, ...]] = None
+        self.commit_enabled: bool = True
+        self.commit_events: List[Dict[str, object]] = []
+
+    # ------------------------------------------------------------------ 挂载
+    def attach_session_writer(
+        self,
+        writer: Optional[SessionWavepacketWriter],
+        commit_mode: str = "residual",
+        flag_payload: Optional[torch.Tensor] = None,
+        replace_existing: bool = False,
+        wildcard_dims: Sequence[int] = (),
+        code_dims: Sequence[int] = (),
+        code_kappa: float = 0.0,
+        replace_key_dims: Optional[Sequence[int]] = None,
+    ) -> None:
+        """绑定会话写入器并同步会话覆盖场（`None` 即完全关掉 S3 消融臂）。"""
+        self.session_writer = writer
+        self.commit_mode = str(commit_mode)
+        self.commit_flag_payload = flag_payload
+        self.commit_replace_existing = bool(replace_existing)
+        self.commit_wildcard_dims = tuple(int(d) for d in wildcard_dims)
+        self.commit_code_dims = tuple(int(d) for d in code_dims)
+        self.commit_code_kappa = float(code_kappa)
+        self.commit_replace_key_dims = (
+            None if replace_key_dims is None else tuple(int(d) for d in replace_key_dims)
+        )
+        self.attach_ctx_field(None if writer is None else writer.as_field())
+
+    def reset_session(self) -> None:
+        """仅在**回合彻底结束**时调用：清空 S3 与写回执，并刷新会话覆盖场。"""
+        if self.session_writer is not None:
+            self.session_writer.reset()
+        self.commit_events.clear()
+        self.attach_ctx_field(
+            None if self.session_writer is None else self.session_writer.as_field()
+        )
+
+    # ------------------------------------------------------------------ 内部
+    def _base_wavepacket_layer(self) -> Optional[TorusWavepacketLayer]:
+        field = self.base_field
+        if field is None:
+            return None
+        layer = getattr(field, "layer", field)
+        return layer if isinstance(layer, TorusWavepacketLayer) else None
+
+    # ------------------------------------------------------------------ 单拍
+    def tick(self) -> Dict[str, object]:
+        h_before = self.h.clone()
+        info = super().tick()
+        writer = self.session_writer
+        if writer is None:
+            return info
+        if bool(info["vacuum_reset"]):
+            writer.h_anchor = None
+        if info["consumed"] is not None:
+            writer.latch_anchor(self.h)
+        if info["pin"] == "commit":
+            base_layer = self._base_wavepacket_layer()
+            record: Dict[str, object] = {
+                "mode": self.commit_mode,
+                "h_before": [int(x) for x in h_before.tolist()],
+                "h_after": [int(x) for x in self.h.tolist()],
+                "write_enabled": bool(self.commit_enabled),
+            }
+            if not self.commit_enabled:
+                record["written"] = False
+                record["reason"] = "write_disabled"
+                info["commit"] = record
+                self.commit_events.append(dict(record))
+                return info
+            if self.commit_mode == "flag_pulse":
+                kappa, oblique, k_obl = writer.infer_active_kappa(
+                    base_layer, h_before.to(torch.float64)
+                )
+                payload = self.commit_flag_payload
+                if payload is None:
+                    payload = torch.zeros(self.dim, dtype=torch.float64, device=self.device)
+                record.update(
+                    writer.commit_flag_pulse(
+                        center=h_before.to(torch.float64),
+                        kappa_axis=kappa,
+                        payload=payload,
+                        kappa_obl=k_obl,
+                        oblique_a=oblique,
+                        replace_existing=self.commit_replace_existing,
+                        wildcard_dims=self.commit_wildcard_dims,
+                        code_dims=self.commit_code_dims,
+                        code_kappa=self.commit_code_kappa,
+                        replace_key_dims=self.commit_replace_key_dims,
+                    )
+                )
+            else:
+                record.update(
+                    writer.commit_residual(base_layer, h_now=self.h, h_anchor=h_before)
+                )
+            info["commit"] = record
+            self.commit_events.append(dict(record))
+        return info

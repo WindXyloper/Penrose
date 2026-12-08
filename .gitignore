@@ -95,3 +95,5 @@ workspace/penrose_v2.0_idea/
 # Agent 本地工作流文件（任务规格 / 交接报告）：只在本机，不入库
 /TO_ACT.md
 /HANDOFF.md
+
+!workspace/experiment_log/v23_beta/
