@@ -40,9 +40,10 @@ import torch
 
 from .sequence_trainer import ModularField
 from .mpu_engine import PenroseV2Machine
-from .torus_math import torus_add, torus_diff
+from .torus_math import make_hadamard_basis, torus_add, torus_diff
 from .wavepacket_algebra import packet_key
 from .wavepacket_layer import (
+    PI_OVER_MOD,
     TWO_PI_OVER_MOD,
     TorusWavepacketLayer,
     canonicalize_unique_samples,
@@ -1135,6 +1136,7 @@ class PenroseV23Machine(PenroseV2Machine):
         self.session_writer: Optional[SessionWavepacketWriter] = None
         self.commit_mode: str = "residual"
         self.commit_flag_payload: Optional[torch.Tensor] = None
+        self.commit_kappa_override: Optional[torch.Tensor] = None
         self.commit_replace_existing: bool = False
         self.commit_wildcard_dims: Tuple[int, ...] = ()
         self.commit_code_dims: Tuple[int, ...] = ()
@@ -1214,6 +1216,10 @@ class PenroseV23Machine(PenroseV2Machine):
                 kappa, oblique, k_obl = writer.infer_active_kappa(
                     base_layer, h_before.to(torch.float64)
                 )
+                if self.commit_kappa_override is not None:
+                    # 锚点上没有底座波包可继承 κ（例如纯上下文读拍）时的显式口径：
+                    # 由调用方给出「忙线维 + 上下文档位」的几何支撑，绝不由任务语义反推。
+                    kappa = self.commit_kappa_override.to(torch.float64).reshape(self.dim)
                 payload = self.commit_flag_payload
                 if payload is None:
                     payload = torch.zeros(self.dim, dtype=torch.float64, device=self.device)
@@ -1238,3 +1244,287 @@ class PenroseV23Machine(PenroseV2Machine):
             info["commit"] = record
             self.commit_events.append(dict(record))
         return info
+
+
+# ---------------------------------------------------------------------------- #
+# 5. 冻结场长程退火引力-斥力松弛器（v2.3-gamma G1）
+# ---------------------------------------------------------------------------- #
+class AnnealedGravityRelaxer:
+    r"""
+    在**严格冻结**的世界波包层 $\Phi_{\text{world}}$ 上，用同一条最小作用量方程同时得到
+    「共享行为引力」与「矛盾行为斥力」的单点松弛器（`K ≡ 1`，零激活、零频次、零随机源）。
+
+    为什么要退火：`eta = 0.05` 的真空区梯度**严格为 0**（`clamp(e^{-q} - eta, min=0)` 被截断），
+    冷启动实体若出生在真真空里，原生口径下纹丝不动（G1 的 Control 臂就是这个零梯度陷阱）。
+    退火把 `kappa_scale` 从 0.15 放大到 1.0、`eta` 从 0 收回到 0.05：前两段形成覆盖全环面的
+    长程引力尾，末段在原生口径下精确落阱 —— 引力（拉进共享类子空间）与斥力（弹离个体子空间的
+    真空）因此出自**同一个能量泛函**，没有任何额外的力项。
+    """
+
+    DEFAULT_SCHEDULE: Tuple[Tuple[float, float, int, float], ...] = (
+        (0.15, 0.0, 120, 1.2),
+        (0.40, 0.0, 100, 0.8),
+        (1.0, 0.05, 80, 0.4),
+    )
+
+    def __init__(
+        self,
+        dim: int,
+        free_mask: Optional[torch.Tensor] = None,
+        schedule: Optional[Sequence[Tuple[float, float, int, float]]] = None,
+        device: str = "cpu",
+        beta1: float = 0.9,
+        beta2: float = 0.999,
+        eps: float = 1e-8,
+    ) -> None:
+        self.dim = int(dim)
+        self.device = torch.device(device)
+        self.free_mask = (
+            torch.ones(self.dim, dtype=torch.bool, device=self.device)
+            if free_mask is None
+            else free_mask.to(torch.bool).to(self.device).reshape(self.dim)
+        )
+        self.schedule = tuple(
+            (float(k), float(e), int(s), float(l))
+            for (k, e, s, l) in (schedule or self.DEFAULT_SCHEDULE)
+        )
+        self.beta1 = float(beta1)
+        self.beta2 = float(beta2)
+        self.eps = float(eps)
+
+    # ------------------------------------------------------------------ 前向
+    def _scaled_forward(
+        self,
+        field: TorusWavepacketLayer,
+        h: torch.Tensor,
+        kappa_scale: float,
+        eta: float,
+    ) -> torch.Tensor:
+        """
+        `Phi_scaled(h) W*`：与 `wavepacket_layer.features/forward` 逐项同式，唯一差别是 κ 乘一个
+        **临时**缩放（绝不原地修改 `field` 的任何参数）。
+        """
+        h64 = h.to(dtype=torch.float64, device=field.device).reshape(-1)
+        if int(field.num_packets) == 0:
+            return torch.zeros(self.dim, dtype=torch.float64, device=field.device)
+        diff = h64.unsqueeze(0) - field.centers  # [M, D]
+        k_axis = field.kappa_axis.clamp(min=0.0) * float(kappa_scale)
+        q = (k_axis * torch.sin(PI_OVER_MOD * diff).pow(2)).sum(dim=-1)
+        if int(field.num_oblique) > 0:
+            obl_proj = torch.einsum("md,mrd->mr", diff, field.oblique_a)
+            k_obl = field.kappa_obl.clamp(min=0.0) * float(kappa_scale)
+            q = q + (k_obl.unsqueeze(0) * torch.sin(PI_OVER_MOD * obl_proj).pow(2)).sum(dim=-1)
+        denom = max(1.0 - float(eta), _TINY)
+        env_raw = torch.clamp(torch.exp(-q) - float(eta), min=0.0) / denom
+        env = env_raw * env_raw
+        phase = TWO_PI_OVER_MOD * (diff * field.omega).sum(dim=-1)
+        phi = torch.cat([env * torch.cos(phase), env * torch.sin(phase)], dim=0)
+        return phi @ field.weights
+
+    def energy(
+        self,
+        field: TorusWavepacketLayer,
+        z: torch.Tensor,
+        query_pulses: torch.Tensor,
+        target_vectors: torch.Tensor,
+        kappa_scale: float,
+        eta: float,
+        reg_stay: float = 0.0,
+        z_init: Optional[torch.Tensor] = None,
+    ) -> torch.Tensor:
+        """`E(z) = mean_q ||Phi(z+e(q)) - v_target(q)||^2 + reg_stay * ||z - z0||^2`。"""
+        pulses = query_pulses.to(torch.float64).to(field.device).reshape(-1, self.dim)
+        targets = target_vectors.to(torch.float64).to(field.device).reshape(-1, self.dim)
+        total = torch.zeros((), dtype=torch.float64, device=field.device)
+        for idx in range(int(pulses.shape[0])):
+            pred = self._scaled_forward(field, z + pulses[idx], kappa_scale, eta)
+            err = pred - targets[idx]
+            total = total + (err * err).sum()
+        total = total / float(max(1, int(pulses.shape[0])))
+        if float(reg_stay) > 0.0 and z_init is not None:
+            stay = smooth_torus_diff(z.reshape(1, self.dim), z_init.reshape(1, self.dim))
+            total = total + float(reg_stay) * (stay * stay).sum()
+        return total
+
+    # ------------------------------------------------------------------ 松弛
+    def relax_entity(
+        self,
+        field: TorusWavepacketLayer,
+        z_init: torch.Tensor,
+        query_pulses: torch.Tensor,
+        target_vectors: torch.Tensor,
+        anneal: bool = True,
+        reg_stay: float = 0.0,
+    ) -> Dict[str, object]:
+        """确定性手动 Adam（零随机源），`field` 参数严格冻结，`free_mask` 锁死查询/输出子空间。"""
+        z0 = z_init.to(torch.float64).to(field.device).reshape(self.dim).clone()
+        schedule = self.schedule if bool(anneal) else ((1.0, float(field.eta), 300, 0.8),)
+        pulses = query_pulses.to(torch.float64).to(field.device).reshape(-1, self.dim)
+        targets = target_vectors.to(torch.float64).to(field.device).reshape(-1, self.dim)
+        z = z0.clone().requires_grad_(True)
+        m = torch.zeros_like(z, device=field.device)
+        v = torch.zeros_like(z, device=field.device)
+        step = 0
+        stage_energies: List[float] = []
+        with torch.no_grad():
+            energy_init = float(
+                self.energy(
+                    field, z0, pulses, targets, schedule[-1][0], schedule[-1][1], reg_stay, z0
+                ).item()
+            )
+        for kappa_scale, eta, steps, lr in schedule:
+            for _ in range(int(steps)):
+                loss = self.energy(
+                    field, z, pulses, targets, kappa_scale, eta, reg_stay, z0
+                )
+                grad, = torch.autograd.grad(loss, z)
+                grad = grad * self.free_mask.to(torch.float64)
+                step += 1
+                m = self.beta1 * m + (1.0 - self.beta1) * grad
+                v = self.beta2 * v + (1.0 - self.beta2) * grad * grad
+                m_hat = m / (1.0 - self.beta1 ** step)
+                v_hat = v / (1.0 - self.beta2 ** step)
+                with torch.no_grad():
+                    z -= float(lr) * m_hat / (torch.sqrt(v_hat) + self.eps)
+                z = z.detach().requires_grad_(True)
+            with torch.no_grad():
+                stage_energies.append(
+                    float(
+                        self.energy(
+                            field, z, pulses, targets, kappa_scale, eta, reg_stay, z0
+                        ).item()
+                    )
+                )
+        with torch.no_grad():
+            z_float = z.detach()
+            energy_final = float(
+                self.energy(
+                    field,
+                    z_float,
+                    pulses,
+                    targets,
+                    self.schedule[-1][0] if anneal else 1.0,
+                    float(field.eta),
+                    reg_stay,
+                    z0,
+                ).item()
+            )
+            per_query: List[float] = []
+            for idx in range(int(pulses.shape[0])):
+                pred = self._scaled_forward(field, z_float + pulses[idx], 1.0, float(field.eta))
+                err = pred - targets[idx]
+                per_query.append(float((err * err).sum().item()))
+            z_int8 = torus_add(
+                torch.zeros(self.dim, dtype=torch.int8, device=field.device),
+                torch.round(z_float).to(torch.int32),
+            )
+            displacement = float(
+                torch.sqrt((smooth_torus_diff(z_float, z0) ** 2).sum() + _TINY).item()
+            )
+        return {
+            "z_int8": z_int8,
+            "z_float": z_float,
+            "energy_init": energy_init,
+            "energy_final": energy_final,
+            "per_query_errors": per_query,
+            "stage_energies": stage_energies,
+            "displacement_norm": displacement,
+        }
+
+
+# ---------------------------------------------------------------------------- #
+# 6. 无状态稀疏双轴行为投影器（v2.3-gamma G2）
+# ---------------------------------------------------------------------------- #
+class DualBehaviorProjector:
+    r"""
+    把去重后的行为事实 $(q, y)$ 确定性地映射为环面坐标向量（`int16`，保留未截断精确和）。
+
+    * `sparse_dual_axis`：`blake2b(f"{q}={y}")` 决定性地选出 `axes_per_behavior` 根**互异**坐标轴与
+      $\pm$ 符号（零随机、永不加盐、永不依赖语料顺序）；
+    * `dense_hadamard`：同一哈希决定 `make_hadamard_basis` 的某一行（正交脉冲，幅值相同）。
+    坐标一旦确定，实体坐标就是其上所有行为向量的**整数和**，再按真实模 256 环面加法落点，
+    于是 `±127` 溢出/绕环碰撞被如实暴露（这是 G2-B 压测的对象）。
+    """
+
+    def __init__(
+        self,
+        dim: int,
+        mode: str = "sparse_dual_axis",
+        amplitude: int = 48,
+        axes_per_behavior: int = 2,
+        device: str = "cpu",
+    ) -> None:
+        self.dim = int(dim)
+        self.mode = str(mode)
+        self.amplitude = int(amplitude)
+        self.axes_per_behavior = int(max(1, axes_per_behavior))
+        self.device = torch.device(device)
+        if self.mode not in ("sparse_dual_axis", "dense_hadamard"):
+            raise ValueError(f"未知 mode: {self.mode}")
+        self._hadamard: Optional[torch.Tensor] = None
+        if self.mode == "dense_hadamard":
+            self._hadamard = make_hadamard_basis(
+                self.dim, amplitude=self.amplitude, device=self.device
+            ).to(torch.int64)
+
+    # ------------------------------------------------------------------ 哈希
+    def _digest(self, query_id: str, answer_id: str) -> bytes:
+        return hashlib.blake2b(
+            f"{query_id}={answer_id}".encode("utf-8"), digest_size=16
+        ).digest()
+
+    def _axes(self, query_id: str, answer_id: str) -> List[Tuple[int, int]]:
+        """确定性导出 `axes_per_behavior` 根互异轴与符号（字节对→轴，后半段字节→符号）。"""
+        digest = self._digest(query_id, answer_id)
+        out: List[Tuple[int, int]] = []
+        used: List[int] = []
+        for slot in range(self.axes_per_behavior):
+            raw = int.from_bytes(digest[2 * slot : 2 * slot + 2], "big")
+            axis = raw % self.dim
+            while axis in used:
+                axis = (axis + 1) % self.dim
+            used.append(axis)
+            sign = 1 if (digest[8 + slot] & 1) else -1
+            out.append((axis, sign))
+        return out
+
+    # ------------------------------------------------------------------ 向量
+    def behavior_vector(self, query_id: str, answer_id: str) -> torch.Tensor:
+        """单行为向量：`sparse_dual_axis` 走双轴 ±amplitude；`dense_hadamard` 走正交行。"""
+        if self.mode == "dense_hadamard":
+            digest = self._digest(query_id, answer_id)
+            row = int.from_bytes(digest[:8], "big") % int(self._hadamard.shape[0])
+            return self._hadamard[row].clone().to(torch.int16)
+        vec = torch.zeros(self.dim, dtype=torch.int16)
+        for axis, sign in self._axes(query_id, answer_id):
+            vec[int(axis)] = int(sign) * self.amplitude
+        return vec
+
+    def project_entity(
+        self,
+        behaviors: Sequence[Tuple[str, str]],
+        exclude_query: Optional[str] = None,
+    ) -> Dict[str, object]:
+        """
+        实体的无泄露坐标：先 `sorted(set(...))` 去重排序（零频次/零顺序），按需剔除待测查询
+        （留一查询掩码），再整数求和 → `±127` 溢出统计 → 真实模 256 环面落点。
+        """
+        facts = sorted({(str(q), str(y)) for (q, y) in behaviors})
+        if exclude_query is not None:
+            facts = [it for it in facts if it[0] != str(exclude_query)]
+        raw = torch.zeros(self.dim, dtype=torch.int32)
+        for query_id, answer_id in facts:
+            raw = raw + self.behavior_vector(query_id, answer_id).to(torch.int32)
+        overflow_dims = int((raw.abs() > 127).sum().item())
+        z_torus = torus_add(
+            torch.zeros(self.dim, dtype=torch.int8), raw.to(torch.int32)
+        )
+        return {
+            "z_int8": z_torus,
+            "raw_sum": raw,
+            "overflow_dims": overflow_dims,
+            "overflow_rate": float(overflow_dims) / float(self.dim),
+            "max_abs_raw": int(raw.abs().max().item()) if int(raw.numel()) else 0,
+            "num_unique_behaviors": int(len(facts)),
+            "facts": [[q, y] for (q, y) in facts],
+        }

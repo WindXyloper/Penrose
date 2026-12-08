@@ -1,0 +1,1575 @@
+{
+  "_meta": {
+    "device": "cpu",
+    "dim": 16,
+    "eta": 0.05,
+    "started_utc": "2026-12-08T13:16:13Z",
+    "torch": "2.9.1+cu130",
+    "script": "probe_v23_gamma.py",
+    "only": "all",
+    "wall_seconds": 7.322
+  },
+  "g1": {
+    "world_packets": 10,
+    "control": {
+      "entity": "狗",
+      "anneal": false,
+      "offpeak": 0.0,
+      "z_init": [
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "z_int8": [
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "state_changed": false,
+      "energy_init": 16384.0,
+      "energy_final": 16384.0,
+      "stage_energies": [
+        16384.0
+      ],
+      "displacement_norm": 1e-12,
+      "mammal_dist_dims01": 135.7645019878171,
+      "cat_packet_envelope": 0.0,
+      "cat_packet_in_vacuum": true
+    },
+    "peak_trap_annealed": {
+      "entity": "狗",
+      "anneal": true,
+      "offpeak": 0.0,
+      "z_init": [
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "z_int8": [
+        16,
+        16,
+        -64,
+        -64,
+        58,
+        58,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "state_changed": true,
+      "energy_init": 16384.0,
+      "energy_final": 10240.134067088977,
+      "stage_energies": [
+        11777.059296892758,
+        10311.937189949671,
+        10240.134067088977
+      ],
+      "displacement_norm": 81.43775669216869,
+      "mammal_dist_dims01": 67.88225099390856,
+      "cat_packet_envelope": 0.0,
+      "cat_packet_in_vacuum": true
+    },
+    "treatment": {
+      "entity": "狗",
+      "anneal": true,
+      "offpeak": 8.0,
+      "z_init": [
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        64,
+        8,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "z_int8": [
+        64,
+        64,
+        -66,
+        -66,
+        9,
+        9,
+        64,
+        -127,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "state_changed": true,
+      "energy_init": 16384.0,
+      "energy_final": 5461.333363539776,
+      "stage_energies": [
+        5068.98040307982,
+        5375.116877826504,
+        5461.333363539776
+      ],
+      "displacement_norm": 76.84016979705687,
+      "mammal_dist_dims01": 0.0,
+      "cat_packet_envelope": 0.0,
+      "cat_packet_in_vacuum": true
+    },
+    "shark": {
+      "entity": "鲨鱼",
+      "anneal": true,
+      "offpeak": 8.0,
+      "z_init": [
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        64,
+        8,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "z_int8": [
+        -65,
+        -65,
+        64,
+        64,
+        16,
+        16,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "state_changed": true,
+      "energy_init": 16384.0,
+      "energy_final": 0.0069022170274920655,
+      "stage_energies": [
+        307.5496377365349,
+        0.9195032851053053,
+        0.0069022170274920655
+      ],
+      "displacement_norm": 78.93290803664254,
+      "mammal_dist_dims01": 179.60512242138307,
+      "cat_packet_envelope": 0.0,
+      "cat_packet_in_vacuum": true
+    },
+    "stone": {
+      "entity": "石头",
+      "anneal": true,
+      "offpeak": 8.0,
+      "z_init": [
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        -32,
+        64,
+        8,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "z_int8": [
+        6,
+        6,
+        -64,
+        -64,
+        -64,
+        -64,
+        64,
+        116,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "state_changed": true,
+      "energy_init": 16384.0,
+      "energy_final": 16384.0,
+      "stage_energies": [
+        16367.736366705853,
+        16383.984647537454,
+        16384.0
+      ],
+      "displacement_norm": 76.04308575225852,
+      "mammal_dist_dims01": 82.02438661763951,
+      "cat_packet_envelope": 0.0,
+      "cat_packet_in_vacuum": true
+    },
+    "queries": {
+      "猫_叫声_零遗忘": {
+        "query": "叫声",
+        "anchor": [
+          64,
+          64,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -64.0,
+          -64.0,
+          -64.0,
+          -64.0
+        ],
+        "norm": 128.0,
+        "has_hit": true,
+        "decoded": "喵",
+        "decode_err": 0.0
+      },
+      "狗_叫声": {
+        "query": "叫声",
+        "anchor": [
+          64,
+          64,
+          -66,
+          -66,
+          9,
+          9,
+          64,
+          -127,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          64.0,
+          64.0,
+          64.0,
+          64.0
+        ],
+        "norm": 128.0,
+        "has_hit": true,
+        "decoded": "汪",
+        "decode_err": 0.0
+      },
+      "狗_饮食_零样本类比": {
+        "query": "饮食",
+        "anchor": [
+          64,
+          64,
+          -66,
+          -66,
+          9,
+          9,
+          64,
+          -127,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -64.0,
+          64.0,
+          64.0,
+          64.0
+        ],
+        "norm": 128.0,
+        "has_hit": true,
+        "decoded": "喝奶",
+        "decode_err": 0.0
+      },
+      "狗_外表": {
+        "query": "外表",
+        "anchor": [
+          64,
+          64,
+          -66,
+          -66,
+          9,
+          9,
+          64,
+          -127,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -64.0,
+          64.0,
+          64.0,
+          -64.0
+        ],
+        "norm": 128.0,
+        "has_hit": true,
+        "decoded": "有毛",
+        "decode_err": 0.0
+      },
+      "鲨鱼_饮食_零幻觉": {
+        "query": "饮食",
+        "anchor": [
+          -65,
+          -65,
+          64,
+          64,
+          16,
+          16,
+          64,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          -64.0,
+          -64.0,
+          64.0,
+          64.0
+        ],
+        "norm": 128.0,
+        "has_hit": true,
+        "decoded": "浮游",
+        "decode_err": 0.0
+      },
+      "石头_饮食_严格真空": {
+        "query": "饮食",
+        "anchor": [
+          6,
+          6,
+          -64,
+          -64,
+          -64,
+          -64,
+          64,
+          116,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "norm": 0.0,
+        "has_hit": false,
+        "decoded": "冷血",
+        "decode_err": 128.0
+      },
+      "石头_外表_严格真空": {
+        "query": "外表",
+        "anchor": [
+          6,
+          6,
+          -64,
+          -64,
+          -64,
+          -64,
+          64,
+          116,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "norm": 0.0,
+        "has_hit": false,
+        "decoded": "冷血",
+        "decode_err": 128.0
+      }
+    },
+    "control_queries": {
+      "狗_饮食_对照组": {
+        "query": "饮食",
+        "anchor": [
+          -32,
+          -32,
+          -32,
+          -32,
+          -32,
+          -32,
+          64,
+          0,
+          0,
+          0,
+          64,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "norm": 0.0,
+        "has_hit": false,
+        "decoded": "冷血",
+        "decode_err": 128.0
+      }
+    },
+    "verdict": {
+      "control_motionless_vacuum_trap": true,
+      "control_analogy_fails": true,
+      "peak_trap_blocks_repulsion": true,
+      "treatment_enters_mammal": true,
+      "treatment_leaves_cat_vacuum": true,
+      "treatment_reduces_energy": true,
+      "dog_diet_zero_shot_milk": true,
+      "cat_sound_zero_forgetting": true,
+      "dog_sound_is_bark": true,
+      "shark_diet_plankton_not_milk": true,
+      "stone_diet_strict_vacuum": true
+    },
+    "pass": true
+  },
+  "g2a": {
+    "per_query": {
+      "外表": {
+        "rows": [
+          {
+            "entity": "猫",
+            "want": "有毛",
+            "got": "有毛",
+            "norm": 67.88225099381584,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "兔",
+            "want": "有毛",
+            "got": "有毛",
+            "norm": 67.88225099386553,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "牛",
+            "want": "有毛",
+            "got": "有毛",
+            "norm": 67.88225099386553,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "狗",
+            "want": "有毛",
+            "got": "有毛",
+            "norm": 67.88225099386221,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          },
+          {
+            "entity": "鱼",
+            "want": "有鳞",
+            "got": "有鳞",
+            "norm": 67.88225099381917,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鲨",
+            "want": "有鳞",
+            "got": "有鳞",
+            "norm": 67.88225099381917,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鸟",
+            "want": "有羽",
+            "got": "有羽",
+            "norm": 67.88225099347646,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "猫头鹰",
+            "want": "有羽",
+            "got": "有羽",
+            "norm": 67.8822509939334,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          }
+        ],
+        "rel_err": 2.7935442211998538e-12,
+        "debiased_rel_err": 2.7935442211998538e-12,
+        "norms_exact": [
+          0.0,
+          30.398511054887827,
+          67.88225099347646,
+          22.627676845523343,
+          10.601743074450612,
+          14.992899150055948,
+          0.0,
+          10.601748329527014,
+          14.992899150100929,
+          14.99292670505542,
+          14.992577161920014,
+          7.901897441663468,
+          14.992422905048288,
+          14.992422905048288
+        ],
+        "num_atoms": 14,
+        "alive_atoms": 12
+      },
+      "体温": {
+        "rows": [
+          {
+            "entity": "猫",
+            "want": "温血",
+            "got": "温血",
+            "norm": 67.88225099375582,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "兔",
+            "want": "温血",
+            "got": "温血",
+            "norm": 67.88225099395949,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "牛",
+            "want": "温血",
+            "got": "温血",
+            "norm": 67.88225099395949,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "狗",
+            "want": "温血",
+            "got": "温血",
+            "norm": 67.88225099385765,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          },
+          {
+            "entity": "鱼",
+            "want": "冷血",
+            "got": "冷血",
+            "norm": 67.88225099381806,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鲨",
+            "want": "冷血",
+            "got": "冷血",
+            "norm": 67.88225099381806,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鸟",
+            "want": "温血",
+            "got": "温血",
+            "norm": 67.88225099350127,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "猫头鹰",
+            "want": "温血",
+            "got": "温血",
+            "norm": 67.88225099368229,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          }
+        ],
+        "rel_err": 3.0540939864544335e-12,
+        "debiased_rel_err": 3.0540939864544335e-12,
+        "norms_exact": [
+          67.88225099350127,
+          16.865011893013754,
+          25.456400204911798,
+          0.0,
+          8.485850526429433,
+          16.97149172344689,
+          31.09846076817323,
+          0.0,
+          38.458967174771864,
+          2.0365747772204594e-10,
+          16.86548001015898,
+          16.865480010158976,
+          8.485641196915626,
+          16.86642004974095,
+          25.45435906539714
+        ],
+        "num_atoms": 15,
+        "alive_atoms": 13
+      },
+      "繁殖": {
+        "rows": [
+          {
+            "entity": "猫",
+            "want": "胎生",
+            "got": "胎生",
+            "norm": 71.55417527996893,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "兔",
+            "want": "胎生",
+            "got": "胎生",
+            "norm": 71.55417527976715,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "牛",
+            "want": "胎生",
+            "got": "胎生",
+            "norm": 71.55417527976715,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "狗",
+            "want": "胎生",
+            "got": "胎生",
+            "norm": 67.88225099390856,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          },
+          {
+            "entity": "鱼",
+            "want": "卵生",
+            "got": "卵生",
+            "norm": 67.88225099382711,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鲨",
+            "want": "卵生",
+            "got": "卵生",
+            "norm": 67.88225099382711,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鸟",
+            "want": "卵生",
+            "got": "卵生",
+            "norm": 67.88225099306685,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "猫头鹰",
+            "want": "卵生",
+            "got": "卵生",
+            "norm": 45.25483399575803,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          }
+        ],
+        "rel_err": 0.2357022603955158,
+        "debiased_rel_err": 0.2357022603955158,
+        "norms_exact": [
+          0.0,
+          13.576852139919259,
+          56.57015030272224,
+          0.0,
+          27.152498458120213,
+          67.88225099306685,
+          36.20416867651755,
+          0.0,
+          9.050665410789014,
+          13.576224106555493,
+          13.576224106555497,
+          27.15300089138587,
+          13.576475320398425,
+          13.576475320398428,
+          56.56693468834788
+        ],
+        "num_atoms": 15,
+        "alive_atoms": 12
+      },
+      "饮食": {
+        "rows": [
+          {
+            "entity": "猫",
+            "want": "喝奶",
+            "got": "喝奶",
+            "norm": 67.88225099382372,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "兔",
+            "want": "喝奶",
+            "got": "喝奶",
+            "norm": 67.88225099382372,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "牛",
+            "want": "喝奶",
+            "got": "喝奶",
+            "norm": 67.88225099382372,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "狗",
+            "want": "喝奶",
+            "got": "喝奶",
+            "norm": 67.88225099382372,
+            "held_out": true,
+            "ok": null,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鱼",
+            "want": "浮游",
+            "got": "浮游",
+            "norm": 67.8822509938237,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鲨",
+            "want": "浮游",
+            "got": "浮游",
+            "norm": 67.8822509938237,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鸟",
+            "want": "虫子",
+            "got": "虫子",
+            "norm": 67.88225099356914,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "猫头鹰",
+            "want": "虫子",
+            "got": "虫子",
+            "norm": 67.88225099390856,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          }
+        ],
+        "rel_err": 2.5618029129499203e-12,
+        "debiased_rel_err": 2.5618029129499203e-12,
+        "norms_exact": [
+          0.0,
+          16.97009172326593,
+          33.939869395115345,
+          67.88225099356914,
+          0.0,
+          3.794789679458264e-10,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          16.970719756796015,
+          16.970719756796022,
+          16.97071975679602,
+          33.94238159870836
+        ],
+        "num_atoms": 14,
+        "alive_atoms": 8
+      },
+      "运动": {
+        "rows": [
+          {
+            "entity": "猫",
+            "want": "跑",
+            "got": "跑",
+            "norm": 67.88225099339947,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "兔",
+            "want": "跑",
+            "got": "跑",
+            "norm": 67.88225099424795,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "牛",
+            "want": "跑",
+            "got": "跑",
+            "norm": 67.88225099424795,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "狗",
+            "want": "跑",
+            "got": "跑",
+            "norm": 67.88225099373885,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          },
+          {
+            "entity": "鱼",
+            "want": "游",
+            "got": "游",
+            "norm": 67.88225099384067,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鲨",
+            "want": "游",
+            "got": "游",
+            "norm": 67.88225099384067,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鸟",
+            "want": "飞",
+            "got": "飞",
+            "norm": 67.88225099261886,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "猫头鹰",
+            "want": "飞",
+            "got": "飞",
+            "norm": 69.22659729690457,
+            "held_out": true,
+            "ok": null,
+            "overflow_dims": 0,
+            "num_facts": 5
+          }
+        ],
+        "rel_err": 1.0741942760304336e-11,
+        "debiased_rel_err": 1.0741942760304336e-11,
+        "norms_exact": [
+          13.575887479787484,
+          0.0,
+          48.9488217136987,
+          35.91591713921852,
+          13.576515513300592,
+          67.88225099261886,
+          0.0,
+          0.0,
+          67.88225099132916,
+          13.576515513300587,
+          48.948821718188846,
+          13.576666243726008,
+          13.576666243726008,
+          82.58615284113189
+        ],
+        "num_atoms": 14,
+        "alive_atoms": 11
+      },
+      "专项": {
+        "rows": [
+          {
+            "entity": "猫",
+            "want": "捕鼠",
+            "got": "吃草",
+            "norm": 47.99999999975999,
+            "held_out": false,
+            "ok": false,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "兔",
+            "want": "吃草",
+            "got": "吃草",
+            "norm": 47.99999999975999,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "牛",
+            "want": "吃草",
+            "got": "吃草",
+            "norm": 47.99999999975999,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "狗",
+            "want": "守门",
+            "got": "守门",
+            "norm": 67.882250993456,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          },
+          {
+            "entity": "鱼",
+            "want": "潜泳",
+            "got": "潜泳",
+            "norm": 67.8822509938237,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鲨",
+            "want": "潜泳",
+            "got": "潜泳",
+            "norm": 67.8822509938237,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "鸟",
+            "want": "啄木",
+            "got": "啄木",
+            "norm": 67.88225099303179,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 5
+          },
+          {
+            "entity": "猫头鹰",
+            "want": "捕鼠",
+            "got": "捕鼠",
+            "norm": 67.88225099345605,
+            "held_out": false,
+            "ok": true,
+            "overflow_dims": 0,
+            "num_facts": 4
+          }
+        ],
+        "rel_err": 9.670202709274638e-12,
+        "debiased_rel_err": 9.670202709274638e-12,
+        "norms_exact": [
+          0.0,
+          23.999633630214333,
+          39.192246856375675,
+          0.0,
+          0.0,
+          83.13843876233615,
+          67.88225099303179,
+          95.99999999842008,
+          39.19152162848366,
+          24.000077714987945,
+          24.000077714867942,
+          24.000210942171282,
+          39.191739205937246
+        ],
+        "num_atoms": 13,
+        "alive_atoms": 10
+      }
+    },
+    "recovery": "43/43",
+    "ambiguous_under_leave_one_out": [
+      {
+        "query": "专项",
+        "entities": [
+          "兔",
+          "牛",
+          "猫"
+        ],
+        "answers": [
+          "吃草",
+          "捕鼠"
+        ]
+      }
+    ],
+    "order_invariance": {
+      "外表": {
+        "predictions_identical": true,
+        "weights_bitwise_identical": true,
+        "rel_err_identical": true
+      },
+      "体温": {
+        "predictions_identical": true,
+        "weights_bitwise_identical": true,
+        "rel_err_identical": true
+      },
+      "繁殖": {
+        "predictions_identical": true,
+        "weights_bitwise_identical": true,
+        "rel_err_identical": true
+      },
+      "饮食": {
+        "predictions_identical": true,
+        "weights_bitwise_identical": true,
+        "rel_err_identical": true
+      },
+      "运动": {
+        "predictions_identical": true,
+        "weights_bitwise_identical": true,
+        "rel_err_identical": true
+      },
+      "专项": {
+        "predictions_identical": true,
+        "weights_bitwise_identical": true,
+        "rel_err_identical": true
+      }
+    },
+    "erasure": {
+      "dog_drop_surface_lineage_predicts": "喝奶",
+      "dog_drop_surface_plus_thermo_predicts": "喝奶",
+      "cat_fully_erased_dog_predicts": "喝奶"
+    },
+    "verdict": {
+      "training_recovery_100pct": true,
+      "heldout_dog_diet_milk": true,
+      "heldout_owl_motion_fly": true,
+      "cat_motion_not_fly": true,
+      "owl_diet_not_milk": true,
+      "dog_motion_not_fly": true,
+      "fish_shark_diet_not_milk": true,
+      "order_invariance_all_queries": true,
+      "erase_evidence_leaves_strict_vacuum": true,
+      "erase_cat_keeps_dog_milk": true
+    },
+    "pass": true
+  },
+  "g2b": {
+    "arms": {
+      "dense_hadamard_A32": {
+        "mode": "dense_hadamard",
+        "amplitude": 32,
+        "dim": 16,
+        "curve": [
+          {
+            "k_beh": 2,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 64,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 1.0
+          },
+          {
+            "k_beh": 4,
+            "mean_overflow_rate": 0.15625,
+            "max_abs_raw": 128,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.6875
+          },
+          {
+            "k_beh": 8,
+            "mean_overflow_rate": 0.26953125,
+            "max_abs_raw": 256,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.5234375
+          },
+          {
+            "k_beh": 12,
+            "mean_overflow_rate": 0.37109375,
+            "max_abs_raw": 384,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.3177083333333333
+          },
+          {
+            "k_beh": 16,
+            "mean_overflow_rate": 0.45703125,
+            "max_abs_raw": 512,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.39453125
+          },
+          {
+            "k_beh": 24,
+            "mean_overflow_rate": 0.5625,
+            "max_abs_raw": 768,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.3515625
+          },
+          {
+            "k_beh": 32,
+            "mean_overflow_rate": 0.58984375,
+            "max_abs_raw": 1024,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.26171875
+          }
+        ],
+        "critical_k_beh_torus": 4
+      },
+      "dense_hadamard_A16": {
+        "mode": "dense_hadamard",
+        "amplitude": 16,
+        "dim": 16,
+        "curve": [
+          {
+            "k_beh": 2,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 32,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 1.0
+          },
+          {
+            "k_beh": 4,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 64,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 1.0
+          },
+          {
+            "k_beh": 8,
+            "mean_overflow_rate": 0.06640625,
+            "max_abs_raw": 128,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.265625
+          },
+          {
+            "k_beh": 12,
+            "mean_overflow_rate": 0.06640625,
+            "max_abs_raw": 192,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.4166666666666667
+          },
+          {
+            "k_beh": 16,
+            "mean_overflow_rate": 0.08203125,
+            "max_abs_raw": 256,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.59765625
+          },
+          {
+            "k_beh": 24,
+            "mean_overflow_rate": 0.109375,
+            "max_abs_raw": 384,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.2109375
+          },
+          {
+            "k_beh": 32,
+            "mean_overflow_rate": 0.16796875,
+            "max_abs_raw": 512,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 0.533203125
+          }
+        ],
+        "critical_k_beh_torus": 8
+      },
+      "sparse_dual_axis_A48": {
+        "mode": "sparse_dual_axis",
+        "amplitude": 48,
+        "dim": 32,
+        "curve": [
+          {
+            "k_beh": 2,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 96,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 1.0
+          },
+          {
+            "k_beh": 4,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 96,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 1.0
+          },
+          {
+            "k_beh": 8,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 96,
+            "hit_rate_unwrapped": 0.9609375,
+            "hit_rate_torus": 0.9609375
+          },
+          {
+            "k_beh": 12,
+            "mean_overflow_rate": 0.00390625,
+            "max_abs_raw": 144,
+            "hit_rate_unwrapped": 0.9583333333333334,
+            "hit_rate_torus": 0.9270833333333334
+          },
+          {
+            "k_beh": 16,
+            "mean_overflow_rate": 0.015625,
+            "max_abs_raw": 144,
+            "hit_rate_unwrapped": 0.96484375,
+            "hit_rate_torus": 0.87109375
+          },
+          {
+            "k_beh": 24,
+            "mean_overflow_rate": 0.0390625,
+            "max_abs_raw": 192,
+            "hit_rate_unwrapped": 0.8723958333333333,
+            "hit_rate_torus": 0.7135416666666667
+          },
+          {
+            "k_beh": 32,
+            "mean_overflow_rate": 0.013671875,
+            "max_abs_raw": 192,
+            "hit_rate_unwrapped": 0.806640625,
+            "hit_rate_torus": 0.763671875
+          }
+        ],
+        "critical_k_beh_torus": 8
+      },
+      "sparse_dual_axis_A32": {
+        "mode": "sparse_dual_axis",
+        "amplitude": 32,
+        "dim": 32,
+        "curve": [
+          {
+            "k_beh": 2,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 64,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 1.0
+          },
+          {
+            "k_beh": 4,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 64,
+            "hit_rate_unwrapped": 1.0,
+            "hit_rate_torus": 1.0
+          },
+          {
+            "k_beh": 8,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 64,
+            "hit_rate_unwrapped": 0.9609375,
+            "hit_rate_torus": 0.9609375
+          },
+          {
+            "k_beh": 12,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 96,
+            "hit_rate_unwrapped": 0.9583333333333334,
+            "hit_rate_torus": 0.9583333333333334
+          },
+          {
+            "k_beh": 16,
+            "mean_overflow_rate": 0.0,
+            "max_abs_raw": 96,
+            "hit_rate_unwrapped": 0.96484375,
+            "hit_rate_torus": 0.96484375
+          },
+          {
+            "k_beh": 24,
+            "mean_overflow_rate": 0.001953125,
+            "max_abs_raw": 128,
+            "hit_rate_unwrapped": 0.8723958333333333,
+            "hit_rate_torus": 0.8619791666666666
+          },
+          {
+            "k_beh": 32,
+            "mean_overflow_rate": 0.001953125,
+            "max_abs_raw": 128,
+            "hit_rate_unwrapped": 0.806640625,
+            "hit_rate_torus": 0.798828125
+          }
+        ],
+        "critical_k_beh_torus": 8
+      }
+    },
+    "verdict": {
+      "sparse_low_k_no_overflow": true,
+      "sparse_low_k_full_recall": true,
+      "sparse_degrades_at_high_k": true,
+      "dense_not_better_than_sparse": true,
+      "sparse_overflow_lower_than_dense": true
+    },
+    "pass": true
+  },
+  "gate_rc": 0
+}
