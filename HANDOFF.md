@@ -121,12 +121,12 @@
    把 `(hub → y_new)` 原地压到共享锚点 ⇒ P1 **2/3**。⇒ 要做「刚度 ↔ 遗忘」对照必须改成 **K 扫描**（§5.1）。
 2. **V1-B 尚未回灌 `sequence_trainer.py`**：官方 Stage-7 门禁仍 `stage_pass=false`（T2 held-out `0/8`、
    T3 `flip_amplitude_aligned=null`）。v2.3 机制跑在原生波包层 + 真机 `tick()` 上，与 Stage-7 的 BPTT 小 RNN 是两条独立实现。
-3. **V1-B 只验证了 3 字节 / 1 次比较**：4~8 字节、逐位复制等多比较场景未测；会话层「当前指认」是单包，
-   多比较需要相位槽扩展（未做）。
+3. **V1-B 只验证了 3 字节 / 1 次比较**：4~8 字节、逐位复制等多比较场景未测（会话层「当前指认」是单包，
+   多比较需相位槽扩展）。
 4. **V3 的编译不是精确插值**：`rel_err 3.0e−3`（λ=0.05 收缩偏置），`int8` IO 仍逐位一致；
-   若下游需要 `‖ΦW−V‖ ≈ 0` 必须做 λ 连续化（§5.4），当前未验证。
-5. **版本串 `penrose_v2/__init__.py.__version__` 仍是 `2.2.2`**（封印文件，未获授权不动）。
-6. **远端 A100 未复跑**：本轮全部为本地 CPU 结论。
+   若下游需要 `‖ΦW−V‖ ≈ 0` 必须做 λ 连续化（§5.4）。
+5. **版本串 `penrose_v2/__init__.py.__version__` 仍是 `2.2.2`**（封印文件，未获授权不动）；
+   **远端 A100 未复跑**，本轮全部为本地 CPU 结论。
 
 ---
 
@@ -144,12 +144,10 @@
 
 ## §6 封印与门禁状态
 
-- 封印文件（13 个，OS 只读 + SHA-256 于 `.core_lock.json`）：
-  `penrose_v2/{__init__,torus_math,manifold_store,mpu_engine,manifold_merge,elastic_trainer,bitplane_forest,
-  affine_semilattice,wavepacket_layer,wavepacket_algebra}.py`、`remote_bridge.py`、`audit_integrity_gate.py`、`.clinerules`。
-- **本轮零 `--unlock`、零重封印**：只新增未封印文件（`v23_field_ops.py` / `probe_v23_alpha.py`），
-  `.clinerules` 与全部核心源码 SHA-256 未变（gate rc=0 即证据）。
-- `v23_field_ops.py` 已自动纳入 AST 零激活 / 零计数全包扫描（`_discover_v2_modules()` 自动发现）并通过。
+- 13 个封印文件（OS 只读 + SHA-256 于 `.core_lock.json`）：`penrose_v2/{__init__,torus_math,manifold_store,
+  mpu_engine,manifold_merge,elastic_trainer,bitplane_forest,affine_semilattice,wavepacket_layer,wavepacket_algebra}.py`、
+  `remote_bridge.py`、`audit_integrity_gate.py`、`.clinerules`。**本轮零 `--unlock`、零重封印**（只新增未封印文件），
+  gate rc=0 即证据；`v23_field_ops.py` 已被 `_discover_v2_modules()` 自动纳入 AST 零激活/零计数扫描并通过。
 
 ---
 
@@ -166,8 +164,7 @@ $PY = 'E:\miniconda\envs\NNpython\python.exe'
 & $PY workspace\regress_v224.py                                                    # 零回归 ≈ 115 s
 ```
 
-**归档约定**：探针快照 + 完整 JSON/日志 + `report_*.md` 进 `workspace/experiment_log/<exp>/`；
-新洞见追加 `学术发现.md`（本轮 68–71）；README 只保留白皮书级账本（本轮 §2.8）。
+**归档约定**：探针快照 + 完整 JSON/日志 + `report_*.md` 进 `workspace/experiment_log/<exp>/`（本轮 §2.3 已列全）。
 
 ---
 
