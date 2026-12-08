@@ -3,12 +3,12 @@
     "device": "cpu",
     "dim": 16,
     "eta": 0.05,
-    "started_utc": "2026-12-08T13:51:54Z",
+    "started_utc": "2026-12-08T14:33:33Z",
     "python": "3.10.19",
     "torch": "2.9.1+cu130",
     "script": "probe_v23_beta.py",
     "only": "all",
-    "wall_seconds": 16.379
+    "wall_seconds": 12.616
   },
   "b1_1": {
     "train_24": {
@@ -1698,7 +1698,7 @@
         "num_ctx_packets": 2,
         "commit_modes": [
           "appended",
-          "appended"
+          "flag_pulse"
         ],
         "ticks": 15,
         "timeout": false,
@@ -1902,23 +1902,22 @@
         ]
       }
     ],
-    "remaining_erase_removed": 1,
     "slots_after_turn2": [
       {
-        "key_level": -64.0,
+        "key_level": 64.0,
         "center": [
           64,
           0,
-          -64,
-          0,
+          64,
+          48,
           32,
-          32,
+          -32,
+          -32,
           32,
           32,
           -32,
           -32,
-          -32,
-          -32,
+          32,
           0,
           0,
           0,
@@ -1944,20 +1943,20 @@
         ]
       },
       {
-        "key_level": 64.0,
+        "key_level": -64.0,
         "center": [
           64,
           0,
-          64,
-          48,
+          -64,
+          0,
+          32,
+          32,
+          32,
           32,
           -32,
           -32,
-          32,
-          32,
           -32,
           -32,
-          32,
           0,
           0,
           0,
@@ -4201,6 +4200,27 @@
           "int8_io_equal": true,
           "num_probes": 56
         },
+        "associativity": {
+          "left_vs_flat": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "right_vs_flat": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "left_vs_right": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "holds": true
+        },
         "erase_B": {
           "norms": {
             "f": 35.88426110729343,
@@ -4267,6 +4287,27 @@
           "relative_field_error": 0.0,
           "int8_io_equal": true,
           "num_probes": 56
+        },
+        "associativity": {
+          "left_vs_flat": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "right_vs_flat": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "left_vs_right": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "holds": true
         },
         "erase_B": {
           "norms": {
@@ -4335,6 +4376,27 @@
           "int8_io_equal": true,
           "num_probes": 56
         },
+        "associativity": {
+          "left_vs_flat": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "right_vs_flat": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "left_vs_right": {
+            "max_field_diff": 0.0,
+            "relative_field_error": 0.0,
+            "int8_io_equal": true,
+            "num_probes": 56
+          },
+          "holds": true
+        },
         "erase_B": {
           "norms": {
             "f": 35.999999999917215,
@@ -4378,7 +4440,8 @@
       "debiased_erase_B_matches_A": true,
       "debiased_erase_A_matches_B": true,
       "debiased_commutativity": true,
-      "debiased_idempotency": true
+      "debiased_idempotency": true,
+      "debiased_associativity": true
     },
     "pass": true
   },

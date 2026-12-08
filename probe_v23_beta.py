@@ -350,7 +350,7 @@ def run_b1_1(device: str) -> Dict[str, object]:
 # ---------------------------------------------------------------------------- #
 # B1-2 / B1-3：4 字节双变量并发 S3（同一会话内 2 颗波包，零串扰）
 # ---------------------------------------------------------------------------- #
-def _b1_4byte_base_layer(device: str) -> TorusWavepacketLayer:
+def _b1_4byte_base_layer(device: str, clear_precharge: bool = True) -> TorusWavepacketLayer:
     layer = _blank_layer(device)
     _add_packet(layer)  # 存在波包
     # 引导：原点 (dim2=0, dim3=0) → 入口就绪态 (dim2=-64)；gated on dim3=0，别处严格真空
@@ -415,6 +415,20 @@ def _b1_4byte_base_layer(device: str) -> TorusWavepacketLayer:
         )
     _b1_emit_packets(layer, -64.0, 64.0, xor_mode=False)
     _b1_clear_data_line(layer)
+    if clear_precharge:
+        # B-4：写-读边界标志位清零（纯波包，零激活函数）。
+        # 重读已有 S3 槽位会让 S3 波包**再点火一次**，把 dim12 从 +64 预充到 +128（int8 回卷 ⇒ 死锁）。
+        # 这两颗纯正弦清零波包分别门控在槽 1（dim3 = 48）与槽 2（dim3 = 96）的入口几何上，
+        # 只碰 (dim0, dim3) —— 是真实槽波包门控 (dim0, dim2, dim3) 的真子集，
+        # 因此**不改变** `infer_active_kappa` 继承到的 κ，也不影响任何位移。
+        for phase_clear in (48.0, 96.0):
+            _add_packet(
+                layer,
+                center={B1_BUSY_DIM: B1_BUSY, B1_PHASE_DIM: phase_clear},
+                kappa={B1_BUSY_DIM: 8.0, B1_PHASE_DIM: 12.0},
+                omega={B1_FLAG_DIM: 1.0},
+                sin_weight={B1_FLAG_DIM: -B1_FLAG_BIT},
+            )
     return layer
 
 
@@ -452,8 +466,9 @@ def _b1_4byte_machine(
     device: str,
     writer: Optional[SessionWavepacketWriter],
     enable_commit: bool = True,
+    clear_precharge: bool = True,
 ) -> PenroseV23Machine:
-    base = _b1_4byte_base_layer(device)
+    base = _b1_4byte_base_layer(device, clear_precharge=clear_precharge)
     pins = _b1_4byte_pins(device)
     machine = _b1_machine(
         device,
@@ -670,14 +685,13 @@ def run_b1_3(device: str) -> Dict[str, object]:
     _turn((6, 7, 0, 2), False, "turn1_query_slot0_2", 1)
     _turn((6, 7, 1, 3), False, "turn1_query_slot1_3", 1)
 
-    # ---- 选择性擦除：只点名 slot0（dim2 = -64） ----------------------------------
-    removed = writer.erase_by_key((B1_MODE_DIM,), (-64.0,))
-    machine.attach_ctx_field(writer.as_field())
+    # ---- 选择性擦除：只点名 slot0（dim2 = -64），**绝对不碰 slot1** ------------------
+    removed = machine.erase_session_key((B1_MODE_DIM,), (-64.0,))
     slots_after_selective_erase = _slot_snapshot()
 
-    # ---- 回合 2：重写 slot0 = 4；slot1 的旧包因「重读自身几何会自预充」一并擦除后重写 ----
-    removed_rest = writer.erase_by_key((B1_MODE_DIM,), (64.0,))
-    machine.attach_ctx_field(writer.as_field())
+    # ---- 回合 2：只重写 slot0 = 4（slot1 保留、逐 bit 不动）--------------------------
+    # 旧版在这里额外擦了 slot1，只为绕开「重读自身几何 ⇒ S3 二次点火 ⇒ dim12 = 128 死锁」；
+    # B-4 的写-读边界清零波包已从物理上消掉这个预充，故此处**不再擦 slot1**。
     _turn((4, 3, 0, 4), True, "turn2_write", 1)
     slots_after_turn2 = _slot_snapshot()
     r_slot0_new = _turn((6, 7, 0, 4), False, "turn2_query_slot0_4", 1)
@@ -688,7 +702,7 @@ def run_b1_3(device: str) -> Dict[str, object]:
     w2 = SessionWavepacketWriter(
         DIM, num_oblique=0, eta=ETA, inherit_kappa=True, device=device
     )
-    m2 = _b1_4byte_machine(device, w2, True)
+    m2 = _b1_4byte_machine(device, w2, True, clear_precharge=False)
     m2.commit_enabled = True
     first = _b1_episode(m2, (2, 3, 0, 2), reset_session=False)
     second = _b1_episode(m2, (4, 3, 1, 3), reset_session=False)
@@ -705,7 +719,6 @@ def run_b1_3(device: str) -> Dict[str, object]:
         "slots_after_turn1": slots_after_turn1,
         "selective_erase_removed": int(removed),
         "slots_after_selective_erase": slots_after_selective_erase,
-        "remaining_erase_removed": int(removed_rest),
         "slots_after_turn2": slots_after_turn2,
         "repeat_read_precharge_evidence": precharge,
         "max_idle_drift": max([float(r["max_idle_drift"]) for r in records] + [0.0]),
@@ -734,7 +747,10 @@ def run_b1_3(device: str) -> Dict[str, object]:
 # ---------------------------------------------------------------------------- #
 # B2-A：宽支撑波包 + 中小幅纠错下的 stiffness_gain 相图扫描
 # ---------------------------------------------------------------------------- #
-B2_KAPPA_WIDE = 2.0  # exp(-2) = 0.135 > η ⇒ 包络永不闭合（没有「挪开 20 格就进免费真空」的捷径）
+# κ = 2.0 在 16D 环面上**并非永不闭合**：只需 ≥3 维相差 64 就有
+# `q = 3·2·sin²(π·64/256) = 3 ⇒ exp(-3) = 0.0498 < η = 0.05` 而闭合；
+# 单维 64 时 `exp(-2·0.5) = exp(-1) = 0.368 > η`（这才是「挪 20 格不会掉进免费真空」的正确理由）。
+B2_KAPPA_WIDE = 2.0
 B2_Y_OLD: Dict[int, float] = {1: -24.0}
 B2_Y_NEW: Dict[int, float] = {1: 24.0}
 B2_HUB: Dict[int, float] = {2: 64.0}
@@ -1234,6 +1250,49 @@ def run_b3a(device: str) -> Dict[str, object]:
         field_keep_b, diag_keep_b = led_ea.compile(debiased_refit=debiased, refit_ridge=ridge_refit)
         norms_keep_a = A._v3_norm_table(diag_keep_a, tags)
         norms_keep_b = A._v3_norm_table(diag_keep_b, tags)
+        # B-2：结合律 `(P ⊕ Q) ⊕ R == P ⊕ (Q ⊕ R)`（三路拆分 + 分步 mount/compile + 跨账本合流）
+        u_all = torch.cat([data["u_A"], data["u_B"]], 0)
+        v_all = torch.cat([data["v_A"], data["v_B"]], 0)
+        u_all, v_all = canonicalize_unique_samples(u_all, v_all)
+        half = max(1, int(u_all.shape[0]) // 3)
+        parts = (
+            (u_all[:half], v_all[:half]),
+            (u_all[half : 2 * half], v_all[half : 2 * half]),
+            (u_all[2 * half :], v_all[2 * half :]),
+        )
+        atoms_pool = data["atoms_a"]
+        led_pq = _b3_new_ledger(device)
+        led_pq.mount("P", parts[0][0], parts[0][1], atoms_pool)
+        led_pq.mount("Q", parts[1][0], parts[1][1], atoms_pool)
+        led_pq.compile(debiased_refit=debiased, refit_ridge=ridge_refit)
+        u_pq, v_pq = led_pq.active_constraints()
+        led_left = _b3_new_ledger(device)
+        led_left.mount("PQ", u_pq, v_pq, atoms_pool)
+        led_left.mount("R", parts[2][0], parts[2][1], atoms_pool)
+        field_left, diag_left = led_left.compile(
+            debiased_refit=debiased, refit_ridge=ridge_refit
+        )
+        led_qr = _b3_new_ledger(device)
+        led_qr.mount("Q", parts[1][0], parts[1][1], atoms_pool)
+        led_qr.mount("R", parts[2][0], parts[2][1], atoms_pool)
+        led_qr.compile(debiased_refit=debiased, refit_ridge=ridge_refit)
+        u_qr, v_qr = led_qr.active_constraints()
+        led_right = _b3_new_ledger(device)
+        led_right.mount("QR", u_qr, v_qr, atoms_pool)
+        led_right.mount("P", parts[0][0], parts[0][1], atoms_pool)
+        field_right, diag_right = led_right.compile(
+            debiased_refit=debiased, refit_ridge=ridge_refit
+        )
+        led_flat = _b3_new_ledger(device)
+        led_flat.mount("P", parts[0][0], parts[0][1], atoms_pool)
+        led_flat.mount("Q", parts[1][0], parts[1][1], atoms_pool)
+        led_flat.mount("R", parts[2][0], parts[2][1], atoms_pool)
+        field_flat, diag_flat = led_flat.compile(
+            debiased_refit=debiased, refit_ridge=ridge_refit
+        )
+        assoc_left_flat = A._v3_compare(field_left, field_flat, data["probe_all"])
+        assoc_right_flat = A._v3_compare(field_right, field_flat, data["probe_all"])
+        assoc_left_right = A._v3_compare(field_left, field_right, data["probe_all"])
         out[label] = {
             "debiased_refit": bool(debiased),
             "rel_err": float(diag_ab["rel_err"]),
@@ -1244,6 +1303,17 @@ def run_b3a(device: str) -> Dict[str, object]:
             "norms_exact": _b3_norm_table_exact(diag_ab, tags),
             "commutativity": A._v3_compare(field_ab, field_ba, data["probe_all"]),
             "idempotency": A._v3_compare(field_a, field_idem, data["probe_all"]),
+            "associativity": {
+                "left_vs_flat": assoc_left_flat,
+                "right_vs_flat": assoc_right_flat,
+                "left_vs_right": assoc_left_right,
+                "holds": bool(
+                    assoc_left_flat.get("int8_io_equal")
+                    and assoc_right_flat.get("int8_io_equal")
+                    and assoc_left_right.get("int8_io_equal")
+                    and float(assoc_left_right.get("relative_field_error", 1.0)) < 1e-12
+                ),
+            },
             "erase_B": {
                 "norms": _b3_norm_table_exact(diag_keep_a, tags),
                 "vs_independent_A": A._v3_compare(field_keep_a, field_a, data["u_A"]),
@@ -1280,6 +1350,7 @@ def run_b3a(device: str) -> Dict[str, object]:
         and float(deb["commutativity"]["relative_field_error"]) < 1e-12,
         "debiased_idempotency": bool(deb["idempotency"]["int8_io_equal"])
         and float(deb["idempotency"]["max_field_diff"]) <= 1e-12,
+        "debiased_associativity": bool(deb.get("associativity", {}).get("holds")),
     }
     report["pass"] = all(bool(v) for v in report["verdict"].values())
     return report

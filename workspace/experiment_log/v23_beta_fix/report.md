@@ -1,7 +1,7 @@
 # Penrose v2.3-beta 机理深挖报告（B1 / B2-A / B2-B / B3-A / B3-B）
 
 - 设备：`cpu`　维度 D = 16　η = 0.05
-- 墙钟：16.379 s　门禁：`gate_rc = 0`
+- 墙钟：12.616 s　门禁：`gate_rc = 0`
 
 ## B1-1 原生 `run_episode` 复现 V1-B
 
@@ -61,7 +61,7 @@
 | debiased_ridge_1e-10 | 3.423e-10 | `{"f": 35.9999999917208, "e": 39.999999991132974, "d": 47.99999998087332, "junk_1": 0.0, "g": 0.0, "junk_2": 0.0}` | 0.000e+00 | True |
 | debiased_ridge_1e-12 | 3.423e-12 | `{"f": 35.999999999917215, "e": 39.99999999991135, "d": 47.99999999980872, "junk_1": 0.0, "g": 0.0, "junk_2": 0.0}` | 0.000e+00 | True |
 
-- 判据：`{"fista_rel_err_around_3e_3": true, "debiased_rel_err_lt_1e_10": true, "default_ridge_1e_10_floor_is_ridge": true, "debiased_kills_g_and_junk_exactly": true, "debiased_keeps_d_e_f": true, "debiased_erase_B_matches_A": true, "debiased_erase_A_matches_B": true, "debiased_commutativity": true, "debiased_idempotency": true}`
+- 判据：`{"fista_rel_err_around_3e_3": true, "debiased_rel_err_lt_1e_10": true, "default_ridge_1e_10_floor_is_ridge": true, "debiased_kills_g_and_junk_exactly": true, "debiased_keeps_d_e_f": true, "debiased_erase_B_matches_A": true, "debiased_erase_A_matches_B": true, "debiased_commutativity": true, "debiased_idempotency": true, "debiased_associativity": true}`
 
 ## B3-B 近共线干扰原子凋亡临界曲线
 
