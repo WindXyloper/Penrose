@@ -1,0 +1,1127 @@
+{
+  "_meta": {
+    "device": "cpu",
+    "only": "all",
+    "wall_seconds": 281.336
+  },
+  "m1_1": {
+    "num_facts": 54,
+    "rounds": [
+      {
+        "round": 0,
+        "compile": {
+          "num_atoms": 438,
+          "num_constraints": 54,
+          "num_alive": 357,
+          "apoptosed": 81,
+          "rel_err": 0.13608276348795434,
+          "fista_rel_err": 0.1668168252565406,
+          "phi_rank": 45
+        },
+        "recovery_exact": 53,
+        "recovery_total": 54,
+        "em": null
+      },
+      {
+        "round": 1,
+        "compile": {
+          "num_atoms": 433,
+          "num_constraints": 54,
+          "num_alive": 355,
+          "apoptosed": 78,
+          "rel_err": 6.164691723011463e-11,
+          "fista_rel_err": 0.028547761852077115,
+          "phi_rank": 53
+        },
+        "recovery_exact": 54,
+        "recovery_total": 54,
+        "em": {
+          "mean_energy_before": 164.57142857142856,
+          "mean_energy_after": 1098.9105486599287,
+          "entities": [
+            {
+              "entity": "兔",
+              "energy_before": 658.2857142838737,
+              "energy_after": 1957.1178451630208,
+              "displacement_norm": 130.656808910345
+            },
+            {
+              "entity": "牛",
+              "energy_before": 658.2857142875548,
+              "energy_after": 1882.5476116933783,
+              "displacement_norm": 126.58445056440671
+            },
+            {
+              "entity": "狗",
+              "energy_before": 1.0177308374148174e-17,
+              "energy_after": 1386.0426016591907,
+              "displacement_norm": 142.4532677999634
+            },
+            {
+              "entity": "猫",
+              "energy_before": 5.663024943794217e-18,
+              "energy_after": 2263.8589841575954,
+              "displacement_norm": 147.44579230589477
+            },
+            {
+              "entity": "猫头鹰",
+              "energy_before": 2.0633675184758897e-17,
+              "energy_after": 115.9945968304501,
+              "displacement_norm": 115.34916163922115
+            },
+            {
+              "entity": "鱼",
+              "energy_before": 8.761335919443809e-17,
+              "energy_after": 743.3615918204655,
+              "displacement_norm": 138.5519033304173
+            },
+            {
+              "entity": "鲨",
+              "energy_before": 1.1939525367661993e-16,
+              "energy_after": 237.7487632173665,
+              "displacement_norm": 124.36600193818978
+            },
+            {
+              "entity": "鸟",
+              "energy_before": 1.1370211980771133e-17,
+              "energy_after": 204.6123947379613,
+              "displacement_norm": 109.43520536741221
+            }
+          ]
+        }
+      },
+      {
+        "round": 2,
+        "compile": {
+          "num_atoms": 424,
+          "num_constraints": 54,
+          "num_alive": 378,
+          "apoptosed": 46,
+          "rel_err": 1.2415422521637378e-07,
+          "fista_rel_err": 0.020256628672735394,
+          "phi_rank": 52
+        },
+        "recovery_exact": 54,
+        "recovery_total": 54,
+        "em": {
+          "mean_energy_before": 3.404274834903308e-17,
+          "mean_energy_after": 513.7847258679615,
+          "entities": [
+            {
+              "entity": "兔",
+              "energy_before": 1.0363631942528667e-16,
+              "energy_after": 1560.7076849270468,
+              "displacement_norm": 113.68616827313024
+            },
+            {
+              "entity": "牛",
+              "energy_before": 1.1470692120816612e-16,
+              "energy_after": 1562.298838039934,
+              "displacement_norm": 101.74942985046094
+            },
+            {
+              "entity": "狗",
+              "energy_before": 1.591754965938496e-18,
+              "energy_after": 945.4069422882353,
+              "displacement_norm": 117.28477900601332
+            },
+            {
+              "entity": "猫",
+              "energy_before": 3.8029669549173716e-18,
+              "energy_after": 9.492161613344404,
+              "displacement_norm": 48.92519883163681
+            },
+            {
+              "entity": "猫头鹰",
+              "energy_before": 1.3508243335834325e-17,
+              "energy_after": 2.621651582765864,
+              "displacement_norm": 82.77444424563033
+            },
+            {
+              "entity": "鱼",
+              "energy_before": 1.3892726540409733e-17,
+              "energy_after": 0.37102403110958215,
+              "displacement_norm": 43.787226660394836
+            },
+            {
+              "entity": "鲨",
+              "energy_before": 9.590554018179219e-18,
+              "energy_after": 28.22427035302688,
+              "displacement_norm": 52.15466740747175
+            },
+            {
+              "entity": "鸟",
+              "energy_before": 1.1612500343532698e-17,
+              "energy_after": 1.1552341082283546,
+              "displacement_norm": 84.73941508517505
+            }
+          ]
+        }
+      }
+    ],
+    "misses": [],
+    "single_field_packets": 424,
+    "field_fingerprint_before_cold": {
+      "num_packets": 424,
+      "weight_hash": "9b511540397845ac42d9d0b841191b46",
+      "center_hash": "a1a54e74219753cb4d9eed888176ef69"
+    },
+    "field_fingerprint_after_cold": {
+      "num_packets": 424,
+      "weight_hash": "9b511540397845ac42d9d0b841191b46",
+      "center_hash": "a1a54e74219753cb4d9eed888176ef69"
+    },
+    "field_frozen_during_cold": true,
+    "held_out": {
+      "dog_diet": {
+        "decoded": "喝奶",
+        "err": 0.15038886015544298,
+        "norm": 95.84965152166156,
+        "is_vacuum": false
+      },
+      "owl_motion": {
+        "decoded": "飞",
+        "err": 38.26715764550235,
+        "norm": 58.23354666701406,
+        "is_vacuum": false
+      }
+    },
+    "cross_property": {
+      "cat_motion": {
+        "decoded": "跑",
+        "err": 7.878655061414263e-08,
+        "norm": 95.99999992367796,
+        "is_vacuum": false
+      },
+      "owl_diet": {
+        "decoded": "虫子",
+        "err": 8.59569623530379e-10,
+        "norm": 95.99999999996894,
+        "is_vacuum": false
+      },
+      "fish_diet": {
+        "decoded": "浮游",
+        "err": 3.520875313994659e-09,
+        "norm": 96.0000000005107,
+        "is_vacuum": false
+      },
+      "shark_diet": {
+        "decoded": "浮游",
+        "err": 3.5320076808641474e-09,
+        "norm": 95.99999999929796,
+        "is_vacuum": false
+      }
+    },
+    "cold_wolf_anneal_off": {
+      "energy_init": 7550.092593819029,
+      "energy_final": 3072.6893789928745,
+      "displacement_norm": 82.16524422251351,
+      "attribution_ratio": 0.593026265464828,
+      "queries": {
+        "饮食": {
+          "decoded": "喝奶",
+          "err": 70.8225457526203,
+          "norm": 25.177491876370517,
+          "is_vacuum": false
+        },
+        "繁殖": {
+          "decoded": "胎生",
+          "err": 70.91331704929786,
+          "norm": 25.088314081890157,
+          "is_vacuum": false
+        },
+        "叫声": {
+          "decoded": "无声",
+          "err": 95.99960514294412,
+          "norm": 0.00044744206240022766,
+          "is_vacuum": false
+        }
+      }
+    },
+    "cold_wolf_anneal_on": {
+      "energy_init": 7550.092593819029,
+      "energy_final": 3074.2906277424986,
+      "displacement_norm": 150.5385844044237,
+      "attribution_ratio": 0.5928141821387327,
+      "queries": {
+        "饮食": {
+          "decoded": "喝奶",
+          "err": 54.95688536486085,
+          "norm": 41.04313485014856,
+          "is_vacuum": false
+        },
+        "繁殖": {
+          "decoded": "胎生",
+          "err": 61.25248681133478,
+          "norm": 34.76074445700802,
+          "is_vacuum": false
+        },
+        "叫声": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        }
+      }
+    },
+    "cold_stone": {
+      "energy_init": 9694.255384719661,
+      "energy_final": 8740.401924493452,
+      "displacement_norm": 160.46260843599373,
+      "attribution_ratio": 0.09839367980027625,
+      "queries": {
+        "饮食": {
+          "decoded": "虫子",
+          "err": 78.40955809127252,
+          "norm": 18.133592512599844,
+          "is_vacuum": false
+        }
+      }
+    },
+    "append_wolf_voice": {
+      "checks": {
+        "cat_voice": {
+          "decoded": "喵",
+          "err": 5.41993701732043e-09,
+          "norm": 95.9999999945809,
+          "is_vacuum": false
+        },
+        "dog_voice": {
+          "decoded": "汪",
+          "err": 1.726602570284772e-09,
+          "norm": 95.99999999843259,
+          "is_vacuum": false
+        },
+        "wolf_voice": {
+          "decoded": "嚎",
+          "err": 2.358081713961264e-09,
+          "norm": 95.99999999766409,
+          "is_vacuum": false
+        }
+      },
+      "recovery_exact": 57,
+      "recovery_total": 57
+    },
+    "order_100x": {
+      "num_input_facts": 5400,
+      "recovery_exact": 54,
+      "recovery_total": 54,
+      "weight_hash_equal": true,
+      "num_prediction_mismatches": 0,
+      "prediction_mismatches": []
+    },
+    "verdict": {
+      "unified_single_field": true,
+      "training_recovery_100pct": true,
+      "heldout_dog_diet_milk": true,
+      "heldout_owl_motion_fly": true,
+      "cross_property_zero_crosstalk": true,
+      "cold_wolf_anneal_off_fails_vacuum_trap": false,
+      "cold_wolf_zero_shot_diet_milk": true,
+      "cold_wolf_zero_shot_repro_viviparous": true,
+      "cold_wolf_not_cat_or_dog_voice": true,
+      "append_wolf_voice_zero_forgetting": true,
+      "cold_stone_strict_vacuum": false,
+      "order_100x_bitwise_invariant": true
+    },
+    "pass": false
+  },
+  "m1_2": {
+    "modules": {
+      "S1_bio": 54,
+      "S2_astro": 12,
+      "S_hoax": 3,
+      "S_hoax_vote": 100,
+      "S_derived": 3,
+      "S_debunk": 1
+    },
+    "num_chunks_S1": 8,
+    "field_stats": {
+      "num_packets_full": 80,
+      "num_atoms_S1_only": 54,
+      "rel_err_full": 2.1274837597325971e-10,
+      "num_atoms_debunked": 88,
+      "rel_err_debunked": 2.1980633726267543e-10
+    },
+    "commutative": true,
+    "unload_equal": true,
+    "vote": {
+      "num_constraints_S_hoax": 1,
+      "idempotent": true,
+      "num_unique_facts": 1
+    },
+    "hoax_energy": {
+      "true_mean_residual": 320.9851111789232,
+      "hoax_residual": 5187.413235737905,
+      "ratio": 16.16091542902232
+    },
+    "audit": {
+      "S1_bio::兔": {
+        "module": "S1_bio::兔",
+        "num_facts": 7,
+        "num_kept_chunks": 10,
+        "external_support_ratio": 0.5714285714285714,
+        "island_vacuum_ratio": 0.0,
+        "mean_contradiction_energy": 10661.432051435297
+      },
+      "S2_astro": {
+        "module": "S2_astro",
+        "num_facts": 12,
+        "num_kept_chunks": 10,
+        "external_support_ratio": 0.0,
+        "island_vacuum_ratio": 1.0,
+        "mean_contradiction_energy": 0.0
+      },
+      "S_hoax": {
+        "module": "S_hoax",
+        "num_facts": 3,
+        "num_kept_chunks": 10,
+        "external_support_ratio": 0.0,
+        "island_vacuum_ratio": 1.0,
+        "mean_contradiction_energy": 0.0
+      }
+    },
+    "audit_records_hoax": [
+      {
+        "entity": "假沙皇卡申",
+        "query": "年代",
+        "answer": "伪1450",
+        "norm": 0.0,
+        "cosine": 0.0,
+        "is_vacuum": true
+      },
+      {
+        "entity": "假沙皇卡申",
+        "query": "称号",
+        "answer": "卡申一世",
+        "norm": 0.0,
+        "cosine": 0.0,
+        "is_vacuum": true
+      },
+      {
+        "entity": "假沙皇卡申",
+        "query": "都城",
+        "answer": "伪银城",
+        "norm": 0.0,
+        "cosine": 0.0,
+        "is_vacuum": true
+      }
+    ],
+    "debunk": {
+      "island_atom_norms": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "vote_atom_norms": [
+        39.799514452975615
+      ],
+      "num_island_atoms": 3,
+      "num_vote_atoms": 1,
+      "hoax_atoms_all_zero": false,
+      "lossless_vs_clean_baseline": false,
+      "lossless_mismatch": 49,
+      "lossless_max_diff": 1.206004185405618e-09,
+      "debunk_shift_max_diff": 4.315332091664459e-09,
+      "debunk_shift_mismatch": 66,
+      "premises_before": [
+        {
+          "entity": "假沙皇卡申",
+          "query": "称号",
+          "norm": 95.99999999489995,
+          "residual_energy": 2.6010493515168644e-17,
+          "is_vacuum": false
+        },
+        {
+          "entity": "假沙皇卡申",
+          "query": "年代",
+          "norm": 95.99999999489995,
+          "residual_energy": 2.6010493515168644e-17,
+          "is_vacuum": false
+        }
+      ],
+      "premises_after": [
+        {
+          "entity": "假沙皇卡申",
+          "query": "称号",
+          "norm": 14.197010570884123,
+          "residual_energy": 6691.729079540045,
+          "is_vacuum": false
+        },
+        {
+          "entity": "假沙皇卡申",
+          "query": "年代",
+          "norm": 14.197010570884123,
+          "residual_energy": 6691.729079540045,
+          "is_vacuum": false
+        }
+      ],
+      "orphan": {
+        "module": "S_derived",
+        "num_premises": 2,
+        "premise_vacuum_count": 0,
+        "mean_premise_norm_before": 95.99999999489995,
+        "mean_premise_norm_after": 14.197010570884123,
+        "residual_before": [
+          2.6010493515168644e-17,
+          2.6010493515168644e-17
+        ],
+        "residual_after": [
+          6691.729079540045,
+          6691.729079540045
+        ],
+        "collapsed_premises": [],
+        "residual_blowup_premises": [
+          0,
+          1
+        ],
+        "orphan_alarm": true
+      }
+    },
+    "verdict": {
+      "commutative_S1_plus_S2": true,
+      "unload_S2_restores_S1_bitwise": true,
+      "vote_100x_idempotent": true,
+      "vote_collapsed_to_one_constraint": true,
+      "hoax_residual_far_above_true": true,
+      "island_zero_external_support": true,
+      "island_signature_physical": true,
+      "debunk_island_atoms_exact_zero": true,
+      "debunk_hoax_atoms_exact_zero": false,
+      "debunk_world_lossless_bitwise": false,
+      "debunk_world_lossless_within_1e-6": true,
+      "orphan_alarm_triggered": true
+    },
+    "pass": false
+  },
+  "m1_3": {
+    "s1": {
+      "num_facts": 18,
+      "recovery_exact": 18,
+      "recovery_total": 18,
+      "num_concepts": 5,
+      "oov_absent": {
+        "小明": true,
+        "小红": true,
+        "嗯": true,
+        "啊": true,
+        "很": true,
+        "，": true,
+        "}": true
+      }
+    },
+    "act1": {
+      "stored_tokens": [
+        "{",
+        "嗯",
+        "小明",
+        "很",
+        "饥饿",
+        "啊",
+        "}"
+      ],
+      "num_s3_packets": 7,
+      "write_log": [
+        {
+          "token": "{",
+          "payload_norm": 357.85611633727876,
+          "payload_is_concept": true,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "嗯",
+          "payload_norm": 128.0,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "小明",
+          "payload_norm": 305.9150208799823,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "很",
+          "payload_norm": 305.9150208799823,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "饥饿",
+          "payload_norm": 305.9150208799823,
+          "payload_is_concept": true,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "啊",
+          "payload_norm": 128.0,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "}",
+          "payload_norm": 128.0,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        }
+      ],
+      "xiaoming_diet": {
+        "decoded": "想吃面包",
+        "err": 9.787016158290095e-10,
+        "norm": 95.99999999903855,
+        "is_vacuum": false,
+        "s3_recall_norm": 305.9150208799823,
+        "state_norm": 305.9150208799823
+      },
+      "xiaoming_energy": {
+        "decoded": "不精力充沛",
+        "err": 4.079320847958834e-10,
+        "norm": 95.99999999959432,
+        "is_vacuum": false,
+        "s3_recall_norm": 305.9150208799823,
+        "state_norm": 305.9150208799823
+      },
+      "xiaoming_mood": {
+        "decoded": "焦躁",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 305.9150208799823,
+        "state_norm": 305.9150208799823
+      },
+      "noise_diet": {
+        "decoded": "<VACUUM>",
+        "err": Infinity,
+        "norm": 0.0,
+        "is_vacuum": true,
+        "s3_recall_norm": 128.0,
+        "state_norm": 128.0
+      },
+      "brace_closure": {
+        "decoded": "}",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 357.85611633727876,
+        "state_norm": 357.85611633727876
+      },
+      "ablation_diet": {
+        "decoded": "<VACUUM>",
+        "err": Infinity,
+        "norm": 0.0,
+        "is_vacuum": true,
+        "s3_recall_norm": 0.0,
+        "state_norm": 128.0
+      }
+    },
+    "act2": {
+      "num_s3_packets": 8,
+      "xiaoming_diet": {
+        "decoded": "想吃面包",
+        "err": 9.787016158290095e-10,
+        "norm": 95.99999999903855,
+        "is_vacuum": false,
+        "s3_recall_norm": 305.9150208799823,
+        "state_norm": 305.9150208799823
+      },
+      "xiaoming_action": {
+        "decoded": "找食物",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 305.9150208799823,
+        "state_norm": 305.9150208799823
+      },
+      "xiaohong_diet": {
+        "decoded": "不想吃面包",
+        "err": 1.1989944305626486e-09,
+        "norm": 95.99999999893247,
+        "is_vacuum": false,
+        "s3_recall_norm": 253.7735210773575,
+        "state_norm": 253.7735210773575
+      },
+      "xiaohong_action": {
+        "decoded": "想睡觉",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 253.7735210773575,
+        "state_norm": 253.7735210773575
+      }
+    },
+    "act3": {
+      "removed": 1,
+      "num_s3_packets": 8,
+      "xiaohong_packet_before": [
+        {
+          "center": [
+            0.0,
+            0.0,
+            0.0,
+            -64.0,
+            0.0,
+            0.0,
+            64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "payload": [
+            -94.0,
+            -37.0,
+            37.0,
+            17.0,
+            16.0,
+            0.0,
+            16.0,
+            0.0,
+            0.0,
+            100.0,
+            -26.0,
+            0.0,
+            0.0,
+            -34.0,
+            0.0,
+            16.0,
+            0.0,
+            0.0,
+            0.0,
+            -16.0,
+            0.0,
+            0.0,
+            0.0,
+            63.0,
+            0.0,
+            -29.0,
+            0.0,
+            34.0,
+            26.0,
+            -49.0,
+            -93.0,
+            0.0,
+            49.0,
+            0.0,
+            0.0,
+            3.0,
+            0.0,
+            -32.0,
+            95.0,
+            69.0,
+            0.0,
+            0.0,
+            -3.0,
+            0.0,
+            0.0,
+            -69.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "kappa": [
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "xiaohong_packet_after": [
+        {
+          "center": [
+            0.0,
+            0.0,
+            0.0,
+            -64.0,
+            0.0,
+            0.0,
+            64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "payload": [
+            -94.0,
+            -37.0,
+            37.0,
+            17.0,
+            16.0,
+            0.0,
+            16.0,
+            0.0,
+            0.0,
+            100.0,
+            -26.0,
+            0.0,
+            0.0,
+            -34.0,
+            0.0,
+            16.0,
+            0.0,
+            0.0,
+            0.0,
+            -16.0,
+            0.0,
+            0.0,
+            0.0,
+            63.0,
+            0.0,
+            -29.0,
+            0.0,
+            34.0,
+            26.0,
+            -49.0,
+            -93.0,
+            0.0,
+            49.0,
+            0.0,
+            0.0,
+            3.0,
+            0.0,
+            -32.0,
+            95.0,
+            69.0,
+            0.0,
+            0.0,
+            -3.0,
+            0.0,
+            0.0,
+            -69.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "kappa": [
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "xiaoming_diet": {
+        "decoded": "不想吃面包",
+        "err": 4.198218672979465e-10,
+        "norm": 96.00000000034453,
+        "is_vacuum": false,
+        "s3_recall_norm": 290.70259716762075,
+        "state_norm": 290.70259716762075
+      },
+      "xiaoming_energy": {
+        "decoded": "精力充沛",
+        "err": 1.0669018618947373e-08,
+        "norm": 96.00000000080331,
+        "is_vacuum": false,
+        "s3_recall_norm": 290.70259716762075,
+        "state_norm": 290.70259716762075
+      },
+      "xiaohong_action": {
+        "decoded": "想睡觉",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 253.7735210773575,
+        "state_norm": 253.7735210773575
+      }
+    },
+    "act4": {
+      "xiaoming_diet": {
+        "decoded": "<VACUUM>",
+        "err": Infinity,
+        "norm": 0.0,
+        "is_vacuum": true,
+        "s3_recall_norm": 0.0,
+        "state_norm": 128.0
+      },
+      "xiaohong_action": {
+        "decoded": "<VACUUM>",
+        "err": Infinity,
+        "norm": 0.0,
+        "is_vacuum": true,
+        "s3_recall_norm": 0.0,
+        "state_norm": 128.0
+      }
+    },
+    "verdict": {
+      "s1_zero_manual_training_100pct": true,
+      "oov_tokens_absent_from_s1": true,
+      "noise_tokens_stored_in_s3": true,
+      "act1_xiaoming_diet_bread": true,
+      "act1_xiaoming_energy_low": true,
+      "act1_xiaoming_mood_anxious": true,
+      "act1_noise_query_vacuum": true,
+      "act1_brace_closure": true,
+      "act1_s3_off_ablation_vacuum": true,
+      "act2_dual_entity_no_crosstalk": true,
+      "act3_xiaohong_bitwise_untouched": true,
+      "act3_overwrite_switches_state": true,
+      "act4_reset_returns_vacuum": true
+    },
+    "pass": true
+  },
+  "gate_rc": 0
+}
