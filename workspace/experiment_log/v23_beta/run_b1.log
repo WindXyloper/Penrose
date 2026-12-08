@@ -1,0 +1,57 @@
+===== b1_1 pass = True
+{
+ "train_24_of_24": true,
+ "held_out_8_of_8": true,
+ "oov_8_of_8": true,
+ "zero_idle_drift": true,
+ "no_timeouts": true,
+ "frames_all_ok": true,
+ "single_ctx_packet_per_episode": true,
+ "ablation_eq_b_all_wrong": true,
+ "ablation_ne_b_all_right": true
+}
+    all_40 = 40/40
+    ctx_packets_values = [1]
+    ticks_range = [11, 11]
+    timeouts = 0
+    max_idle_drift = 0.0
+    ablation_off = {'all_40': '28/40', 'a_eq_b_wrong': '12/12', 'a_ne_b_wrong': '0/28'}
+    frames_ok = 40
+===== b1_2 pass = True
+{
+ "regular_all_correct": true,
+ "hard_interference_zero_false_positive": true,
+ "hard_interference_all_correct": true,
+ "oov_all_correct": true,
+ "same_symbol_all_correct": true,
+ "two_ctx_packets_per_episode": true,
+ "zero_idle_drift": true,
+ "no_timeouts": true,
+ "frames_all_ok": true,
+ "ablation_all_true_positives_fail": true
+}
+    ctx_packets_values = [2]
+    ticks_range = [15, 15]
+    timeouts = 0
+    max_idle_drift = 0.0
+    ablation_off_true_positives = 0/32
+    frames_ok = 92/92
+    regular = {'hits': '56/56', 'false_positive': 0}
+    hard_interference_16 = {'hits': '16/16', 'false_positive': 0}
+    hard_interference_16 = {'hits': '16/16', 'false_positive': 0}
+    pure_oov_16 = {'hits': '16/16', 'false_positive': None}
+    same_symbol_4 = {'hits': '4/4', 'false_positive': None}
+===== b1_3 pass = True
+{
+ "turn1_two_packets": true,
+ "turn1_queries_correct": true,
+ "selective_erase_removed_exactly_one": true,
+ "slot1_packet_bitwise_untouched": true,
+ "turn2_slot0_matches_new": true,
+ "turn2_slot0_forgets_old": true,
+ "turn2_slot1_intact": true,
+ "turn2_two_packets": true,
+ "zero_idle_drift": true
+}
+    max_idle_drift = 0.0
+done
