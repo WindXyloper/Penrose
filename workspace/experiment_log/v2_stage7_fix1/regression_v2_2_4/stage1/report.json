@@ -5,7 +5,7 @@
       {
         "task": "xor2",
         "dim": 16,
-        "wall_seconds": 0.137,
+        "wall_seconds": 0.11,
         "radius": 64.0,
         "pulse_amplitude": 32,
         "min_separation": 128.0,
@@ -182,7 +182,7 @@
       {
         "task": "asym_gate_01_to_0_10_to_1",
         "dim": 16,
-        "wall_seconds": 0.063,
+        "wall_seconds": 0.059,
         "radius": 64.0,
         "pulse_amplitude": 32,
         "min_separation": 128.0,
@@ -285,7 +285,7 @@
       {
         "task": "parity3",
         "dim": 16,
-        "wall_seconds": 0.263,
+        "wall_seconds": 0.275,
         "radius": 64.0,
         "pulse_amplitude": 32,
         "min_separation": 128.0,
@@ -618,7 +618,7 @@
       {
         "task": "position_gate_3",
         "dim": 16,
-        "wall_seconds": 0.235,
+        "wall_seconds": 0.306,
         "radius": 64.0,
         "pulse_amplitude": 32,
         "min_separation": 128.0,
@@ -951,7 +951,7 @@
       {
         "task": "xor2",
         "dim": 32,
-        "wall_seconds": 0.112,
+        "wall_seconds": 0.116,
         "radius": 90.5096664428711,
         "pulse_amplitude": 32,
         "min_separation": 181.0193328857422,
@@ -1192,7 +1192,7 @@
       {
         "task": "asym_gate_01_to_0_10_to_1",
         "dim": 32,
-        "wall_seconds": 0.063,
+        "wall_seconds": 0.07,
         "radius": 90.5096664428711,
         "pulse_amplitude": 32,
         "min_separation": 181.0193328857422,
@@ -1327,7 +1327,7 @@
       {
         "task": "parity3",
         "dim": 32,
-        "wall_seconds": 0.215,
+        "wall_seconds": 0.249,
         "radius": 90.5096664428711,
         "pulse_amplitude": 32,
         "min_separation": 181.0193328857422,
@@ -1788,7 +1788,7 @@
       {
         "task": "position_gate_3",
         "dim": 32,
-        "wall_seconds": 0.194,
+        "wall_seconds": 0.242,
         "radius": 90.5096664428711,
         "pulse_amplitude": 32,
         "min_separation": 181.0193328857422,
@@ -2553,7 +2553,7 @@
     "device": "cpu",
     "torch_version": "2.9.1+cu130",
     "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
-    "wall_seconds": 1.432,
-    "timestamp_utc": "2026-12-07T03:25:25Z"
+    "wall_seconds": 1.593,
+    "timestamp_utc": "2026-12-08T10:57:58Z"
   }
 }

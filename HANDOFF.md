@@ -4,110 +4,129 @@
 > 每个任务**开始前**先读它；任务**结束前**原地覆写它（8 段模板见下）。
 > 规则来源：`.clinerules` 规则 14。只写事实，每个数字必须带证据路径。
 
-**最后更新**：2026-12-07（工作流改造轮）
-**当前版本**：`v2.2.4`（架构与行为；`penrose_v2/__init__.py.__version__` 仍为 `2.2.2`，见 §6）
-**HEAD commit**：以 `git log --oneline -3` 为准；本文件补记时 HEAD 为 `e1cf215`（`docs(handoff): 补记工作流改造轮`）
-**本轮两个关键 commit**：`5bbc7b9` 工作流改造（.clinerules + 规则 14 + 本文件）→ `5da5f71` v2.2.4 代码修复
-**一句话状态**：Stage-7 的真机死锁已根除（T1 6/6、T3 3/3、B4 32/32），门禁仍 `stage_pass=false`，卡在 **T2 组合泛化**（held-out 0/8）与 **T3 微扰测量口径**两件事上。
+**最后更新**：2026-12-08（v2.3-alpha 原理验证轮）
+**当前版本**：`v2.3-alpha`（新增 `penrose_v2/v23_field_ops.py`；`sequence_trainer.py` 仍为 v2.2.4）
+**HEAD commit**：以 `git log --oneline -3` 为准（本文件不自引用哈希，见 commit `65e2344` 的教训）
+**一句话状态**：T2 `(m,a,b)→(a==b)^m` 在**零 BPTT / 零 Trie** 下用「1 颗 S3 指认波包」打到
+**40/40（训练 24/24 + held-out 8/8 + 纯 OOV 8/8）**，关掉 S3 立刻退回 28/40；三律与隐原子凋亡 12/12 全绿；
+**唯一未达成的是 TO_ACT 对 V2 Control 的两条预测**（物理上自相矛盾，已给反证与归因）。
 
 ---
 
-## §1 状态快照（读到这里就该知道现在在哪）
+## §1 状态快照
 
 | 维度 | 现状 |
 | :--- | :--- |
-| 代码 | `penrose_v2/sequence_trainer.py` = v2.2.4（bus-reset 初值 + 严格读拍 + legacy `ready`） |
-| 阶段验收 | Stage 1/2/3/4/5/6 全绿；Stage 7 **部分通过**（`stage_pass=false`） |
-| 门禁 | `audit_integrity_gate.py` → rc=0 PASS（13 个封印文件 SHA-256 全匹配） |
-| 工作树 | 干净（0 未提交变更） |
-| 执行设备 | **本地 CPU**（远端 A100 本轮不可用，所有数字为 `--device cpu`） |
-| 已知最大缺口 | T2 零 Trie 组合泛化 0/8 + T3 微扰不可翻转 |
+| 代码 | 新增 `penrose_v2/v23_field_ops.py`（3 类 + 3 工具函数）+ `probe_v23_alpha.py`；**零旧文件改动** |
+| 实验 | V1-A ✅ / V1-B ✅ / V3 ✅ 全绿；V2 `pass_core=true`、`pass=false`（2 条规格预测失败，见 §4.1） |
+| 门禁 | `audit_integrity_gate.py` → **rc=0 PASS**（13 个封印文件 SHA-256 + OS 只读全匹配） |
+| 零回归 | Stage 1/2/4/5/6 全部 `stage_pass=true`（1.593 / 15.756 / 8.031 / 55.397 / 33.840 s） |
+| 执行设备 | **本地 CPU**（远端 A100 仍不可用；`--device cpu`，未触 CUDA） |
+| 已知最大缺口 | 「刚度防遗忘」未被证实（反而是**原地覆写**导致遗忘）；V1-B 未回灌 `sequence_trainer.py` |
 
 ---
 
 ## §2 本轮改动
 
-### 2.1 v2.2.4 代码修复（commit `5da5f71`）
+### 2.1 新增 `penrose_v2/v23_field_ops.py`（约 790 行，零旧文件依赖改动）
 
-**唯一改的动力文件**：`penrose_v2/sequence_trainer.py`（+173 行）
+* `append_wavepacket_preserving_weights`（绕过 `append_packet` 每次把 `weights` 整表清零的陷阱）、
+  `smooth_torus_diff`（严格 256 周期；规格的 `sin(πΔ/256)` 版本反周期，已改 2π 版并留证）、
+  `solve_group_lasso_fista`（Group-L1 + Ridge，零初始化 + 精确 Lipschitz + 动量重启，确定性）；
+* `SessionWavepacketWriter`（`commit_residual` 残差律：幂等 + 同签名就地叠加；`infer_active_kappa`
+  从 S1 现场继承 κ；`commit_flag_pulse` 指认脉冲可 `replace_existing`；`as_field()` 直挂真机）；
+* `GeometricStiffnessElasticChain`（`K(p)=k_floor+gain·Σ clamp(1−r/R)⁴`，零频次；冻结场最小作用量松弛，
+  确定性 Adam + 绕行初值探测 + int8 链输出）；
+* `TwoLevelKnowledgeLedger`（挂载集 / 规范原子并集 / 稀疏凸编译 / `phi_rank` 诊断 / 自动凋亡）。
 
-1. `_init_layer` 新增**硬件总线复位初值**：把三行硬件常量写进 `ω≡0` 常数波包 ——
-   计算区 `dim0 = -BUSY_LEVEL(-64)`、归位区 `dim1 = -level(y)`。
-   因包络 `env=(max(exp(-q)-η,0)/(1-η))²` 在 η 外**严格为 0**，三行只在本区中心生效 ⇒
-   `step 0` 即精确满足 `F(就绪)≡0`、`F(忙态)=(-64,0)`、`F(发射态)=(0,-level)`。
-   实测 `step 0`：`pin=1627.8081`、`ready=0.0000`、`still=0.000000`。
-2. `ready` 回退为 `Σ/(2·batch·slots)`。`0.5(mean+max)` 把最坏发射槽的回拉系数
-   从 `5/36=0.139` 放大到 `2.5`（18 倍），超过 `L_pin` 的 ~1/12，把 `e₁` 锁死在归位波包真空里（T1 `6/6 → 0/6`）。
-3. 读拍保持严格物理口径 `s = h ⊕ round(e(x_k))`（不含 `F(h)`）；`still` 保持 int8 死区 hinge；
-   `simulate_sequence` 与 `run_episode` / 真机 `IDLE_WFI` 逐拍同口径，docstring 同步。
+### 2.2 新增 `probe_v23_alpha.py`（约 1.3k 行，唯一实验驱动）
 
-**为什么不靠加大 `still_weight`**：C1 对照（零初值 + `still` 升温课程）拿到 T1 `6/6` 但 T3 `0/3`、B4 `16/32`，
-死锁劈裂原样不动 ⇒ **初始条件比惩罚强度重要一个数量级**（发现 67）。
+`python probe_v23_alpha.py --device cpu --out-dir workspace/experiment_log/v23_alpha`
+（`--only {all,v1,v1a,v1b,v2,v3}`；结束自动跑 `run_all_checks()` 并把 `gate_rc` 落盘）。
+与 `TO_ACT.md` 的 6 处必要偏离全部写在 `report.json → deviations`。
 
-### 2.2 工作流改造（commit `5bbc7b9`，无源码改动）
+### 2.3 归档与文档
 
-用户授权：**不再依赖 Plan Mode**，由 Act Mode 全流程自治；任务首尾各有一份交接报告。
-
-- `.clinerules` 规则 13 重写：`Plan-Mode-Only Source Changes` → `Act-Mode Autonomous Execution & Honest Evidence`。
-  Plan Mode 变为可选、永不作闸门；保留反奖励黑客红线（禁造魔数/禁改判据/禁改封印文件/禁报无日志支撑的指标）、
-  hypothesis-first A/B（一次只改一个因果变量并归档）、small reversible steps（可能使已验证阶段失效的改动必须重跑零回归）。
-- `.clinerules` 新增**规则 14：Handoff Report Protocol** —— 任务开始先读本文件并用真实文件/日志复核，
-  结束前原地覆写 8 段模板，只写事实、每个数字带证据路径、`<=160` 行。
-- `.clinerules` 规则 9/12：封印文件变更改为官方协议 `--unlock --reason` → edit →
-  `--seal --rotate --reason` → 确认 rc=0；**`.clinerules` 自身同样受此约束**。
-- `.clinerules` 末段 `DUAL-MODEL DIVISION OF LABOR` → `EXECUTION MODEL (single-mode)`：
-  深度推理写进本文件 §4/§5 与 `experiment_log/<exp>/report_*.md`，不另开会话。
+* 归档：`workspace/experiment_log/v23_alpha/{report.json,report.md,probe_v23_alpha.py,v23_field_ops.py,
+  run_all.log,run_v1a.log,run_v1b.log,run_v2.log,run_v3.log,debug_v3_rank.py,debug_v3_rank.log}`
+* `.gitignore` 增加 `!workspace/experiment_log/v23_alpha/`；`README.md` 新增 §2.8 + 边界注记；
+  `学术发现.md` 追加发现 68–71。
 
 ---
 
-## §3 已验证数字账本（全部来自真实日志，可直接复查）
+## §3 已验证数字账本（全部来自真实日志）
 
-### 3.1 三组变体对照（本地 CPU，1600+400 步，真机闭环）
+### 3.1 V1-A：S3 残差写 + 尺度继承（真机 2 拍闭环）
 
-| 变体 | 初值 | 读拍 | T1 | T3 | B4 全语料 | T2 held-out |
-| :--- | :--- | :--- | :---: | :---: | :---: | :---: |
-| v2.2.3 / G0 | 零 | 含 `F(h)` | 6/6 | 0/3 | 16/32（`m=0` 全死锁） | 2/8 |
-| C1（`still` 升温课程） | 零 | 含 `F(h)` | 6/6 | **0/3** | **16/32** | 0/8 |
-| **C2（采用）** | **bus-reset** | **无 `F(h)`** | **6/6** | **3/3** | **32/32** | 0/8 |
-| C3（对照） | bus-reset | 含 `F(h)` | 6/6 | 3/3 | 32/32 | 0/8 |
+| 臂 | 跨场景首轮 | 幂等跳过 | 覆写后 | 覆写后包数 | 清空复原 | S3 继承 κ |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| Treatment（`inherit_kappa=True`） | **4/4** | ✅ | **4/4** | **2** | ✅ | `[12,12,12,12,0…]` |
+| Control（0 维点写） | **0/4** | ✅ | 0/4 | 2 | ✅ | `[12]*16` |
 
-C2 ≡ C3 ⇒ 修好初值后"白嫖 `F(h)`"通道自动失效，故取物理更纯的 C2。
-证据：`workspace/experiment_log/v2_stage7_fix1/report_c{1,2,3}_{t1t3,b4t2}.json` 与同名 `.log`。
+证据：`workspace/experiment_log/v23_alpha/report.json → v1a`；`run_v1a.log`。
 
-### 3.2 官方 Stage-7 门禁（`python test_remote.py --stage 7`，本地 CPU）
+### 3.2 V1-B：Stage-7 T2 组合泛化 + 纯 OOV（真机 `tick()` 闭环）
 
-| 项 | 结果 | 明细 |
-| :--- | :---: | :--- |
-| T1 时序破缺 | ✅ true | `6/6`，`got=[[1],[2],[0],[2],[0],[1]]`，step 1999 `loss` 严格 0 |
-| T2 组合泛化 | ❌ false | train `24/24`、frames `24/24`，**held-out `0/8`** |
-| T3 上下文分叉 | ❌ false | 行为全对：`ctx_a→[0,0]`、`ctx_b→[1,1]`、`bare→[0,0]`、`max_ready_step_residual=0.0`；但 `flip_amplitude_aligned=null`，`prefix_separation_norm=250.6252` |
-| T4 零频次/零顺序 | ✅ true | `max_param_delta=0.0`（逐 bit 一致），门禁 `rc=0` |
-| 总 | `stage_pass=false` | `wall_seconds=146.02` |
+| 项 | 结果 |
+| :--- | :--- |
+| 24 条训练组合 | **24/24** |
+| 8 条 held-out（`S7_HELDOUT_SEQUENCES` 同口径） | **8/8**（Stage-7 v2.2.4 是 **0/8**） |
+| 8 条纯 OOV `{6,7}` | **8/8** |
+| 合计 | **40/40**，恒 **11 拍**，`max_idle_drift = 0.0`，零超时，正/倒序逐条一致 |
+| A/B 消融（`ctx_field=None`） | **28/40**，`a==b` 的 **12/12 全错**、`a!=b` 的 28/28 全对 |
+| S3 会话层波包数 | 恒 **1**（`replace_existing`） |
 
-证据：`workspace/experiment_log/v2_stage7_fix1/stage7/report.json` + `stage7_full_cpu.log`。
+证据：`.../v23_alpha/report.json → v1b`、`run_v1b.log`。
 
-### 3.3 零回归（v2.2.4 落地后重跑）
+### 3.3 V2：几何刚度弹性链（三臂 + 零频次审计）
 
-Stage 1/2/4/5/6 全部 `stage_pass=true`，`1.43 / 14.63 / 7.74 / 42.08 / 33.15 s`。
-证据：`workspace/experiment_log/v2_stage7_fix1/regression_v2_2_4/summary.json`。
+| 臂 | `hub_displacement` | 步位移改变量 | 能量 前 → 后 | P1 保留 | P2 纠错 |
+| :--- | :---: | :--- | :--- | :---: | :---: |
+| Control（`K≡1`） | 51.981 | 6.16, 48.39, 51.98 | 16384.05 → 2792.28 | **3/3** | ✅ |
+| Treatment（几何刚度） | 39.154 | 5.83, 33.99, 39.15 | 6.47e6 → 2.35e4 | **3/3** | ✅ |
+| 刚性覆写（不松弛，额外诊断臂） | 0.000 | 0, 0 | — | **2/3** | ✅ |
+
+刚度采样：`K(hub)=394.997`、`K(z1_init)=201.104`、`K(y_new)=1.104`、8 条去重锚点。
+零频次审计：锚点 100× 复制乱序 ⇒ `max ΔK = 0.0`、松弛链**逐 bit 一致**。初始底座：P1 **3/3**、P2 走 `y_old`。
+证据：`.../v23_alpha/report.json → v2`、`run_v2.log`。
+
+### 3.4 V3：IO 等价三律 + 隐原子凋亡（12 条判据全绿）
+
+| 项 | `int8` IO 一致 | 相对场误差 | 探针数 |
+| :--- | :---: | :---: | :---: |
+| 交换律 / 结合律 / 幂等律（含 100× 乱序复制） | ✅ / ✅ / ✅ | **0.0 / 0.0 / 0.0** | 56 |
+| 擦除 B vs 独立训练 A | ✅ | 2.965e−16 | 40 |
+| 擦除 A vs 独立训练 B | ✅ | 1.483e−16 | 40 |
+
+原子权范数：擦除 B 后 `d/e/f = 47.80/39.89/35.88` 存活、`g/junk_1/junk_2 = 1e−12` 凋亡；擦除 A 完全镜像。
+`rank(Φ) = 7/8`（ω≡0 原子的 sin 通道恒 0）；编译 `rel_err ≈ 3.0e−3`（λ=0.05 的收缩偏置）。
+证据：`.../v23_alpha/report.json → v3`、`run_v3.log`。
+
+### 3.5 门禁与零回归
+
+* `audit_integrity_gate.py` → **rc = 0**（每次 `probe_v23_alpha.py` 结束自动跑并落盘 `gate_rc`）。
+* Stage 1/2/4/5/6 全部 `stage_pass = true`：`1.593 / 15.756 / 8.031 / 55.397 / 33.840 s`
+  （`workspace/experiment_log/v2_stage7_fix1/regression_v2_2_4/summary.json`）。
+* 四组实验全跑墙钟 **4.338 s**（本地 CPU）。
 
 ---
 
-## §4 未关闭缺口（含已证实的根因，不要重复踩）
+## §4 未关闭缺口（含已证实的根因）
 
-1. **T2 组合泛化 = 0/8（最高优先级）**
-   训练 `loss` 精确归零、train `24/24`，但 held-out `0/8` ⇒ **纯记忆化**。
-   已排除：几何 bug（T1/B4/T3 行为全对）、调参问题（`still_weight` 加大反而更差）。
-   方向：零频次/零顺序约束下的归纳偏置 —— 降低 `num_compute` 让多槽共享同一算子、
-   载波表按几何邻近重排（不引入计数）、对 `e(x)` 载波编码加平滑先验。
-   **禁止**用"多训练几轮"或"改判据"来凑绿。
-2. **T3 微扰不可翻转（测量口径问题，不是解错）**
-   两盆在 256 环面上相距 `250.63`（近乎对跖），`amp ∈ {1..48}` 沿 28 根自由轴全部不翻盆
-   （`axis_flip_count=0`）。吸引盆**过深**而非过浅。
-   方向：把注入点从"就绪态直接加位移"改到"计算拍前的载波输入"，或把幅度上界调到与盆地直径同量级；
-   测量协议必须在 `report_*.md` 里写清"注入量纲"。
-3. **版本串 2.2.2**：`penrose_v2/__init__.py` 属封印集，未获授权不动（铁律 12）。
-4. **远端 A100 未复跑**：本轮全部为本地 CPU 结论，A100 恢复后需原样复跑 Stage-7 确认同一结论。
+1. **V2 的两条规格预测失败，且原因是规格自相矛盾（已证）**
+   `TO_ACT.md` 预期「Control（无刚度）`hub_displacement ≈ 0` ⇒ P1 遗忘」。实测 Control 位移 **51.98**、
+   P1 **3/3**；Treatment 位移 **39.15**、P1 **3/3**（方向与预期相反）。物理归因：端点硬钉 `y_new` 后，
+   最后一跳要低残差就必须把 `z2` 挪到场强 ≈ 0 的区域（离所有旧锚点 ≥ 20），这是**几何强制**，与 K 无关；
+   高 K 让枢纽残差更贵，优化器反而把枢纽挪得**更少**、张力压给上游。真正的遗忘机制由**额外诊断臂**给出：
+   把 `(hub → y_new)` 原地压到共享锚点 ⇒ P1 **2/3**。⇒ 要做「刚度 ↔ 遗忘」对照必须改成 **K 扫描**（§5.1）。
+2. **V1-B 尚未回灌 `sequence_trainer.py`**：官方 Stage-7 门禁仍 `stage_pass=false`（T2 held-out `0/8`、
+   T3 `flip_amplitude_aligned=null`）。v2.3 机制跑在原生波包层 + 真机 `tick()` 上，与 Stage-7 的 BPTT 小 RNN 是两条独立实现。
+3. **V1-B 只验证了 3 字节 / 1 次比较**：4~8 字节、逐位复制等多比较场景未测；会话层「当前指认」是单包，
+   多比较需要相位槽扩展（未做）。
+4. **V3 的编译不是精确插值**：`rel_err 3.0e−3`（λ=0.05 收缩偏置），`int8` IO 仍逐位一致；
+   若下游需要 `‖ΦW−V‖ ≈ 0` 必须做 λ 连续化（§5.4），当前未验证。
+5. **版本串 `penrose_v2/__init__.py.__version__` 仍是 `2.2.2`**（封印文件，未获授权不动）。
+6. **远端 A100 未复跑**：本轮全部为本地 CPU 结论。
 
 ---
 
@@ -115,54 +134,55 @@ Stage 1/2/4/5/6 全部 `stage_pass=true`，`1.43 / 14.63 / 7.74 / 42.08 / 33.15 
 
 | # | 动作 | 预期收益 | 风险 / 代价 |
 | :---: | :--- | :--- | :--- |
-| 1 | 先做一次 T3 微扰**测量口径**改造（只改探针，不改核心） | 可能让 T3 直接转绿 | 低；只碰 `probe_*.py` |
-| 2 | T2 归纳偏置实验：`num_compute` 4→2 与载波表几何重排做 A/B | 揭示记忆化是否由"每槽独立算子"导致 | 中；需重跑 Stage-5 回归 |
-| 3 | A100 复跑 Stage-7 全量 | 确认 CPU 结论可迁移 | 低；等机器可用 |
-| 4 | 申请解锁 `penrose_v2/__init__.py` 把版本串推到 `2.2.4` | 版本号与实现对齐 | 需用户授权 |
+| 1 | **V2 重做对照：K 扫描**（固定 `k_floor ∈ {1,10,100,1000}` + 几何刚度 + 原地覆写四臂） | 把「刚度 ↔ 遗忘」做成真正因果曲线（预测：K 极大 ⇒ 枢纽钉死 ⇒ P2 失败而非 P1 遗忘） | 低；只改 `probe_v23_alpha.py` 的 V2 段 |
+| 2 | **把 S3 指认律回灌 `sequence_trainer.py`**（T2 held-out） | 直接推官方 Stage-7 门禁转绿 | 中高；激活文件，需重跑 Stage 5/6 零回归 |
+| 3 | V1-B 扩展到 4~8 字节 / 多次比较（相位表 5~9 槽） | 证明机制可组合，不只是单元测试 | 中；需设计多相位门控表 |
+| 4 | V3 的 λ 连续化（0.05 → 0.005 → 5e−4）并复核 `int8` IO | 拿到「凋亡支持 + 近精确插值」同时成立的工作点 | 低；`solve_group_lasso_fista` 已支持传参 |
+| 5 | A100 复跑 V1-A/V1-B/V2/V3 | 确认 CPU 结论可迁移 | 低；等机器可用 |
 
 ---
 
 ## §6 封印与门禁状态
 
-- 封印文件（13 个，OS 只读 + SHA-256 记录于 `.core_lock.json`）：
-  `penrose_v2/{__init__,torus_math,manifold_store,mpu_engine,manifold_merge,elastic_trainer,bitplane_forest,affine_semilattice,wavepacket_layer,wavepacket_algebra}.py`、
-  `remote_bridge.py`、`audit_integrity_gate.py`、`.clinerules`。
-- **修改封印文件的唯一合法路径**：`audit_integrity_gate.py --unlock --reason "<why>"` → 编辑 →
-  `audit_integrity_gate.py --seal --rotate --reason "<why>"` → 确认 rc=0。
-- 2026-12-07 已按该路径重写 `.clinerules`（Plan→Act 自治 + 本交接协议）：
-  SHA-256 `1d9149ab59f6… → 1af2dac8bd69…`，`sealed_at_utc = 2026-12-07T14:00:23Z`，
-  重封印原因已写入 `workspace/core_modification_audit.log`，复跑 gate `rc=0`。
-- `verify_no_hyperparam_bias` 仍在每次 `push/exec/launch/commit` 上机械校验：
-  `activation_counts` 不得进入任何几何路由分数、`hit_increment` 必须恒为 `1.0`。
+- 封印文件（13 个，OS 只读 + SHA-256 于 `.core_lock.json`）：
+  `penrose_v2/{__init__,torus_math,manifold_store,mpu_engine,manifold_merge,elastic_trainer,bitplane_forest,
+  affine_semilattice,wavepacket_layer,wavepacket_algebra}.py`、`remote_bridge.py`、`audit_integrity_gate.py`、`.clinerules`。
+- **本轮零 `--unlock`、零重封印**：只新增未封印文件（`v23_field_ops.py` / `probe_v23_alpha.py`），
+  `.clinerules` 与全部核心源码 SHA-256 未变（gate rc=0 即证据）。
+- `v23_field_ops.py` 已自动纳入 AST 零激活 / 零计数全包扫描（`_discover_v2_modules()` 自动发现）并通过。
 
 ---
 
 ## §7 环境与常用命令
 
-**本地**：Windows `F:\Penrose`，Python `E:\miniconda\envs\NNpython\python.exe`
-**远端**：`ai-pilot.Penrose` → `/home/coder/Penrose`，conda `penrose`，A100
+**本地**：Windows `F:\Penrose`，Python `E:\miniconda\envs\NNpython\python.exe`（CPU-only）
+**远端**：`ai-pilot.Penrose` → `/home/coder/Penrose`，conda `penrose`，A100（本轮不可用）
 
 ```powershell
 $PY = 'E:\miniconda\envs\NNpython\python.exe'
-& $PY audit_integrity_gate.py                                   # 门禁（改核心/提交前），期望 rc=0
-& $PY test_remote.py --stage 7 --device cpu --out-dir workspace\experiment_log\<exp>\stage7
-& $PY workspace\regress_v224.py                                 # 零回归（~100 s，本地 CPU）
-python remote_bridge.py push; python remote_bridge.py exec "python test_remote.py --stage 7"
-# 长跑：launch {quick|full} <RUN> 后立刻结束本轮（ANTI-POLLING PROTOCOL）
+& $PY probe_v23_alpha.py --device cpu --out-dir workspace\experiment_log\v23_alpha   # 四组全跑 ≈ 4.4 s
+& $PY probe_v23_alpha.py --device cpu --only v1b                                   # 单组
+& $PY audit_integrity_gate.py                                                      # 期望 rc=0
+& $PY workspace\regress_v224.py                                                    # 零回归 ≈ 115 s
 ```
 
-**归档约定**：每次探针/训练结束 → `workspace/experiment_log/<exp>/` 存脚本快照 + 完整 JSON/日志 +
-`report_*.md`；新洞见追加 `学术发现.md`；README 只保留白皮书级账本。
+**归档约定**：探针快照 + 完整 JSON/日志 + `report_*.md` 进 `workspace/experiment_log/<exp>/`；
+新洞见追加 `学术发现.md`（本轮 68–71）；README 只保留白皮书级账本（本轮 §2.8）。
 
 ---
 
 ## §8 诚实声明
 
-1. 本轮所有数字来自**本地 CPU**（`--device cpu`），**没有**在 A100 上复跑；跨设备一致性未验证。
-2. Stage-7 官方门禁为 `stage_pass=false`：**没有**为了好看而修改任何判据或阈值。
-3. `penrose_v2/__init__.py.__version__` 仍是 `2.2.2`，与 README 声称的 v2.2.4 存在版本串不一致（实现与文档是 v2.2.4）。
-4. T3 的 `flip_amplitude_aligned=null` 是**测量取不到读数**，不是"模型没有分叉能力"——行为侧 3/3 且 `step_residual=0.0` 已实测。
-5. 本轮未改动任何封印核心文件的内容（只重写了 `.clinerules` 并走官方重封印流程）。
-6. 工作流规则（规则 13 由「Plan-Mode-Only」改为「Act-Mode 自治」）是**用户在当前对话中明确授权**的改动，
-   经 `--unlock` → 编辑 → `--seal --rotate` 官方流程重封印，审计日志与哈希变更均可复查；
-   反奖励黑客红线与两条 Penrose 公理**未被削弱**，仅移除了"必须等 Plan Mode 批准"的流程闸门。
+1. 本轮全部数字来自**本地 CPU** 真实运行，**没有**在 A100 上复跑；跨设备一致性未验证。
+2. **V2 的 `pass=false` 是如实结果**：`TO_ACT.md` 的两条预测与能量自身的端点约束矛盾，我没有为凑绿改判据或调 K；
+   `pass_core`（基线 3/3、Treatment 3/3 + P2 纠错、零频次审计）为 true。
+3. **V1-B 的 40/40 不来自调参**：S3 只有 1 颗波包，载荷是硬件常量 `+64`，κ 是
+   `{dim0:8, dim3:12, dims4..11:4.0}`（`8` 取自 S1 忙线门控、`4.0` 由 `2κ > ln(1/η)` 推得）。
+   踩过的三个坑（多颗历史指认包 → 18/40、通配相位 → 恒匹配、m 带 Hadamard 码 → 判定失效）
+   全部写进 `report.json → deviations` 与发现 69。
+4. **V3 的 `d = junk_1 = 23.78` 分支是设计缺陷，已修正并留证**：干扰原子载波若落在全零维，其列与真原子
+   逐 bit 相同；修正后 `rank(Φ)=7/8`、`junk = 1e−12`。证据 `debug_v3_rank.log`。
+5. **未改动任何封印文件**，未 `--unlock`，未重封印；`penrose_v2/__init__.py.__version__` 仍是 `2.2.2`。
+6. `probe_v23_alpha.py` 的 V1-B 用**显式逐拍循环**而非 `run_episode`（后者按单字节推进到 WFI，
+   S3 写律必须落在「读完 a 之后、槽 1 拍之前」）；`tick()`、`IDLE_WFI`、真空判据全部是引擎原生逻辑。
+

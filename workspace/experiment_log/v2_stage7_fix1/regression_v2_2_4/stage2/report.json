@@ -24,7 +24,7 @@
             "candidate_filter_ratio": 0.99804625,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 0.351
+            "query_ms": 0.502
           },
           "multi_view_margin0": {
             "views": [
@@ -39,7 +39,7 @@
             "candidate_filter_ratio": 0.9941403125,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 0.875
+            "query_ms": 0.857
           },
           "multi_view_margin1": {
             "views": [
@@ -54,7 +54,7 @@
             "candidate_filter_ratio": -2.0,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 47.641
+            "query_ms": 52.124
           }
         }
       },
@@ -80,7 +80,7 @@
             "candidate_filter_ratio": 0.9980484375,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 0.321
+            "query_ms": 0.312
           },
           "multi_view_margin0": {
             "views": [
@@ -95,7 +95,7 @@
             "candidate_filter_ratio": 0.9941440625,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 1.123
+            "query_ms": 0.943
           },
           "multi_view_margin1": {
             "views": [
@@ -110,7 +110,7 @@
             "candidate_filter_ratio": -2.0,
             "max_leaf_size": 196,
             "leaf_size_invariant_ok": true,
-            "query_ms": 49.194
+            "query_ms": 56.214
           }
         }
       },
@@ -136,7 +136,7 @@
             "candidate_filter_ratio": 0.9980453125,
             "max_leaf_size": 204,
             "leaf_size_invariant_ok": true,
-            "query_ms": 0.309
+            "query_ms": 0.332
           },
           "multi_view_margin0": {
             "views": [
@@ -151,7 +151,7 @@
             "candidate_filter_ratio": 0.9941396875,
             "max_leaf_size": 205,
             "leaf_size_invariant_ok": true,
-            "query_ms": 1.262
+            "query_ms": 0.726
           },
           "multi_view_margin1": {
             "views": [
@@ -166,7 +166,7 @@
             "candidate_filter_ratio": -2.0,
             "max_leaf_size": 205,
             "leaf_size_invariant_ok": true,
-            "query_ms": 49.079
+            "query_ms": 53.122
           }
         }
       }
@@ -179,7 +179,7 @@
     "device": "cpu",
     "torch_version": "2.9.1+cu130",
     "cuda_device_name": "NVIDIA GeForce RTX 4060 Laptop GPU",
-    "wall_seconds": 14.631,
-    "timestamp_utc": "2026-12-07T03:25:44Z"
+    "wall_seconds": 15.756,
+    "timestamp_utc": "2026-12-08T10:58:18Z"
   }
 }
