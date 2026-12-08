@@ -678,7 +678,7 @@ def _g3_pulse_table() -> torch.Tensor:
     return table
 
 
-def _g3_base_layer(device: str, perturb_amp: float = 0.0) -> TorusWavepacketLayer:
+def _g3_base_layer(device: str) -> TorusWavepacketLayer:
     """
     `S_1`：4 个读槽 + 双势阱 4 拍 + 2 字节发射，全部纯波包（零 `if/else`、零激活函数）。
 
@@ -759,15 +759,19 @@ def _g3_base_layer(device: str, perturb_amp: float = 0.0) -> TorusWavepacketLaye
             kappa={G3_DATA: 16.0},
             cos_weight={G3_DATA: -level},
         )
-    if abs(float(perturb_amp)) > 0.0:
-        # 无上下文弱微扰：挂在共享查询点 (dim0=64, dim3=72, dim5=0) 上，只动分支线
-        _add_packet(
-            layer,
-            center={G3_BUSY: 64.0, G3_PHASE: 72.0, G3_PREFIX: 0.0},
-            kappa={G3_BUSY: G3_K_BUSY, G3_PHASE: G3_K_PHASE, G3_PREFIX: G3_K_LINE},
-            cos_weight={G3_BRANCH: float(perturb_amp)},
-        )
     return layer
+
+
+def _g3_perturb_field(device: str, amp: float) -> ModularField:
+    """只含 1 颗微扰波包的会话覆盖层（挂在**同一台机器**的 `ctx_field` 上，绝不进 `S_1`）。"""
+    layer = TorusWavepacketLayer(DIM, num_oblique=0, eta=ETA, device=device)
+    _add_packet(
+        layer,
+        center={G3_BUSY: 64.0, G3_PHASE: 72.0, G3_PREFIX: 0.0},
+        kappa={G3_BUSY: G3_K_BUSY, G3_PHASE: G3_K_PHASE, G3_PREFIX: G3_K_LINE},
+        cos_weight={G3_BRANCH: float(amp)},
+    )
+    return ModularField(layer)
 
 
 def _g3_pins(device: str) -> PinTable:
@@ -797,11 +801,9 @@ def _mask(dims: Sequence[int]) -> torch.Tensor:
     return mask
 
 
-def _g3_machine(
-    device: str, perturb_amp: float = 0.0, with_s3: bool = True
-) -> PenroseV23Machine:
+def _g3_machine(device: str, with_s3: bool = True) -> PenroseV23Machine:
     """**唯一**一台固定机器：固定 S1、固定 PinTable、固定 pulse table、固定 writer 配置。"""
-    base = _g3_base_layer(device, perturb_amp=perturb_amp)
+    base = _g3_base_layer(device)
     machine = PenroseV23Machine(dim=DIM, radius=10.0, device=device)
     machine.set_pulse_table(_g3_pulse_table())
     machine.set_pin_table(_g3_pins(device))
@@ -825,9 +827,10 @@ def _g3_episode(
     seq: Sequence[int],
     max_ticks: int = 64,
     stall_after: Optional[Sequence[int]] = None,
+    reset_session: bool = True,
 ) -> Dict[str, object]:
     """全程原生 `run_episode`（零外部 tick 循环）；回合间只允许 `reset_session()`。"""
-    if machine.session_writer is not None:
+    if reset_session and machine.session_writer is not None:
         machine.reset_session()
     res = machine.run_episode(
         [int(x) for x in seq], max_ticks=int(max_ticks), stall_after=stall_after
@@ -917,7 +920,11 @@ def run_g3(device: str) -> Dict[str, object]:
     ablation = _g3_episode(_g3_machine(device, with_s3=False), seqs["ctx_b"])
     sweeps: List[Dict[str, object]] = []
     for amp in (0, 1, 2, 4, 8, 12, 16, 24, 32, 36, 40, 48, 64):
-        res = _g3_episode(_g3_machine(device, perturb_amp=float(amp)), seqs["bare"])
+        # 微扰挂在**同一台机器的会话覆盖层**（不进 S1）；扫描时禁止 `_g3_episode` 内部重挂 ctx_field。
+        machine.reset_session()
+        if int(amp) != 0:
+            machine.attach_ctx_field(_g3_perturb_field(device, float(amp)))
+        res = _g3_episode(machine, seqs["bare"], reset_session=False)
         sweeps.append(
             {
                 "amp": int(amp),
@@ -929,7 +936,8 @@ def run_g3(device: str) -> Dict[str, object]:
             }
         )
     flipped = [int(r["amp"]) for r in sweeps if bool(r["flipped_full_2bytes"])]
-    restored = _g3_episode(_g3_machine(device), seqs["bare"])
+    # 扫描结束时机器仍挂着 amp=64 的微扰：**同一台机器**上 reset_session() 应立刻复原
+    restored = _g3_episode(machine, seqs["bare"])
     negative = _g3_negative_control(device)
     report: Dict[str, object] = {
         "runs": runs,
@@ -1316,20 +1324,71 @@ def _render_markdown(report: Dict[str, object], path: str) -> None:
             lines.append(f"* `{key}` = **{val}**")
         lines += [
             "",
-            "| 臂 | D | " + " | ".join(f"K={r['k_beh']} 溢/检" for r in list(g2b["arms"].values())[0]["curve"]) + " | K* |",
-            "| --- | --- | " + " | ".join("---" for _ in list(g2b["arms"].values())[0]["curve"]) + " | --- |",
+            "**臂 × K 溢出率 / 线性召回率（torus）**",
+            "",
+            "| 臂 | D | "
+            + " | ".join(f"K={r['k_beh']}" for r in list(g2b["arms"].values())[0]["curve"])
+            + " | K* |",
+            "| --- | --- | "
+            + " | ".join("---" for _ in list(g2b["arms"].values())[0]["curve"])
+            + " | --- |",
         ]
         for name, arm in g2b["arms"].items():
             cells = " | ".join(
-                f"{r['mean_overflow_rate']:.3f}/{r['hit_rate_torus']:.3f}" for r in arm["curve"]
+                f"{r['mean_overflow_rate']:.3f}/{r['linear_recall_rate']:.3f}"
+                for r in arm["curve"]
             )
             lines.append(f"| {name} | {arm['dim']} | {cells} | {arm['critical_k_beh_torus']} |")
-        lines += ["", "注：G-2 要求的「同维 A/B + 真实 η-包络探针召回」**本轮未完成**（见 HANDOFF §4）。", ""]
+        lines += [
+            "",
+            "**真实 η-包络探针召回 / 非成员假阳性率**",
+            "",
+            "| 臂 | D | "
+            + " | ".join(f"K={r['k_beh']}" for r in list(g2b["arms"].values())[0]["curve"])
+            + " |",
+            "| --- | --- | "
+            + " | ".join("---" for _ in list(g2b["arms"].values())[0]["curve"])
+            + " |",
+        ]
+        for name, arm in g2b["arms"].items():
+            cells = " | ".join(
+                f"{r['wavepacket_recall_rate']:.3f}({r['false_positive_rate']:.2f})"
+                for r in arm["curve"]
+            )
+            lines.append(f"| {name} | {arm['dim']} | {cells} |")
+        lines += ["", "注：`K = 2` 档密集臂在 `D=16` 上仍占优（1.0 vs 0.938）；判据只声明 `K ≥ 4` 的真实区间。", ""]
     g3 = report.get("g3")
     lines += ["## G3 单机零作弊多峰分叉", ""]
     if isinstance(g3, dict):
+        lines += ["### 判据", ""]
         for key, val in g3.get("verdict", {}).items():
             lines.append(f"* `{key}` = **{val}**")
+        lines += ["", "### 三回合原始结果", "", "| 回合 | emitted | ticks | consumed | S3 包数 | timeout |", "| --- | --- | --- | --- | --- | --- |"]
+        for name, run in g3.get("runs", {}).items():
+            lines.append(
+                f"| {name} | **{run['emitted']}** | {run['ticks']} | {run['consumed']} | "
+                f"{run['num_ctx_packets']} | {run['timeout']} |"
+            )
+        lines += [
+            "",
+            f"前缀段逐 bit 相同：**{g3.get('shared_prefix_states_bit_identical')}**　"
+            f"停顿最大漂移：`{g3.get('stall', {}).get('max_stall_drift')}`　"
+            f"关 S3 消融：`{g3.get('s3_off_ablation', {}).get('emitted')}`　"
+            f"复位后：`{g3.get('restored_after_reset', {}).get('emitted')}`",
+            "",
+            "### 弱微扰翻盆扫描",
+            "",
+            "| amp | emitted | ticks |",
+            "| --- | --- | --- |",
+        ]
+        for row in g3.get("flip_sweep", []):
+            lines.append(f"| {row['amp']} | {row['emitted']} | {row['ticks']} |")
+        lines += [
+            "",
+            f"`flip_amp_min = {g3.get('flip_amp_min')}`　"
+            f"负对照：`{g3.get('negative_control')}`",
+        ]
+        lines.append("")
     else:
         lines.append("**未实现**（本轮未运行任何 G3 子检验，无任何 G3 数字）。")
     lines.append("")

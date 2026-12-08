@@ -3,11 +3,11 @@
     "device": "cpu",
     "dim": 16,
     "eta": 0.05,
-    "started_utc": "2026-12-08T14:35:27Z",
+    "started_utc": "2026-12-08T15:16:01Z",
     "torch": "2.9.1+cu130",
     "script": "probe_v23_gamma.py",
     "only": "all",
-    "wall_seconds": 14.535
+    "wall_seconds": 13.737
   },
   "g1": {
     "oblique_smoke_max_diff": 0.0,

@@ -1,7 +1,7 @@
 # Penrose v2.3-beta 机理深挖报告（B1 / B2-A / B2-B / B3-A / B3-B）
 
 - 设备：`cpu`　维度 D = 16　η = 0.05
-- 墙钟：12.616 s　门禁：`gate_rc = 0`
+- 墙钟：18.616 s　门禁：`gate_rc = 0`
 
 ## B1-1 原生 `run_episode` 复现 V1-B
 

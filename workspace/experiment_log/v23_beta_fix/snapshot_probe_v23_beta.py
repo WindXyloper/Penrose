@@ -728,6 +728,11 @@ def run_b1_3(device: str) -> Dict[str, object]:
         and abs(float(slots_after_selective_erase[0]["key_level"]) - 64.0) < 1e-9
         and slots_after_selective_erase[0]["center"] == slots_after_turn1[1]["center"]
         and slots_after_selective_erase[0]["payload"] == slots_after_turn1[1]["payload"]
+        # 补丁 2：Turn 2 写完后 slot1 仍须逐 bit 与 Turn 1 完全相同（不只是擦除当刻）
+        and len(slots_after_turn2) == 2
+        and abs(float(slots_after_turn2[0]["key_level"]) - 64.0) < 1e-9
+        and slots_after_turn2[0]["center"] == slots_after_turn1[1]["center"]
+        and slots_after_turn2[0]["payload"] == slots_after_turn1[1]["payload"]
     )
     report["verdict"] = {
         "turn1_two_packets": len(slots_after_turn1) == 2,
@@ -1174,6 +1179,9 @@ def _b3_atoms(device: str) -> Dict[str, object]:
         "u_a": u_a,
         "u_b": u_b,
         "u_c": u_c,
+        "v_a": v_a,
+        "v_b": v_b,
+        "v_c": v_c,
         "u_A": torch.cat([u_a, u_b], 0),
         "v_A": torch.cat([v_a, v_b], 0),
         "u_B": torch.cat([u_b, u_c], 0),
@@ -1250,49 +1258,56 @@ def run_b3a(device: str) -> Dict[str, object]:
         field_keep_b, diag_keep_b = led_ea.compile(debiased_refit=debiased, refit_ridge=ridge_refit)
         norms_keep_a = A._v3_norm_table(diag_keep_a, tags)
         norms_keep_b = A._v3_norm_table(diag_keep_b, tags)
-        # B-2：结合律 `(P ⊕ Q) ⊕ R == P ⊕ (Q ⊕ R)`（三路拆分 + 分步 mount/compile + 跨账本合流）
-        u_all = torch.cat([data["u_A"], data["u_B"]], 0)
-        v_all = torch.cat([data["v_A"], data["v_B"]], 0)
-        u_all, v_all = canonicalize_unique_samples(u_all, v_all)
-        half = max(1, int(u_all.shape[0]) // 3)
-        parts = (
-            (u_all[:half], v_all[:half]),
-            (u_all[half : 2 * half], v_all[half : 2 * half]),
-            (u_all[2 * half :], v_all[2 * half :]),
-        )
-        atoms_pool = data["atoms_a"]
+        # B-2：结合律 `(P ⊕ Q) ⊕ R == P ⊕ (Q ⊕ R)`，**三路异构原子库**（TO_ACT 补丁 2）
+        atoms_p = A._v3_layer(device, ["d", "junk_1"])
+        atoms_q = A._v3_layer(device, ["e", "f"])
+        atoms_r = A._v3_layer(device, ["g", "junk_2"])
         led_pq = _b3_new_ledger(device)
-        led_pq.mount("P", parts[0][0], parts[0][1], atoms_pool)
-        led_pq.mount("Q", parts[1][0], parts[1][1], atoms_pool)
-        led_pq.compile(debiased_refit=debiased, refit_ridge=ridge_refit)
+        led_pq.mount("P", data["u_a"], data["v_a"], atoms_p)
+        led_pq.mount("Q", data["u_b"], data["v_b"], atoms_q)
+        field_pq, diag_pq = led_pq.compile(debiased_refit=debiased, refit_ridge=ridge_refit)
         u_pq, v_pq = led_pq.active_constraints()
         led_left = _b3_new_ledger(device)
-        led_left.mount("PQ", u_pq, v_pq, atoms_pool)
-        led_left.mount("R", parts[2][0], parts[2][1], atoms_pool)
+        led_left.mount("PQ", u_pq, v_pq, field_pq)
+        led_left.mount("R", data["u_c"], data["v_c"], atoms_r)
         field_left, diag_left = led_left.compile(
             debiased_refit=debiased, refit_ridge=ridge_refit
         )
         led_qr = _b3_new_ledger(device)
-        led_qr.mount("Q", parts[1][0], parts[1][1], atoms_pool)
-        led_qr.mount("R", parts[2][0], parts[2][1], atoms_pool)
-        led_qr.compile(debiased_refit=debiased, refit_ridge=ridge_refit)
+        led_qr.mount("Q", data["u_b"], data["v_b"], atoms_q)
+        led_qr.mount("R", data["u_c"], data["v_c"], atoms_r)
+        field_qr, diag_qr = led_qr.compile(debiased_refit=debiased, refit_ridge=ridge_refit)
         u_qr, v_qr = led_qr.active_constraints()
         led_right = _b3_new_ledger(device)
-        led_right.mount("QR", u_qr, v_qr, atoms_pool)
-        led_right.mount("P", parts[0][0], parts[0][1], atoms_pool)
+        led_right.mount("P", data["u_a"], data["v_a"], atoms_p)
+        led_right.mount("QR", u_qr, v_qr, field_qr)
         field_right, diag_right = led_right.compile(
             debiased_refit=debiased, refit_ridge=ridge_refit
         )
         led_flat = _b3_new_ledger(device)
-        led_flat.mount("P", parts[0][0], parts[0][1], atoms_pool)
-        led_flat.mount("Q", parts[1][0], parts[1][1], atoms_pool)
-        led_flat.mount("R", parts[2][0], parts[2][1], atoms_pool)
+        led_flat.mount("P", data["u_a"], data["v_a"], atoms_p)
+        led_flat.mount("Q", data["u_b"], data["v_b"], atoms_q)
+        led_flat.mount("R", data["u_c"], data["v_c"], atoms_r)
         field_flat, diag_flat = led_flat.compile(
             debiased_refit=debiased, refit_ridge=ridge_refit
         )
         assoc_left_flat = A._v3_compare(field_left, field_flat, data["probe_all"])
         assoc_right_flat = A._v3_compare(field_right, field_flat, data["probe_all"])
         assoc_left_right = A._v3_compare(field_left, field_right, data["probe_all"])
+        # 四颗真原子 d/e/f/g 必须全部在场（`g` 只出现在 R 桶，正是本补丁要盯的漏项）
+        truth_norms = {
+            label: _b3_norm_table_exact(diag, tags)
+            for label, diag in (
+                ("left", diag_left),
+                ("right", diag_right),
+                ("flat", diag_flat),
+            )
+        }
+        truth_atoms_present = all(
+            float(table.get(name, 0.0)) > 1e-3
+            for table in truth_norms.values()
+            for name in ("d", "e", "f", "g")
+        )
         out[label] = {
             "debiased_refit": bool(debiased),
             "rel_err": float(diag_ab["rel_err"]),
@@ -1307,11 +1322,20 @@ def run_b3a(device: str) -> Dict[str, object]:
                 "left_vs_flat": assoc_left_flat,
                 "right_vs_flat": assoc_right_flat,
                 "left_vs_right": assoc_left_right,
+                "left_rel_err": float(diag_left["rel_err"]),
+                "right_rel_err": float(diag_right["rel_err"]),
+                "flat_rel_err": float(diag_flat["rel_err"]),
+                "truth_atoms_d_e_f_g_present": bool(truth_atoms_present),
+                "norms": truth_norms,
                 "holds": bool(
                     assoc_left_flat.get("int8_io_equal")
                     and assoc_right_flat.get("int8_io_equal")
                     and assoc_left_right.get("int8_io_equal")
                     and float(assoc_left_right.get("relative_field_error", 1.0)) < 1e-12
+                    and float(diag_left["rel_err"]) < 1e-10
+                    and float(diag_right["rel_err"]) < 1e-10
+                    and float(diag_flat["rel_err"]) < 1e-10
+                    and bool(truth_atoms_present)
                 ),
             },
             "erase_B": {
