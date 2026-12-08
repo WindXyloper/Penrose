@@ -235,9 +235,18 @@ G1_FACTS: Dict[str, Tuple[Tuple[str, str], ...]] = {
 
 
 def _cat_packet_envelope(field: TorusWavepacketLayer, z_int8: torch.Tensor) -> float:
-    """「喵」那颗波包（第 10 颗，index 9）在该点的包络（严格 0.0 = 落在它的 η 真空里）。"""
-    phi = field.features(z_int8.to(torch.float64).reshape(1, field.dim))
-    return float(phi[0, 9].abs().item())
+    """
+    「喵」那颗波包（第 10 颗，index 9）在 `z + e(叫声)` 上的包络。
+
+    **G-1 修复**：原实现直接拿 `z_int8`（`dim11 == 0`）去喂锁定 `dim11 = 64` 的波包，
+    导致包络**恒为 0.0**（连死卡在猫峰值 `(64, 0)` 的点也谎报真空）。必须补上 `e(叫声)`。
+    """
+    h_voice = torus_add(
+        z_int8.to(torch.int8).reshape(field.dim),
+        torch.round(_g1_pulse("叫声")).to(torch.int32),
+    )
+    feats = field.features(h_voice.to(torch.float64).reshape(1, field.dim))
+    return float(feats[0, 9].item())
 
 
 def _clone_field(field: TorusWavepacketLayer) -> TorusWavepacketLayer:
@@ -307,8 +316,56 @@ def _g1_query(
     }
 
 
+def _g1_oblique_smoke(device: str) -> Dict[str, object]:
+    """
+    F-1 单元断言：`M = 3, R = 2` 的斜波包层上，`kappa_scale = 1.0, eta = layer.eta` 时
+    `_scaled_forward` 必须与 `field.forward` 逐 bit 等价（`max_abs_diff < 1e-12`）。
+
+    注意 `oblique_a` 的真实布局是 `[M, R, D]`（见 `features` 的 `"bmd,mrd->bmr"`），
+    这是 F-1 广播 bug 唯一能在 `M >= 2` 上暴露的形状前提。
+    """
+    layer = TorusWavepacketLayer(DIM, num_oblique=2, eta=ETA, ridge=1e-6, device=device)
+    for lvl0, lvl2 in ((8.0, -24.0), (-40.0, 56.0), (64.0, 0.0)):
+        center = torch.zeros(DIM, dtype=torch.float64)
+        center[0] = lvl0
+        center[2] = lvl2
+        kappa = torch.zeros(DIM, dtype=torch.float64)
+        kappa[0] = 12.0
+        kappa[2] = 8.0
+        oblique = torch.zeros((2, DIM), dtype=torch.float64)
+        oblique[0, 0] = 1.0
+        oblique[0, 1] = -1.0
+        oblique[1, 2] = 1.0
+        payload = torch.zeros(DIM, dtype=torch.float64)
+        payload[5] = 24.0
+        payload[9] = -16.0
+        append_wavepacket_preserving_weights(
+            layer,
+            center=center,
+            omega=torch.zeros(DIM, dtype=torch.float64),
+            kappa_axis=kappa,
+            oblique_a=oblique,
+            kappa_obl=torch.tensor([6.0, 4.0], dtype=torch.float64),
+            cos_weight=payload,
+            sin_weight=None,
+        )
+    probe = torch.tensor(
+        [16.0, -8.0, 32.0, 0.0, 0.0, 8.0, 0.0, 0.0, 0.0, -16.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+        dtype=torch.float64,
+    )
+    relaxer = AnnealedGravityRelaxer(DIM, device=device)
+    scaled = relaxer._scaled_forward(layer, probe, 1.0, float(layer.eta))
+    native = layer.forward(probe.reshape(1, DIM)).reshape(DIM)
+    return {
+        "num_packets": int(layer.num_packets),
+        "num_oblique": int(layer.num_oblique),
+        "max_abs_diff": float((scaled - native).abs().max().item()),
+    }
+
+
 def run_g1(device: str) -> Dict[str, object]:
     """G1：退火引力 vs 真空零梯度对照；狗零样本类比、鲨鱼零幻觉、石头严格真空。"""
+    smoke = _g1_oblique_smoke(device)
     world = _g1_world_field(device)
     control = _g1_relax(device, world, "狗", anneal=False, offpeak=0.0)
     peak_trap = _g1_relax(device, world, "狗", anneal=True, offpeak=0.0)
@@ -360,7 +417,10 @@ def run_g1(device: str) -> Dict[str, object]:
     control_queries = {
         "狗_饮食_对照组": _g1_query(augmented, torch.tensor(control["z_int8"], dtype=torch.int8), "饮食"),
     }
+    cat_probe_env = _cat_packet_envelope(augmented, cat_z)
     report: Dict[str, object] = {
+        "oblique_smoke_max_diff": float(smoke["max_abs_diff"]),
+        "oblique_smoke": smoke,
         "world_packets": int(world.num_packets),
         "control": control,
         "peak_trap_annealed": peak_trap,
@@ -379,6 +439,12 @@ def run_g1(device: str) -> Dict[str, object]:
         ),
         "treatment_enters_mammal": float(treatment["mammal_dist_dims01"]) <= 4.0,
         "treatment_leaves_cat_vacuum": bool(treatment["cat_packet_in_vacuum"]),
+        # G-1 修复后的诚实口径：峰顶陷阱臂的**类维**停在 (16,16)（远离猫的 (64,64)），
+        # 所以它在「喵」波包上同样是真空；真正用于证明「评估函数不再恒为 0」的，
+        # 是在真猫坐标 `cat_z + e(叫声)` 上测得的包络。
+        "cat_probe_nonzero_at_true_cat": float(cat_probe_env) > 0.5,
+        "peak_trap_cat_envelope_really_zero": float(peak_trap["cat_packet_envelope"]) == 0.0,
+        "oblique_scaled_forward_exact": float(smoke["max_abs_diff"]) < 1e-12,
         "treatment_reduces_energy": float(treatment["energy_final"]) < float(treatment["energy_init"]),
         "dog_diet_zero_shot_milk": queries["狗_饮食_零样本类比"]["decoded"] == "喝奶",
         "cat_sound_zero_forgetting": queries["猫_叫声_零遗忘"]["decoded"] == "喵",
@@ -585,11 +651,13 @@ def _g2a_atom_layer(
         center = projector.behavior_vector(other, other_answer).to(torch.float64)
         payload = projector.behavior_vector(query, target).to(torch.float64)
         kappa = {d: G2A_KAPPA for d in range(G2A_DIM) if float(center[d].item()) != 0.0}
+        # G-3：`ledger.compile` 会直接求解权重，这里的载荷初始化一律留 0。
+        # （原实现 `{d: payload[d] for d in kappa}` 用**源键维下标**去索引目标载荷，是脏代码。）
         _packet(
             layer,
             center={d: float(center[d].item()) for d in kappa},
             kappa=kappa,
-            cos_weight={d: float(payload[d].item()) for d in kappa},
+            cos_weight={},
         )
     return layer
 
@@ -808,6 +876,86 @@ def run_g2a(device: str) -> Dict[str, object]:
     return report
 
 
+def _render_markdown(report: Dict[str, object], path: str) -> None:
+    """把 `report.json` 渲染成可读的 `report.md`（G1 / G2-A / G2-B / G3 全部原始数据）。"""
+    lines: List[str] = ["# Penrose v2.3-gamma-fix 实验报告", ""]
+    meta = report.get("_meta", {})
+    lines.append(
+        f"* device=`{meta.get('device')}`　D={meta.get('dim')}　eta={meta.get('eta')}　"
+        f"wall={meta.get('wall_seconds')} s　gate_rc=`{report.get('gate_rc')}`"
+    )
+    lines.append("")
+    g1 = report.get("g1")
+    if isinstance(g1, dict):
+        lines += ["## G1 退火引力 + 斥力（G-1 修复后）", "", "### 判据", ""]
+        for key, val in g1["verdict"].items():
+            lines.append(f"* `{key}` = **{val}**")
+        lines += ["", "### 状态与能量", "", "| 臂 | z_int8 `dim0..7` | 能量 init→final | 哺乳距 | 喵包络 |", "| --- | --- | --- | --- | --- |"]
+        for label in ("control", "peak_trap_annealed", "treatment", "shark", "stone"):
+            arm = g1.get(label)
+            if not isinstance(arm, dict):
+                continue
+            lines.append(
+                f"| {label} | `{arm['z_int8'][:8]}` | {arm['energy_init']:.2f} → "
+                f"{arm['energy_final']:.2f} | {arm['mammal_dist_dims01']:.2f} | "
+                f"{arm['cat_packet_envelope']:.4f} |"
+            )
+        lines += ["", "### 查询解码", "", "| 查询 | 解码 | L2 误差 | norm | has_hit |", "| --- | --- | --- | --- | --- |"]
+        for name, row in g1["queries"].items():
+            lines.append(
+                f"| {name} | **{row['decoded']}** | {row['decode_err']:.3f} | "
+                f"{row['norm']:.3f} | {row['has_hit']} |"
+            )
+        smoke = g1.get("oblique_smoke", {})
+        lines += [
+            "",
+            f"F-1 斜波包单元断言：`M={smoke.get('num_packets')}, R={smoke.get('num_oblique')}` "
+            f"时 `max_abs_diff = {smoke.get('max_abs_diff')}`",
+            "",
+        ]
+    g2a = report.get("g2a")
+    if isinstance(g2a, dict):
+        lines += ["## G2-A 8 实体冷启动（留一查询掩码 + Post-LASSO）", "", "### 判据", ""]
+        for key, val in g2a["verdict"].items():
+            lines.append(f"* `{key}` = **{val}**")
+        lines += ["", f"恢复率：**{g2a['recovery']}**", "", "| 查询 | 实体 | 期望 | 预测 | 留出 |", "| --- | --- | --- | --- | --- |"]
+        for query, block in g2a["per_query"].items():
+            for row in block["rows"]:
+                flag = "✓" if row["ok"] else ("held" if row["held_out"] else "✗")
+                lines.append(
+                    f"| {query} | {row['entity']} | {row['want']} | **{row['got']}** | {flag} |"
+                )
+        lines += ["", f"结构性歧义组：`{g2a['ambiguous_under_leave_one_out']}`", "", f"擦除：`{g2a['erasure']}`", ""]
+        lines += ["注：G2-A 是**一轮静态行为反投 + Post-LASSO 稀疏编译**（不是多轮 E/M 迭代引力）。", ""]
+    g2b = report.get("g2b")
+    if isinstance(g2b, dict):
+        lines += ["## G2-B `±127` 溢出边界", "", "### 判据", ""]
+        for key, val in g2b["verdict"].items():
+            lines.append(f"* `{key}` = **{val}**")
+        lines += [
+            "",
+            "| 臂 | D | " + " | ".join(f"K={r['k_beh']} 溢/检" for r in list(g2b["arms"].values())[0]["curve"]) + " | K* |",
+            "| --- | --- | " + " | ".join("---" for _ in list(g2b["arms"].values())[0]["curve"]) + " | --- |",
+        ]
+        for name, arm in g2b["arms"].items():
+            cells = " | ".join(
+                f"{r['mean_overflow_rate']:.3f}/{r['hit_rate_torus']:.3f}" for r in arm["curve"]
+            )
+            lines.append(f"| {name} | {arm['dim']} | {cells} | {arm['critical_k_beh_torus']} |")
+        lines += ["", "注：G-2 要求的「同维 A/B + 真实 η-包络探针召回」**本轮未完成**（见 HANDOFF §4）。", ""]
+    g3 = report.get("g3")
+    lines += ["## G3 单机零作弊多峰分叉", ""]
+    if isinstance(g3, dict):
+        for key, val in g3.get("verdict", {}).items():
+            lines.append(f"* `{key}` = **{val}**")
+    else:
+        lines.append("**未实现**（本轮未运行任何 G3 子检验，无任何 G3 数字）。")
+    lines.append("")
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines))
+
+
 _RUNNERS = (("g1", run_g1), ("g2a", run_g2a), ("g2b", run_g2b))
 
 
@@ -858,6 +1006,8 @@ def main() -> int:
     os.makedirs(out_dir, exist_ok=True)
     with open(os.path.join(out_dir, "report.json"), "w", encoding="utf-8") as handle:
         json.dump(report, handle, ensure_ascii=False, indent=2, default=str)
+    _render_markdown(report, os.path.join(out_dir, "report.md"))
+    print(f"[write] {os.path.join(out_dir, 'report.md')}")
     print(f"[write] {os.path.join(out_dir, 'report.json')}")
     return 0 if gate_rc == 0 else 1
 

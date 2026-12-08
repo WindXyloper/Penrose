@@ -1170,6 +1170,22 @@ class PenroseV23Machine(PenroseV2Machine):
         )
         self.attach_ctx_field(None if writer is None else writer.as_field())
 
+    def erase_session_key(
+        self, key_dims: Sequence[int], key_levels: Sequence[float]
+    ) -> int:
+        """
+        按键维擦除 S3 指定槽位，并**自动刷新**真机挂载的 `ctx_field`。
+
+        `SessionWavepacketWriter.erase_by_key` 会重建 `ctx_layer` 对象；若调用方忘记重调
+        `attach_ctx_field(writer.as_field())`，真机会继续读**旧场**（F-2 隐患）。这里把它封成
+        单一入口，擦除与挂载刷新原子完成。
+        """
+        if self.session_writer is None:
+            return 0
+        removed = self.session_writer.erase_by_key(key_dims, key_levels)
+        self.attach_ctx_field(self.session_writer.as_field())
+        return int(removed)
+
     def reset_session(self) -> None:
         """仅在**回合彻底结束**时调用：清空 S3 与写回执，并刷新会话覆盖场。"""
         if self.session_writer is not None:
@@ -1312,8 +1328,10 @@ class AnnealedGravityRelaxer:
         q = (k_axis * torch.sin(PI_OVER_MOD * diff).pow(2)).sum(dim=-1)
         if int(field.num_oblique) > 0:
             obl_proj = torch.einsum("md,mrd->mr", diff, field.oblique_a)
+            # F-1：obl_proj 与 k_obl 同为 [M, R]，**绝不能**再 unsqueeze(0)（M>=2 时会静默
+            # 广播成 [M, M, R]；M==1 时侥幸正确，正是 gamma 轮漏检的原因）。
             k_obl = field.kappa_obl.clamp(min=0.0) * float(kappa_scale)
-            q = q + (k_obl.unsqueeze(0) * torch.sin(PI_OVER_MOD * obl_proj).pow(2)).sum(dim=-1)
+            q = q + (k_obl * torch.sin(PI_OVER_MOD * obl_proj).pow(2)).sum(dim=-1)
         denom = max(1.0 - float(eta), _TINY)
         env_raw = torch.clamp(torch.exp(-q) - float(eta), min=0.0) / denom
         env = env_raw * env_raw

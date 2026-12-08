@@ -1,0 +1,5 @@
+{'baseline_p1_mid_2_of_2': True, 'baseline_p1_end_3_of_3': True, 'baseline_p2_goes_y_old': True, 'gain300_p2_reaches_y_new': True, 'gain300_upstream_moves_most': False, 'zero_frequency_delta_zero': True, 'zero_frequency_chain_bitwise': True}
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<string>", line 1, in <listcomp>
+KeyError: 'p1_mid_retained'

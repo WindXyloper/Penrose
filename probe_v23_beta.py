@@ -1015,20 +1015,31 @@ def run_b2b(device: str) -> Dict[str, object]:
     init_i8 = torch.stack([entry, z1, z2, z3, y_new.to(torch.int8)], 0)
 
     def _eval(f: TorusWavepacketLayer) -> Dict[str, object]:
-        mid_err = [
+        # B-3：1 跳只查枢纽，**必须**用完整多跳复核是否真到 `y_old`（否则 z3→y_old 全毁也假绿）。
+        mid_hop1 = [
             float(torus_diff(_b2_rollout(f, s, 1)[-1], z2).to(torch.float64).norm().item())
             for s in mid_starts
         ]
-        end_err = [
+        mid_full = [
+            float(torus_diff(_b2_rollout(f, s, 3)[-1], y_old).to(torch.float64).norm().item())
+            for s in mid_starts
+        ]
+        end_hop1 = [
             float(torus_diff(_b2_rollout(f, s, 1)[-1], z3).to(torch.float64).norm().item())
+            for s in end_starts
+        ]
+        end_full = [
+            float(torus_diff(_b2_rollout(f, s, 2)[-1], y_old).to(torch.float64).norm().item())
             for s in end_starts
         ]
         p2 = _b2_rollout(f, entry, 4)
         return {
-            "p1_mid_err": mid_err,
-            "p1_mid_retained": f"{sum(1 for e in mid_err if e <= 8.0)}/2",
-            "p1_end_err": end_err,
-            "p1_end_retained": f"{sum(1 for e in end_err if e <= 8.0)}/3",
+            "p1_mid_1hop_err": mid_hop1,
+            "p1_mid_err": mid_full,
+            "p1_mid_retained": f"{sum(1 for e in mid_full if e <= 8.0)}/2",
+            "p1_end_1hop_err": end_hop1,
+            "p1_end_err": end_full,
+            "p1_end_retained": f"{sum(1 for e in end_full if e <= 8.0)}/3",
             "p2_trajectory": [_as_list(node) for node in p2],
             "p2_err_to_y_new": float(torus_diff(p2[-1], y_new).to(torch.float64).norm().item()),
             "p2_err_to_y_old": float(torus_diff(p2[-1], y_old).to(torch.float64).norm().item()),
@@ -1282,7 +1293,7 @@ def run_b3b(device: str) -> Dict[str, object]:
     data = _b3_atoms(device)
     probes = data["u_A"].to(torch.float64)
     rows: List[Dict[str, object]] = []
-    for shift in (64, 32, 16, 8, 4, 2, 1, 0):
+    for shift in (64.0, 32.0, 16.0, 8.0, 4.0, 2.0, 1.0, 0.5, 0.0):
         junk = _blank_layer(device)
         _add_packet(junk, center={3: 64.0 - float(shift)}, kappa={3: 12.0})
         pair = _blank_layer(device)
@@ -1299,31 +1310,50 @@ def run_b3b(device: str) -> Dict[str, object]:
         junk_tag = hashlib_key(packet_key(junk, 0))
         tags_all = list(diag["atom_tags"])
         norms_all = list(diag["atom_norms_exact"])
-        junk_norm = None
-        if junk_tag in tags_all:
+        d_tag = data["tags"]["d"]
+        deduplicated = bool(junk_tag == d_tag)
+        junk_norm: Optional[float] = None
+        note = ""
+        if deduplicated:
+            # B-1：`shift = 0` 时 junk 与 d 逐 bit 相同 ⇒ 被半格去重合并成**同一颗**原子。
+            # 严禁把那一颗的 48.0 重复填进 norm_junk（旧版正是这样谎报「各拿 48/48」）。
+            note = "deduplicated_into_d_exact_same_key"
+        elif junk_tag in tags_all:
             junk_norm = float(norms_all[tags_all.index(junk_tag)])
         named = A._v3_norm_table(diag, data["tags"])
         sv = list(diag.get("phi_sv") or [])
         sv_nonzero = [float(x) for x in sv if float(x) > 1e-9]
         rows.append(
             {
-                "shift": int(shift),
+                "shift": float(shift),
                 "col_cos": col_cos,
                 "cond": (max(sv_nonzero) / min(sv_nonzero)) if len(sv_nonzero) > 1 else None,
                 "phi_rank": int(diag.get("phi_rank") or 0),
                 "norm_d": float(named.get("d", 0.0)),
                 "norm_junk": junk_norm,
+                "deduplicated_with_d": deduplicated,
+                "num_atoms": int(len(tags_all)),
+                "note": note,
                 "junk_apoptosed": bool(junk_norm is not None and junk_norm == 0.0),
                 "debiased_rel_err": float(diag.get("debiased_rel_err") or diag["rel_err"]),
             }
         )
     report: Dict[str, object] = {"curve": rows}
     edge_far = rows[0]
-    edge_near = rows[-1]
+    edge_near = next(r for r in rows if float(r["shift"]) == 0.5)
+    exact = next(r for r in rows if float(r["shift"]) == 0.0)
     report["verdict"] = {
         "far_junk_apoptoses": bool(edge_far["junk_apoptosed"]),
-        "collinear_junk_shares_weight": (not bool(edge_near["junk_apoptosed"]))
-        and float(edge_near["norm_junk"] or 0.0) > 1e-3,
+        "collinear_junk_shares_weight": (
+            (not bool(edge_near["deduplicated_with_d"]))
+            and float(edge_near["norm_d"]) > 1e-3
+            and float(edge_near["norm_junk"] or 0.0) > 1e-3
+            and abs(
+                float(edge_near["norm_d"]) + float(edge_near["norm_junk"] or 0.0) - 48.0
+            )
+            <= 2.0
+        ),
+        "exact_same_key_is_deduplicated": bool(exact["deduplicated_with_d"]),
         "rel_err_always_lt_1e_9": all(float(r["debiased_rel_err"]) < 1e-9 for r in rows),
         "col_cos_monotone_increasing": all(
             float(rows[i + 1]["col_cos"]) >= float(rows[i]["col_cos"]) - 1e-12
