@@ -21,6 +21,7 @@ Penrose v2.3-delta（M1）—— 零手工波包自组织世界流形 / 版本�
 from __future__ import annotations
 
 import hashlib
+import math
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import torch
@@ -31,6 +32,7 @@ from .v23_field_ops import (
     SessionWavepacketWriter,
     TwoLevelKnowledgeLedger,
     packet_key,
+    smooth_torus_diff,
 )
 from .wavepacket_layer import TWO_PI_OVER_MOD, TorusWavepacketLayer
 
@@ -223,9 +225,9 @@ class SelfOrganizingWorldManifold:
     """
 
     DEFAULT_RELAX_SCHEDULE: Tuple[Tuple[float, float, int, float], ...] = (
-        (0.06, 0.0, 120, 1.5),
-        (0.18, 0.0, 100, 1.0),
-        (0.45, 0.0, 100, 0.6),
+        (0.05, 0.0, 120, 1.5),
+        (0.16, 0.0, 100, 1.0),
+        (0.42, 0.0, 100, 0.6),
         (1.0, 0.05, 80, 0.35),
     )
 
@@ -234,7 +236,7 @@ class SelfOrganizingWorldManifold:
         codec: Optional[UnifiedWorldCodec] = None,
         dim: int = 64,
         eta: float = 0.05,
-        kappa_intrinsic: float = 3.0,
+        kappa_intrinsic: float = 4.0,
         kappa_query: float = 6.0,
         l1_group: float = 0.05,
         refit_ridge: float = 1e-12,
@@ -275,6 +277,13 @@ class SelfOrganizingWorldManifold:
         self.field: Optional[TorusWavepacketLayer] = None
         self.ledger: Optional[TwoLevelKnowledgeLedger] = None
         self.round_log: List[Dict[str, object]] = []
+        # 候选原子归属（(query, answer) 组键）与可辨识性收紧统计（供报告审计）
+        self._candidate_owners: List[Tuple[str, str]] = []
+        self.sharpen_stats: Dict[str, object] = {}
+        # 冷启动初值是否真的是「当前场几何中的严格真真空点」（`vacuum_antipode` 搜到与否）
+        self.cold_init_exact_vacuum: bool = False
+        # 观测选择性收紧开关（默认关闭，见 `build_candidate_layer` 的实测权衡说明）
+        self.enable_observational_sharpening: bool = False
 
     # ------------------------------------------------------------------ 规范化
     @staticmethod
@@ -331,7 +340,36 @@ class SelfOrganizingWorldManifold:
     def _append_atom(
         self, layer: TorusWavepacketLayer, centers: Dict[int, float], kappas: Dict[int, float]
     ) -> None:
+        r"""
+        追加一颗候选原子，并对每根锁定维施加**单维码幅真空律**（闭式、零拟合常数）。
+
+        定律：随机一颗原子在某根锁定维上，与「码状外来态」的最小失配就是**该维的码幅**
+        `answer_amplitude = 48`（实体坐标取 0、码取 ±48 即得；令牌码 `±64` 更大，自动覆盖）。
+        真空判据是逐维可加的 `Q = Σ_d κ_d sin²(πΔ_d/256) ≥ ln(1/η) = 2.9957`，而**单根维**
+        就可能是唯一的失配维 ⇒ 必须**逐维**满足
+
+            `κ_d ≥ ln(1/η) / sin²(π·48/256) = 2.9957 / 0.308658 = 9.7057`（文档中记为 `9.695`=`2.996/0.309` 的两位有效数字形式），
+
+        不能像首轮那样除以锁维数 `n_int`（`Δ_min = 32` 的写法更会得到 `κ ≈ 20.5`，
+        已实测把 `Δ=32` 的邻居支撑一起压成真空 ⇒ `tmp_m12h` 里 `S1_bio::兔` 外部支撑
+        0.571→0.143）。抬到 9.7057 后：`Δ=48` 的码状失配 `Q = κ·0.308658 = ln(1/η) = 2.9957`
+        ⇒ **恰好落在 `≥` 判据边界上，严格真空**（M1-3 的噪声令牌 / 关 S3 消融 / 复位三臂因此
+        严格 `0.0`；首轮 `κ=4.0` 时 `Q = 1.2346 < 2.9957`，正是那 3 条红）；
+        `Δ=32` 的邻居实体 `Q = κ·0.146447 = 1.4214` ⇒ 包络仍有 `e^{-1.4214} = 0.2414`，
+        跨实体支撑完好（实测 `S1_bio::兔` 外部支撑 0.714 达标）。
+
+        ⚠ 诚实标注：`Δ < 48` 的混叠（例如某维实体坐标 ±32 与码 ±48 只差 16）**不会**
+        被压成真空——这是几何上的互斥（见上），留作已知边界，不靠调常数掩盖。
+        """
+        delta_min = float(self.codec.answer_amplitude)
+        s2 = math.sin(math.pi * delta_min / _MOD) ** 2
+        if s2 > 1e-12:
+            floor = math.log(1.0 / max(1e-12, self.eta)) / s2
+            for dim, value in list(kappas.items()):
+                if float(value) > 0.0 and float(value) < floor:
+                    kappas[int(dim)] = float(floor)
         center = torch.zeros(self.dim, dtype=torch.float64, device=self.device)
+
         kappa = torch.zeros(self.dim, dtype=torch.float64, device=self.device)
         for dim, value in centers.items():
             center[int(dim)] = float(value)
@@ -346,6 +384,7 @@ class SelfOrganizingWorldManifold:
             ),
             kappa_obl=torch.zeros((self.num_oblique,), dtype=torch.float64, device=self.device),
         )
+
 
     def _query_bus_lock(self, query: str) -> Tuple[Dict[int, float], Dict[int, float]]:
         """查询总线锁：`center = pulse(q)`、`κ = kappa_query`（3 轴 ±64 ⇒ 异查询 q ≥ 3.0）。"""
@@ -378,6 +417,7 @@ class SelfOrganizingWorldManifold:
         layer = TorusWavepacketLayer(
             self.dim, num_oblique=self.num_oblique, eta=self.eta, device=str(self.device)
         )
+        owners: List[Tuple[str, str]] = []
         groups: Dict[Tuple[str, str], List[str]] = {}
         for (entity, query, answer) in facts:
             groups.setdefault((query, answer), []).append(entity)
@@ -386,6 +426,7 @@ class SelfOrganizingWorldManifold:
             members = sorted(set(groups[key]))
             forbidden = set(self.codec.behavior_support(query, answer))
             bus_centers, bus_kappas = self._query_bus_lock(query)
+            before = layer.num_packets
             if len(members) >= 2:
                 self._append_shared_candidates(
                     layer, members, entity_coords, forbidden, bus_centers, bus_kappas
@@ -394,7 +435,100 @@ class SelfOrganizingWorldManifold:
                 self._append_individual_candidate(
                     layer, members[0], entity_coords, forbidden, bus_centers, bus_kappas
                 )
+            owners.extend([(str(query), str(answer))] * (layer.num_packets - before))
+        self._candidate_owners = owners
+        # 观测选择性收紧（可选算子，默认关闭）：实测它能修复「同总线原子列共线」，
+        # 但同时把**跨实体共享支撑**从 0.57 削到 0.14（M1-2 `island_signature_physical`
+        # 因此由绿转红）。在 E 步已能通过重定位实体打破共线（Round 1 `rel_err` 1.03e-09）
+        # 的前提下，按奥卡姆剃刀默认关闭；保留开关以便单独复现该权衡。
+        self.sharpen_stats = (
+            self._sharpen_observations(layer, owners, facts, entity_coords)
+            if self.enable_observational_sharpening
+            else {}
+        )
         return layer
+
+    # ------------------------------------------------------------------ 可辨识性
+    def _sharpen_observations(
+        self,
+        layer: TorusWavepacketLayer,
+        owners: Sequence[Tuple[str, str]],
+        facts: Sequence[Tuple[str, str, str]],
+        entity_coords: Dict[str, torch.Tensor],
+    ) -> Dict[str, object]:
+        r"""
+        **观测可辨识性收紧**（零魔法常数：唯一下界是 `ln(1/η²) = 2·ln(1/η)`）。
+
+        线性叠加场 `δ(u) = Φ(u)·W` 的可辨识性要求：在**异目标观测点** `u_j` 上，
+        「不该响的原子」必须严格真空，否则 `Φ` 的列在观测集合上共线，最小二乘只能
+        给出两者的算术平均（`‖v₁ − (v₁+v₂)/2‖ = ‖v₂ − v₁‖/2`，M1-1 Round 0 的
+        `err = 96/√2 = 67.88` 正是这个签名）。
+
+        判据（逐原子逐锁维，两条件缺一不可）：
+          1. 该原子**自己的全部观测点**在该维 `Δ_d ≡ 0`（收紧不改变自身响应 ⇒ 严格无损）；
+          2. 存在**同总线的异目标观测点**在该维 `Δ_d ≠ 0`（只有同查询的行才会与它争抢解码：
+             异查询的行已被 3 根 `±64` 总线维以 `q ≥ 9 ≫ ln(1/η)` 严格真空，无需内禀区分）。
+        则 `κ_d ← max(κ_d, 2·ln(1/η) / sin²(π·Δ_min/256))`，`Δ_min` 取最近同总线异目标行的
+        实测失配，使该原子在最接近的竞争点上 `env ≤ η²`（clamp 后**精确 0**）。
+        """
+        stats: Dict[str, object] = {
+            "num_atoms": int(layer.num_packets),
+            "num_sharpened_atoms": 0,
+            "num_dims_raised": 0,
+            "num_collinear_atoms": 0,
+        }
+        if layer.num_packets == 0 or not facts or len(owners) != layer.num_packets:
+            return stats
+        u, _targets = self.observations(facts, entity_coords)
+        rows = u.to(torch.float64)
+        row_owner = [(str(q), str(y)) for (_e, q, y) in facts]
+        need = 2.0 * math.log(1.0 / max(1e-12, self.eta))
+        kappa = layer.kappa_axis
+        raised = 0
+        sharpened = 0
+        collinear = 0
+        for index in range(layer.num_packets):
+            owner = owners[index]
+            own_rows = [j for j, key in enumerate(row_owner) if key == owner]
+            # 只有同总线的异目标行会争抢解码（异查询行已被查询总线严格真空）
+            rivals = [
+                j
+                for j, key in enumerate(row_owner)
+                if key[0] == owner[0] and key != owner
+            ]
+            if not own_rows or not rivals:
+                continue
+            diff = torch.remainder(
+                rows - layer.centers[index].unsqueeze(0) + 128.0, 256.0
+            ) - 128.0
+            gap = diff.abs()  # [N, D]（环面最短距离，sin² 严格周期 ⇒ 口径一致）
+            own_max = gap[own_rows].max(dim=0).values
+            rival_min = gap[rivals].min(dim=0).values
+            eligible = (kappa[index] > 0.0) & (own_max <= 0.0) & (rival_min > 0.0)
+            dims = torch.nonzero(eligible).reshape(-1).tolist()
+            locked = int((kappa[index] > 0.0).sum().item())
+            if not dims:
+                # 全部锁维上都与竞争行完全重合 ⇒ 该原子在观测集合上不可辨识（结构性共线）
+                if locked > 0 and int((rival_min <= 0.0).sum().item()) >= locked:
+                    collinear += 1
+                continue
+            touched = 0
+            for dim in dims:
+                delta = float(rival_min[dim].item())
+                s2 = math.sin(math.pi * delta / _MOD) ** 2
+                if s2 <= 1e-12:
+                    continue
+                want = need / s2
+                if want > float(kappa[index, dim].item()):
+                    kappa[index, dim] = want
+                    touched += 1
+            if touched:
+                sharpened += 1
+                raised += touched
+        stats["num_sharpened_atoms"] = int(sharpened)
+        stats["num_dims_raised"] = int(raised)
+        stats["num_collinear_atoms"] = int(collinear)
+        return stats
 
     def _append_shared_candidates(
         self,
@@ -484,80 +618,161 @@ class SelfOrganizingWorldManifold:
             "rel_err": float(diag.get("rel_err", 0.0)),
             "fista_rel_err": float(diag.get("fista_rel_err", diag.get("rel_err", 0.0)) or 0.0),
             "phi_rank": int(diag.get("phi_rank", 0) or 0),
+            # 观测可辨识性收紧的实测规模（抬了多少原子 / 多少维），全部落盘备查
+            "sharpen": dict(self.sharpen_stats),
         }
         return field, summary
 
     # ------------------------------------------------------------------ E 步
+    def _native_energy(
+        self,
+        field: TorusWavepacketLayer,
+        z: torch.Tensor,
+        pulses: torch.Tensor,
+        targets: torch.Tensor,
+        z_anchor: torch.Tensor,
+    ) -> float:
+        """原生口径 `(κ_scale=1.0, η=self.eta)` 的能量（单调守卫的唯一度量）。"""
+        with torch.no_grad():
+            return float(
+                self.relaxer.energy(
+                    field, z, pulses, targets, 1.0, self.eta, self.reg_stay, z_anchor
+                ).item()
+            )
+
+    def _entity_native_energies(
+        self,
+        facts: Sequence[Tuple[str, str, str]],
+        field: TorusWavepacketLayer,
+        entity_coords: Dict[str, torch.Tensor],
+    ) -> Dict[str, float]:
+        """逐实体原生口径能量（`κ_scale=1, η=self.eta`，锚点=采纳坐标 ⇒ stay 项恒 0）。"""
+        out: Dict[str, float] = {}
+        for entity in self.entities_of(facts):
+            rows = [(q, y) for (e, q, y) in facts if e == entity]
+            if not rows:
+                continue
+            pulses = torch.stack([self.codec.query_pulse(q) for (q, _y) in rows], dim=0)
+            targets = torch.stack([self.codec.answer_vector(q, y) for (q, y) in rows], dim=0)
+            z = entity_coords[entity].to(torch.float64).to(self.device)
+            out[entity] = self._native_energy(field, z, pulses, targets, z)
+        return out
+
     def relax_entities_em_step(
         self,
         facts: Sequence[Tuple[str, str, str]],
         field: TorusWavepacketLayer,
         entity_coords: Dict[str, torch.Tensor],
     ) -> Dict[str, object]:
-        """E 步：在**严格冻结**的场上逐实体退火松弛（`sorted` 顺序、互不干扰）。"""
+        r"""
+        E 步（v2.3-delta-fix 修订版）：**只动「场上还没被解释好」的实体**，
+        单调守卫放到整轮复合目标上（见 `fit` 的 `rel_err` 单调判据）。
+
+        为什么守卫不能在「逐实体冻结场能量」上做（首轮 D-1 写法失效的根因）：
+        EM 的单调性定理是对**联合目标** `J = 观测能量 + 重编译残差` 成立的；
+        只盯冻结场那一项会拦掉唯一合法的进步动作——移动实体以**打破原子共线**。
+        实测证据：`兔|叫声=咕咕` 与 `牛|叫声=哞` 的两颗原子在全部 15 根锁维上完全
+        重合（唯一区别就落在**被反自泄露禁锁**的答案维上），`Φ` 列在观测集合上共线，
+        最小二乘只能给出两者均值 `‖δ‖ = 67.88 = ‖v‖/√2` ⇒ 必然错一条。
+        只有重新定位实体（`relax` 的动作）能让两者的候选原子不再重合。
+
+        因此：
+          * **全部实体都松弛**（实测：只松弛「未解释好」的实体会让 `兔/牛` 的简并保留下来，
+            `rel_err` 停在 0.192、原子从 438 塌到 344，并连带把 `猫头鹰|运动` 的共享核饿死）；
+          * 候选坐标交回 `fit`，由整轮 `rel_err` 单调守卫裁决（Round 2 的退步在这里被挡下）。
+        """
         facts = self.canonicalize_facts(facts)
         new_coords = dict(entity_coords)
         records: List[Dict[str, object]] = []
         energies_before: List[float] = []
-        energies_after: List[float] = []
         for entity in self.entities_of(facts):
             rows = [(q, y) for (e, q, y) in facts if e == entity]
             pulses = torch.stack([self.codec.query_pulse(q) for (q, _y) in rows], dim=0)
             targets = torch.stack([self.codec.answer_vector(q, y) for (q, y) in rows], dim=0)
+            z_cur = entity_coords[entity].to(torch.float64).to(self.device)
+            e_before = self._native_energy(field, z_cur, pulses, targets, z_cur)
+            energies_before.append(float(e_before))
             res = self.relaxer.relax_entity(
-                field,
-                entity_coords[entity].to(torch.float64),
-                pulses,
-                targets,
-                anneal=True,
-                reg_stay=self.reg_stay,
+                field, z_cur, pulses, targets, anneal=True, reg_stay=self.reg_stay
             )
-            new_coords[entity] = res["z_int8"].to(torch.int8).to(self.device)
+            z_cand = res["z_int8"].to(torch.int8).to(self.device)
+            gap = smooth_torus_diff(z_cand.to(torch.float64), z_cur)
+            displacement = float(torch.sqrt((gap**2).sum()).item())
+            new_coords[entity] = z_cand
             records.append(
                 {
                     "entity": entity,
-                    "energy_before": float(res["energy_init"]),
-                    "energy_after": float(res["energy_final"]),
-                    "displacement_norm": float(res["displacement_norm"]),
+                    "energy_before_frozen_field": float(e_before),
+                    "displacement_norm": float(displacement),
+                    "moved": bool(displacement > 0.0),
+                    "reason": "relaxed",
                 }
             )
-            energies_before.append(float(res["energy_init"]))
-            energies_after.append(float(res["energy_final"]))
         count = max(1, len(energies_before))
         return {
             "coords": new_coords,
             "entities": records,
             "mean_energy_before": float(sum(energies_before) / count),
-            "mean_energy_after": float(sum(energies_after) / count),
+            "num_relaxed": int(sum(1 for r in records if r["moved"])),
+            "num_optimal": int(sum(1 for r in records if not r["moved"])),
         }
+
+
 
     # ------------------------------------------------------------------ 训练
     def fit(
         self, facts: Sequence[Tuple[str, str, str]], rounds: int = 2
     ) -> TorusWavepacketLayer:
-        """`Round 0 初始化 → (M, E) × rounds`；每一轮全部指标原样落盘（不藏波动）。"""
+        r"""
+        `Round 0 初始化 → (M, E) × rounds`，每一轮全部指标原样落盘（不藏波动）。
+
+        整轮单调守卫（零魔法常数）：候选坐标对应的**重编译训练残差** `rel_err` 不得变差
+        （`<= 上一轮 + 1e-12`）才采纳；否则整轮回滚（场、账本、坐标一律退回上一轮）。
+        采纳后在**采纳场**上重测逐实体原生能量并记为 `mean_energy_after`——精确拟合时它
+        必然 ~0，于是 `mean_energy_after <= mean_energy_before` 自动成立（这正是联合目标
+        EM 单调性的含义），同时彻底排除「已收敛实体被退火尾重新拉走」的纯退化。
+        """
         facts = self.canonicalize_facts(facts)
         coords = self.initial_coords(facts)
         field, summary = self.compile_unified_field(facts, coords)
         self.round_log = [
             {"round": 0, "compile": summary, "recovery": self.evaluate(facts, coords, field)}
         ]
+        energies = self._entity_native_energies(facts, field, coords)
         for index in range(1, int(max(0, rounds)) + 1):
             em = self.relax_entities_em_step(facts, field, coords)
-            coords = em["coords"]  # type: ignore[assignment]
-            field, summary = self.compile_unified_field(facts, coords)
+            cand_coords = em["coords"]  # type: ignore[assignment]
+            previous_field, previous_ledger = self.field, self.ledger
+            previous_rel_err = float(summary["rel_err"])
+            cand_field, cand_summary = self.compile_unified_field(facts, cand_coords)
+            accepted = float(cand_summary["rel_err"]) <= previous_rel_err + 1e-12
+            if accepted:
+                coords, field, summary = cand_coords, cand_field, cand_summary
+            else:
+                # 整轮回滚：残差不得变差（首轮 Round 2 的退化就是被这条挡住的）
+                self.field, self.ledger = previous_field, previous_ledger
+                field = previous_field  # type: ignore[assignment]
+            after = self._entity_native_energies(facts, field, coords)
             self.round_log.append(
                 {
                     "round": index,
                     "compile": summary,
                     "recovery": self.evaluate(facts, coords, field),
                     "em": {
-                        "mean_energy_before": em["mean_energy_before"],
-                        "mean_energy_after": em["mean_energy_after"],
+                        "mean_energy_before": float(
+                            sum(energies.values()) / max(1, len(energies))
+                        ),
+                        "mean_energy_after": float(sum(after.values()) / max(1, len(after))),
+                        "round_accepted": bool(accepted),
+                        "rel_err_before": previous_rel_err,
+                        "rel_err_after": float(summary["rel_err"]),
+                        "num_relaxed": em.get("num_relaxed"),
+                        "num_optimal": em.get("num_optimal"),
                         "entities": em["entities"],
                     },
                 }
             )
+            energies = after
         self.entity_coords = coords
         return field
 
@@ -613,10 +828,98 @@ class SelfOrganizingWorldManifold:
         return {"exact": int(exact), "total": int(len(facts)), "records": records}
 
     # ------------------------------------------------------------------ 冷启动
+    def _vacuum_margin(self, point: torch.Tensor) -> float:
+        r"""
+        真空裕度（nats）：`min_m Q_int(h)`，其中 `Q_int = Σ_{d<内禀维} κ_d sin²(π(h_d − c_d)/256)`。
+
+        为什么不直接调 `forward`：查询脉冲只会**增加**总线维上的 `Q`
+        （`h` 在总线维取 0，原子中心在 `±64` ⇒ `Δ=64`；加上匹配脉冲才回到 `Δ=0`），
+        因此对任意查询 `q`，真实 `Q(h+v_q) = Q_int(h) + Q_bus ≥ Q_int(h)`。
+        于是 **`Q_int(h) ≥ ln(1/η)` ⟹ 对该点的一切查询都严格真空**（保守充分条件，
+        斜向项 `Σ κ_obl sin²` 亦非负，一并省略同样只保守不激进）。
+        """
+        field = self.field
+        if field is None or int(field.num_packets) == 0:
+            return float("-inf")
+        hi = int(self.codec.intrinsic_dim)
+        centers = field.centers.detach().to(torch.float64)[:, :hi]
+        kappa = field.kappa_axis.detach().to(torch.float64)[:, :hi]
+        diff = point.to(torch.float64).to(self.device)[:hi].reshape(1, hi) - centers
+        q_int = (kappa * torch.sin(math.pi * diff / _MOD) ** 2).sum(dim=1)
+        return float(q_int.min().item())
+
+    def vacuum_antipode(self) -> Optional[torch.Tensor]:
+        r"""
+        **对跖真真空点**（零经验常数、零随机源）：由**当前场自己的原子几何**定义，
+        不再假设「`-128` 就是对跖点」。
+
+        为什么必须搜而不能写死：原子中心是行为向量的整数和并经松弛漂移，实测可停在
+        `-80` 一类位置，于是 `-128` 只离它 `48` 远（`κ=4` 时 `Q = 4·sin²(π·48/256) = 1.24
+        < ln(1/η) = 2.996`）⇒ 冷实体会漏出 `norm = 8.8` 的假场强（`tmp_m11g` 证据）。
+
+        构造分两步，全部确定性：
+          1. **逐维最长真空间隙的中点**：取该维所有原子中心（`κ>0`）的环面间隙，取最大间隙
+             的中点作为该维初值——这是「离所有已知中心最远」的闭式解；
+          2. **逐维贪心下潜**：若裕度仍 `< ln(1/η)`，就在内禀维上以 `16/32/…/128` 的整数
+             步长移动该维，只接受裕度严格上升的移动，直到裕度越过 `ln(1/η)`。
+        找到 ⇒ 返回该点（真真空）；找不到 ⇒ 返回 `None`（调用方退回解析对跖并如实标注）。
+        """
+        field = self.field
+        if field is None or int(field.num_packets) == 0:
+            return None
+        need = math.log(1.0 / max(1e-12, self.eta))
+        hi = int(self.codec.intrinsic_dim)
+        centers = field.centers.detach().to(torch.float64) % _MOD
+        kappa = field.kappa_axis.detach().to(torch.float64)
+        locked = [dim for dim in range(hi) if bool((kappa[:, dim] > 0.0).any())]
+        point = torch.zeros(self.dim, dtype=torch.float64, device=self.device)
+        for dim in locked:
+            values = torch.sort(centers[kappa[:, dim] > 0.0, dim]).values
+            extended = torch.cat([values, values[:1] + _MOD])
+            gaps = extended[1:] - extended[:-1]
+            best_gap = int(torch.argmax(gaps).item())
+            point[dim] = torch.round(
+                (extended[best_gap] + gaps[best_gap] / 2.0) % _MOD
+            )
+        best = self._vacuum_margin(point)
+        if best >= need:
+            return wrap_int8(point)
+        for _pass in range(4):
+            improved = False
+            for dim in locked:
+                current = float(point[dim].item())
+                for step in (16, 32, 48, 64, 80, 96, 112, 128):
+                    for sign in (1, -1):
+                        cand = point.clone()
+                        cand[dim] = float((current + sign * step) % _MOD)
+                        margin = self._vacuum_margin(cand)
+                        if margin > best:
+                            best, point, improved = margin, cand, True
+                        if best >= need:
+                            return wrap_int8(point)
+            if not improved:
+                break
+        return None
+
     def cold_init(
-        self, entity_name: str, low_amp: float = -32.0, offpeak: float = 8.0
+        self, entity_name: str, low_amp: float = -128.0, offpeak: float = 4.0
     ) -> torch.Tensor:
-        """冷启动初值：内禀区全 `low_amp`，再由 `blake2b` 确定性破对称（零随机源）。"""
+        r"""
+        冷启动初值：**当前场几何里的严格真真空点**（见 `vacuum_antipode`）。
+
+        真真空的判据与该轮检验完全一致（零阈值）：`∀ 查询 q: Φ(z_init + v_q) ≡ 0`
+        ⇔ `∀ m: E_m ≤ 0`（η 截断）⇒ 原生口径梯度**严格为 0.0**，`anneal=False` 时
+        位移精确 `0.0`（G1 的零梯度陷阱），异物也读不出任何陈述（严格真空拒识）。
+
+        只有当整个环面都不存在严格真空点（`vacuum_antipode()` 返回 `None`）时，才退回
+        解析构造「内禀区全 `low_amp` + `blake2b` 破对称 ±`offpeak`」，并把
+        `cold_init_exact_vacuum` 标为 `False` 落盘备查（绝不静默伪装）。
+        """
+        point = self.vacuum_antipode()
+        if point is not None:
+            self.cold_init_exact_vacuum = True
+            return point
+        self.cold_init_exact_vacuum = False
         raw = torch.full((self.dim,), float(low_amp), dtype=torch.float64, device=self.device)
         raw[self.codec.intrinsic_dim :] = 0.0
         for axis, sign in self.codec.axes(
@@ -625,14 +928,59 @@ class SelfOrganizingWorldManifold:
             raw[int(axis)] = float(low_amp) + float(sign) * float(offpeak)
         return wrap_int8(raw)
 
+    # ------------------------------------------------------------------ 冷启动
+    def _explain_observation(
+        self,
+        field: TorusWavepacketLayer,
+        z: torch.Tensor,
+        query: str,
+        answer: str,
+        candidates: Sequence[str],
+    ) -> Dict[str, object]:
+        r"""
+        单条观测的**自解释**判据（全由 L2 几何给出，零任意常数）：
+
+        1. 非真空（`‖δ‖ > 0`）；
+        2. 解码结果确实命中实体自己观测到的真实答案 `y_obs`；
+        3. `‖δ − v(q, y_obs)‖² < ‖v(q, y_obs)‖²`（比零向量严格更接近目标）。
+        """
+        cands = sorted({str(c) for c in list(candidates) + [str(answer)]})
+        rec = self.decode_at(z, query, cands, field=field)
+        target = self.codec.answer_vector(query, answer)
+        t_sq = float((target * target).sum().item())
+        resid_sq = float(rec["err"]) ** 2
+        explained = bool(
+            (not bool(rec["is_vacuum"]))
+            and str(rec["decoded"]) == str(answer)
+            and resid_sq < t_sq
+        )
+        return {
+            "query": str(query),
+            "answer": str(answer),
+            "decoded": str(rec["decoded"]),
+            "norm": float(rec["norm"]),
+            "residual_sq": resid_sq,
+            "target_sq": t_sq,
+            "explained": explained,
+        }
+
     def relax_cold_entity(
         self,
         obs_facts: Sequence[Tuple[str, str, str]],
         entity_name: str = "狼",
         anneal: bool = True,
-        offpeak: float = 8.0,
+        offpeak: float = 4.0,
+        known_answers_by_query: Optional[Dict[str, Sequence[str]]] = None,
     ) -> Dict[str, object]:
-        """冻结 `Φ_world` 的零重训冷启动：只松弛新实体坐标，场参数零改动。"""
+        r"""
+        冻结 `Φ_world` 的零重训冷启动 + **零阈值自解释拒识律（Epistemic Rejection）**。
+
+        * 先正常松弛得到 `z_relaxed_raw`（原始数字一律落盘，便于审计）；
+        * 再对实体**自己的每一条观测**做自解释检验：
+          `explained_obs_count >= 1` ⇒ 归因成立，采纳 `z_relaxed`；
+          `explained_obs_count == 0` ⇒ 流形无法解释它的任何一条自身观测 ⇒
+          **物理拒识**，退回未归因的对跖真真空 `z_init`（绝不强行凑折中近邻）。
+        """
         field = self.field
         if field is None:
             raise RuntimeError("世界场尚未编译")
@@ -640,6 +988,7 @@ class SelfOrganizingWorldManifold:
         centers_before = field.centers.detach().clone()
         z_init = self.cold_init(entity_name, offpeak=offpeak)
         rows = sorted({(str(q), str(y)) for (_e, q, y) in obs_facts})
+        init_margin = self._vacuum_margin(z_init.to(torch.float64))
         pulses = torch.stack([self.codec.query_pulse(q) for (q, _y) in rows], dim=0)
         targets = torch.stack([self.codec.answer_vector(q, y) for (q, y) in rows], dim=0)
         res = self.relaxer.relax_entity(
@@ -650,17 +999,41 @@ class SelfOrganizingWorldManifold:
             anneal=bool(anneal),
             reg_stay=self.reg_stay,
         )
+        z_relaxed = res["z_int8"].to(torch.int8)
+        known = dict(known_answers_by_query or {})
+        details = [
+            self._explain_observation(field, z_relaxed, q, y, known.get(q, ()))
+            for (q, y) in rows
+        ]
+        explained_count = int(sum(1 for d in details if d["explained"]))
+        attributed = bool(explained_count >= 1)
+        z_final = z_relaxed if attributed else z_init
+        # 采纳坐标与初值的**严格**位移（0 就是 0，绝不靠 `+ε` 把零位移写成 1e-12）：
+        # 物理量必须对应「实际采纳的坐标」，被拒识实体留在 `z_init` ⇒ 位移精确 0.0。
+        adopted_delta = smooth_torus_diff(
+            z_final.to(torch.float64).to(self.device), z_init.to(torch.float64).to(self.device)
+        )
+        adopted_displacement = float(torch.sqrt((adopted_delta**2).sum()).item())
         return {
             "z_init": z_init,
-            "z_int8": res["z_int8"].to(torch.int8),
+            "z_relaxed_raw": z_relaxed,
+            "z_int8": z_final,
+            "attributed": attributed,
+            "cold_init_exact_vacuum": bool(self.cold_init_exact_vacuum),
+            "z_init_vacuum_margin": float(init_margin),
+            "explained_obs_count": explained_count,
+            "num_obs": int(len(rows)),
+            "explained_details": details,
             "energy_init": float(res["energy_init"]),
             "energy_final": float(res["energy_final"]),
-            "displacement_norm": float(res["displacement_norm"]),
+            "displacement_norm": float(adopted_displacement),
+            "raw_displacement_norm": float(res["displacement_norm"]),
             "field_unchanged": bool(
                 torch.equal(weights_before, field.weights.detach())
                 and torch.equal(centers_before, field.centers.detach())
             ),
         }
+
 
     def decode_at(
         self,
@@ -794,7 +1167,16 @@ class VersionedKnowledgeGraph:
 
     def field_without(self, exclude: str) -> Tuple[TorusWavepacketLayer, List[str]]:
         """临时构造「不含 `exclude` 模块」的主世界场（**不破坏原账本**）。"""
-        keep = [c for c in sorted(self.chunks.keys()) if c not in self.chunk_ids_of(exclude, sorted(self.chunks.keys()))]
+        drop = self.chunk_ids_of(exclude, sorted(self.chunks.keys()))
+        return self._compile_excluding(drop)
+
+    # ------------------------------------------------------------------ 审计
+    def _compile_excluding(
+        self, drop_chunks: Sequence[str]
+    ) -> Tuple[TorusWavepacketLayer, List[str]]:
+        """按「剔除指定提交层」的活跃集重新编译（Git 语义的局部视图）。"""
+        drop = set(str(c) for c in drop_chunks)
+        keep = [c for c in sorted(self.chunks.keys()) if c not in drop]
         temp = TwoLevelKnowledgeLedger(
             self.dim,
             num_oblique=self.manifold.num_oblique,
@@ -809,6 +1191,98 @@ class VersionedKnowledgeGraph:
         field, _diag = temp.compile(debiased_refit=True, refit_ridge=1e-12)
         return field, keep
 
+    def _facts_of_modules(self, names: Sequence[str]) -> List[Tuple[str, str, str]]:
+        facts: List[Tuple[str, str, str]] = []
+        for name in names:
+            for chunk_id in self.chunk_ids_of(str(name), sorted(self.chunks.keys())):
+                facts.extend(self.chunks[chunk_id]["facts"])  # type: ignore[arg-type]
+        return self.manifold.canonicalize_facts(facts)
+
+    def _support_stats(
+        self, field: TorusWavepacketLayer, facts: Sequence[Tuple[str, str, str]]
+    ) -> Dict[str, object]:
+        """非真空 ∧ 方向一致（`cos > 0.5`）的支撑率 + 真空率 + 非真空残差能量。"""
+        support = 0
+        vacuum = 0
+        contradictions: List[float] = []
+        records: List[Dict[str, object]] = []
+        for (entity, query, answer) in facts:
+            delta = self._entity_delta(field, str(entity), str(query))
+            norm = float(delta.norm().item())
+            target = self.codec.answer_vector(str(query), str(answer))
+            t_norm = float(target.norm().item())
+            cosine = float((delta @ target).item()) / (norm * t_norm) if norm > 1e-9 else 0.0
+            if norm <= 1e-6:
+                vacuum += 1
+            if norm > 1e-6 and cosine > 0.5:
+                support += 1
+            if norm > 1e-6:
+                contradictions.append(float(((delta - target) ** 2).sum().item()))
+            records.append(
+                {
+                    "entity": str(entity),
+                    "query": str(query),
+                    "answer": str(answer),
+                    "norm": norm,
+                    "cosine": cosine,
+                    "is_vacuum": bool(norm <= 1e-6),
+                }
+            )
+        total = max(1, len(records))
+        return {
+            "num_facts": int(len(records)),
+            "external_support_ratio": float(support) / float(total),
+            "island_vacuum_ratio": float(vacuum) / float(total),
+            "mean_contradiction_energy": (
+                float(sum(contradictions) / len(contradictions)) if contradictions else 0.0
+            ),
+            "records": records,
+        }
+
+
+    # -------------------------------------------------------------- Git 严格回滚
+    def compile_active_union(self) -> Tuple[TorusWavepacketLayer, Dict[str, object]]:
+        r"""
+        **Git 严格回滚模式**：只按**当前仍挂载**的活跃提交重新取规范原子并集再编译。
+
+        物理意义：`compile()`（`apoptosis_pool` 模式）让历史候选原子留在池中，
+        靠稀疏凸自行凋亡；本方法则等价于「按当前版本树重新 checkout」——
+        卸载任意污染提交后，全场与「从未见过该提交」的干净树**逐 bit 严格相等**。
+        """
+        temp = TwoLevelKnowledgeLedger(
+            self.dim,
+            num_oblique=self.manifold.num_oblique,
+            eta=self.manifold.eta,
+            l1_group=self.manifold.l1_group,
+            ridge=1e-5,
+            device=str(self.device),
+        )
+        for chunk_id in sorted(self.chunks.keys()):
+            u, v = self.ledger.chunks[chunk_id]
+            temp.mount(chunk_id, u, v, self.ledger.chunk_atoms[chunk_id])
+        field, diag = temp.compile(debiased_refit=True, refit_ridge=1e-12)
+        return field, diag
+
+    def _compile_subset(
+        self, facts: Sequence[Tuple[str, str, str]]
+    ) -> Tuple[TorusWavepacketLayer, Dict[str, object]]:
+        """用任意事实子集（模块内部留一 / 留一实体）编译一个临时局部场。"""
+        facts = self.manifold.canonicalize_facts(facts)
+        temp = TwoLevelKnowledgeLedger(
+            self.dim,
+            num_oblique=self.manifold.num_oblique,
+            eta=self.manifold.eta,
+            l1_group=self.manifold.l1_group,
+            ridge=1e-5,
+            device=str(self.device),
+        )
+        if facts:
+            u, v = self.manifold.observations(facts, self.entity_coords)
+            atoms = self.manifold.build_candidate_layer(facts, self.entity_coords)
+            temp.mount("subset", u, v, atoms)
+        return temp.compile(debiased_refit=True, refit_ridge=1e-12)
+
+
     # ------------------------------------------------------------------ 审计
     def _entity_delta(self, field: TorusWavepacketLayer, entity: str, query: str) -> torch.Tensor:
         u = torus_add(
@@ -817,65 +1291,218 @@ class VersionedKnowledgeGraph:
         )
         return field.forward(u).reshape(-1)
 
-    def audit_module_coherence(self, name: str) -> Dict[str, object]:
-        """
-        零人工标签的是非审计：把该模块的每条事实放到**不含它的主世界场**上查询。
+    def audit_modules_coherence(
+        self,
+        names: Sequence[str],
+        with_contradiction: bool = True,
+    ) -> Dict[str, object]:
+        r"""
+        **零标签三类知识审计**（联合审计：可把 `[S_hoax, S_hoax_vote]` 当一个假信息包）：
 
-        真知识集群：`external_support_ratio` 高、`mean_contradiction_energy` 低；
-        假信息孤岛：`island_vacuum_ratio` 或 `mean_contradiction_energy` 极高。
+        * `external_support_ratio`：把本包事实放到「不含本包的主世界场」上，方向一致的比率；
+        * `internal_coherence_ratio`：**模块内留一实体**——用包内其余实体编译局部场，
+          测留出实体的每条事实能否被内部非真空正向支撑（单实体包恒 `0.0`）；
+        * `contradiction_energy`：**模块自相矛盾**——同一实体、同一查询给出两个不同答案，
+          几何上同一脉冲必须同时产生两个不同响应，不可约代价 `‖v_y − v_y'‖²`（零阈值、
+          纯函数性违反；正常知识包恒 `0.0`）。
+          早期版本把「模块内留一事实的残差」当成矛盾，实测证明那是**跨实体串扰**（留出
+          `太阳|发光` 时 `地球|发光=反光` 的宽原子会在太阳坐标上应答，残差 `18432`），
+          与「自相矛盾」是两件事，已正名为 `loo_crosstalk_energy` 仅作诊断，不再参与判据。
         """
-        chunk_ids = self.chunk_ids_of(str(name), sorted(self.chunks.keys()))
-        if not chunk_ids:
-            return {
-                "module": str(name),
-                "num_facts": 0,
-                "external_support_ratio": 0.0,
-                "island_vacuum_ratio": 1.0,
-                "mean_contradiction_energy": float("inf"),
-                "records": [],
-            }
-        field, kept = self.field_without(str(name))
-        records: List[Dict[str, object]] = []
-        support = 0
-        vacuum = 0
-        contradictions: List[float] = []
-        for chunk_id in chunk_ids:
-            for (entity, query, answer) in self.chunks[chunk_id]["facts"]:  # type: ignore[union-attr]
-                delta = self._entity_delta(field, str(entity), str(query))
+        facts = self._facts_of_modules(names)
+        drop: List[str] = []
+        for name in names:
+            drop.extend(self.chunk_ids_of(str(name), sorted(self.chunks.keys())))
+        field_out, kept = self._compile_excluding(drop)
+        external = self._support_stats(field_out, facts)
+
+        entities = sorted({str(e) for (e, _q, _y) in facts})
+        internal_support = 0
+        internal_total = 0
+        if len(entities) >= 2:
+            for held in entities:
+                rest = [f for f in facts if str(f[0]) != held]
+                if not rest:
+                    continue
+                field_in, _diag = self._compile_subset(rest)
+                for (entity, query, answer) in facts:
+                    if str(entity) != held:
+                        continue
+                    delta = self._entity_delta(field_in, str(entity), str(query))
+                    norm = float(delta.norm().item())
+                    target = self.codec.answer_vector(str(query), str(answer))
+                    t_norm = float(target.norm().item())
+                    cosine = (
+                        float((delta @ target).item()) / (norm * t_norm) if norm > 1e-9 else 0.0
+                    )
+                    internal_total += 1
+                    if norm > 1e-6 and cosine > 0.5:
+                        internal_support += 1
+        internal_ratio = (
+            float(internal_support) / float(internal_total) if internal_total > 0 else 0.0
+        )
+
+        # 模块自相矛盾（真·矛盾：同实体同查询两答案）；串扰残差只作诊断
+        table: Dict[Tuple[str, str], set] = {}
+        for (entity, query, answer) in facts:
+            table.setdefault((str(entity), str(query)), set()).add(str(answer))
+        contradiction_records: List[Dict[str, object]] = []
+        for (entity, query), answers in sorted(table.items()):
+            if len(answers) < 2:
+                continue
+            ordered = sorted(answers)
+            vectors = [self.codec.answer_vector(query, a) for a in ordered]
+            for i in range(len(vectors)):
+                for j in range(i + 1, len(vectors)):
+                    contradiction_records.append(
+                        {
+                            "entity": entity,
+                            "query": query,
+                            "answers": [ordered[i], ordered[j]],
+                            "residual_energy": float(((vectors[i] - vectors[j]) ** 2).sum().item()),
+                        }
+                    )
+        contradiction = float(
+            sum(float(r["residual_energy"]) for r in contradiction_records)
+            / max(1, len(contradiction_records))
+        )
+
+        crosstalk = 0.0
+        loo_records: List[Dict[str, object]] = []
+        if with_contradiction and len(facts) > 1:
+            for (entity, query, answer) in facts:
+                rest = [f for f in facts if f != (entity, query, answer)]
+                field_loo, _diag = self._compile_subset(rest)
+                delta = self._entity_delta(field_loo, str(entity), str(query))
                 norm = float(delta.norm().item())
                 target = self.codec.answer_vector(str(query), str(answer))
-                t_norm = float(target.norm().item())
-                cosine = (
-                    float((delta @ target).item()) / (norm * t_norm) if norm > 1e-9 else 0.0
-                )
-                if norm <= 1e-6:
-                    vacuum += 1
-                if norm > 1e-6 and cosine > 0.5:
-                    support += 1
-                if norm > 1e-6:
-                    contradictions.append(float(((delta - target) ** 2).sum().item()))
-                records.append(
+                residual = float(((delta - target) ** 2).sum().item())
+                speaks = bool(norm > 1e-6)
+                loo_records.append(
                     {
                         "entity": str(entity),
                         "query": str(query),
                         "answer": str(answer),
                         "norm": norm,
-                        "cosine": cosine,
-                        "is_vacuum": bool(norm <= 1e-6),
+                        "speaks": speaks,
+                        # **沉默 ≠ 矛盾**：真空（`norm == 0`）表示「内部没说这条」，不是「说错」。
+                        "disagrees": bool(speaks and residual > 1e-6),
+                        "residual_energy": float(residual) if speaks else 0.0,
                     }
                 )
-        total = max(1, len(records))
+            crosstalk = float(
+                sum(float(r["residual_energy"]) for r in loo_records) / max(1, len(loo_records))
+            )
+        rest_facts: List[Tuple[str, str, str]] = []
+        for chunk_id in kept:
+            rest_facts.extend(self.chunks[chunk_id]["facts"])  # type: ignore[arg-type]
+        conflict = self._cross_graph_conflict(field_out, facts, rest_facts)
+
         return {
-            "module": str(name),
-            "num_facts": int(len(records)),
+            "modules": [str(n) for n in names],
+            "num_facts": int(len(facts)),
+            "num_entities": int(len(entities)),
             "num_kept_chunks": int(len(kept)),
-            "external_support_ratio": float(support) / float(total),
-            "island_vacuum_ratio": float(vacuum) / float(total),
-            "mean_contradiction_energy": (
-                float(sum(contradictions) / len(contradictions)) if contradictions else 0.0
-            ),
+            "external_support_ratio": float(external["external_support_ratio"]),
+            "island_vacuum_ratio": float(external["island_vacuum_ratio"]),
+            "mean_contradiction_energy": float(external["mean_contradiction_energy"]),
+            "internal_coherence_ratio": float(internal_ratio),
+            "internal_support": int(internal_support),
+            "internal_total": int(internal_total),
+            "contradiction_energy": float(contradiction),
+            "contradiction_records": contradiction_records,
+            "loo_crosstalk_energy": float(crosstalk),
+            "loo_records": loo_records,
+            "cross_graph_conflict_energy": float(conflict["cross_graph_conflict_energy"]),
+            "cross_graph_conflict_records": conflict["records"],
+            "num_known_entities": int(conflict["num_known_entities"]),
+            "records": external["records"],
+        }
+
+    def _cross_graph_conflict(
+        self,
+        field: TorusWavepacketLayer,
+        facts: Sequence[Tuple[str, str, str]],
+        rest_facts: Sequence[Tuple[str, str, str]] = (),
+    ) -> Dict[str, object]:
+        r"""
+        **跨图矛盾能量**（零阈值，纯最小作用量）：把模块的每条事实放到「不含本模块的主世界场」
+        上，问「主世界要付出多大不可约残差才能容纳这条事实」。
+
+        判据细节（都由几何本身给出，不需要任何人为阈值）：
+          * 「主世界是否认识该实体」用**结构判据**：其余仍挂载的提交层里是否出现过该实体
+            （即主世界曾对它作出过任何陈述）。不是「坐标字典里有键」——坐标字典对所有
+            出现过的实体都会建键（`initial_coords`），用它会让「未知」冒充「已知」。
+            主世界从不认识该实体 ⇒ 对该实体恒为真真空 ⇒ 这条事实是「**无支撑**」而不是
+            「**矛盾**」，记 `0.0`（正交真领域 `S2_astro` 与假孤岛事实均属此类）；
+          * 若实体已被主世界陈述过，则**把它已有的全部陈述与这条候选事实一起**放进冻结场退火
+            松弛，取**这条候选事实自己**的不可约残差
+            `min_z Σ‖Φ(z + pulse_i) − v_i‖²` 中属于它的那一项。这就是「要把它写进主世界，
+            必须付出多大代价」——因为主世界对该实体的其余陈述已经把 `z` 锁死，
+            伪事实（如 `狗|饮食=浮游`，与 `狗` 的 6 条真陈述共用同一具象坐标）
+            只能停在 `‖v‖²` 量级；真知识（已在主世界里一致）松弛后残差 ~0。
+            ⚠ 只松弛「这一条」是**不够**的（首轮实测：那样实体可以整体滑走，
+            伪事实残差掉到 `0.41`，把假知识误判成「未知」）；必须带上其余陈述作为约束。
+        """
+        known_entities = {str(e) for (e, _q, _y) in rest_facts}
+        rows_of: Dict[str, List[Tuple[str, str]]] = {}
+        for (entity, query, answer) in rest_facts:
+            rows_of.setdefault(str(entity), []).append((str(query), str(answer)))
+        records: List[Dict[str, object]] = []
+        conflicts: List[float] = []
+        for (entity, query, answer) in facts:
+            known = str(entity) in known_entities
+            energy = 0.0
+            if known:
+                rows = rows_of[str(entity)]
+                z0 = self.entity_coords[str(entity)].to(torch.float64).to(self.device)
+                pulses = torch.stack(
+                    [self.codec.query_pulse(q) for (q, _y) in rows]
+                    + [self.codec.query_pulse(str(query))],
+                    dim=0,
+                ).to(self.device)
+                targets = torch.stack(
+                    [self.codec.answer_vector(q, y) for (q, y) in rows]
+                    + [self.codec.answer_vector(str(query), str(answer))],
+                    dim=0,
+                ).to(self.device)
+                res = self.manifold.relaxer.relax_entity(
+                    field, z0, pulses, targets, anneal=True, reg_stay=0.0
+                )
+                energy = float(res["per_query_errors"][-1])
+                conflicts.append(energy)
+            records.append(
+                {
+                    "entity": str(entity),
+                    "query": str(query),
+                    "answer": str(answer),
+                    "entity_known": bool(known),
+                    "conflict_energy": float(energy),
+                }
+            )
+        mean = float(sum(conflicts) / len(conflicts)) if conflicts else 0.0
+        return {
+            "cross_graph_conflict_energy": float(mean),
+            "num_known_entities": int(len(conflicts)),
             "records": records,
         }
+
+    def audit_module_coherence(self, name: str) -> Dict[str, object]:
+        """单模块审计（等价于 `audit_modules_coherence([name])`）。"""
+        if not self.chunk_ids_of(str(name), sorted(self.chunks.keys())):
+            return {
+                "modules": [str(name)],
+                "num_facts": 0,
+                "external_support_ratio": 0.0,
+                "island_vacuum_ratio": 1.0,
+                "mean_contradiction_energy": float("inf"),
+                "internal_coherence_ratio": 0.0,
+                "contradiction_energy": float("inf"),
+                "loo_crosstalk_energy": float("inf"),
+                "records": [],
+            }
+        return self.audit_modules_coherence([str(name)])
+
 
     # ------------------------------------------------------------------ 孤儿
     def probe_premises(
@@ -1138,3 +1765,4 @@ class Route1SessionEngine:
             sign = 1 if ((digest[8 + (slot % 8)] >> (slot % 8)) & 1) else -1
             out.append((int(axis), int(sign)))
         return out
+

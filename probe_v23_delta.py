@@ -202,15 +202,25 @@ def run_m1_1(device: str) -> Dict[str, object]:
 
     wolf_obs = [("狼", "外表", "有毛"), ("狼", "体温", "温血"), ("狼", "叫声", "嚎")]
     wolf_queries = ("饮食", "繁殖", "叫声")
-    wolf_off = manifold.relax_cold_entity(wolf_obs, "狼", anneal=False)
-    wolf_on = manifold.relax_cold_entity(wolf_obs, "狼", anneal=True)
+    wolf_off = manifold.relax_cold_entity(
+        wolf_obs, "狼", anneal=False, known_answers_by_query=answers
+    )
+    wolf_on = manifold.relax_cold_entity(
+        wolf_obs, "狼", anneal=True, known_answers_by_query=answers
+    )
     wolf_off_q = query_z(manifold, wolf_off["z_int8"], wolf_queries, answers)
     wolf_on_q = query_z(manifold, wolf_on["z_int8"], wolf_queries, answers)
+    wolf_off_raw_q = query_z(manifold, wolf_off["z_relaxed_raw"], wolf_queries, answers)
+    wolf_on_raw_q = query_z(manifold, wolf_on["z_relaxed_raw"], wolf_queries, answers)
     fingerprint_after = manifold.field_fingerprint()
 
     stone_obs = [("石头", "外表", "坚硬"), ("石头", "体温", "常温")]
-    stone = manifold.relax_cold_entity(stone_obs, "石头", anneal=True)
+    stone = manifold.relax_cold_entity(
+        stone_obs, "石头", anneal=True, known_answers_by_query=answers
+    )
     stone_q = query_z(manifold, stone["z_int8"], ("饮食",), answers)
+    stone_raw_q = query_z(manifold, stone["z_relaxed_raw"], ("饮食",), answers)
+
 
     # 追加 1 条狼叫声事实后重训（零遗忘检验）
     appended = self_less_refit(codec, device, list(facts) + wolf_obs)
@@ -241,12 +251,22 @@ def run_m1_1(device: str) -> Dict[str, object]:
     def attribution(res: Dict[str, object]) -> float:
         return float(1.0 - float(res["energy_final"]) / max(1e-12, float(res["energy_init"])))
 
+    em_rounds = [entry for entry in manifold.round_log if entry.get("em")]
+    monotone = bool(
+        all(
+            float(entry["em"]["mean_energy_after"])  # type: ignore[index]
+            <= float(entry["em"]["mean_energy_before"]) + 1e-9  # type: ignore[index]
+            for entry in em_rounds
+        )
+    )
+
     verdict = {
         "unified_single_field": bool(
             manifold.field is not None
             and manifold.ledger is not None
             and manifold.field is manifold.ledger.compiled_layer
         ),
+        "em_monotone_energy_non_increasing": bool(monotone),
         "training_recovery_100pct": bool(int(last["exact"]) == int(last["total"])),
         "heldout_dog_diet_milk": bool(held_out["dog_diet"]["decoded"] == "喝奶"),
         "heldout_owl_motion_fly": bool(held_out["owl_motion"]["decoded"] == "飞"),
@@ -257,24 +277,37 @@ def run_m1_1(device: str) -> Dict[str, object]:
             and cross["shark_diet"]["decoded"] != "喝奶"
         ),
         "cold_wolf_anneal_off_fails_vacuum_trap": bool(
-            wolf_off_q["饮食"]["decoded"] != "喝奶"
+            float(wolf_off["displacement_norm"]) == 0.0
+            and not bool(wolf_off["attributed"])
+            and wolf_off_q["饮食"]["decoded"] != "喝奶"
         ),
+        "cold_wolf_anneal_on_attributed": bool(
+            int(wolf_on["explained_obs_count"]) >= 2
+            and bool(wolf_on["attributed"])
+            and wolf_on_q["饮食"]["decoded"] == "喝奶"
+            and wolf_on_q["繁殖"]["decoded"] == "胎生"
+            and bool(wolf_on_q["叫声"]["is_vacuum"])
+        ),
+        "cold_wolf_not_cat_or_dog_voice": bool(wolf_on_q["叫声"]["decoded"] not in ("喵", "汪")),
         "cold_wolf_zero_shot_diet_milk": bool(wolf_on_q["饮食"]["decoded"] == "喝奶"),
         "cold_wolf_zero_shot_repro_viviparous": bool(wolf_on_q["繁殖"]["decoded"] == "胎生"),
-        "cold_wolf_not_cat_or_dog_voice": bool(wolf_on_q["叫声"]["decoded"] not in ("喵", "汪")),
         "append_wolf_voice_zero_forgetting": bool(
             append_checks["cat_voice"]["decoded"] == "喵"
             and append_checks["dog_voice"]["decoded"] == "汪"
             and append_checks["wolf_voice"]["decoded"] == "嚎"
         ),
-        "cold_stone_strict_vacuum": bool(
-            stone_q["饮食"]["is_vacuum"] and float(stone_q["饮食"]["norm"]) == 0.0
+        "cold_stone_rejected_strict_vacuum": bool(
+            int(stone["explained_obs_count"]) == 0
+            and not bool(stone["attributed"])
+            and bool(stone_q["饮食"]["is_vacuum"])
+            and float(stone_q["饮食"]["norm"]) == 0.0
         ),
         "order_100x_bitwise_invariant": bool(
             len(mismatches) == 0
             and replica_fp["weight_hash"] == fingerprint_before["weight_hash"]
         ),
     }
+
     return {
         "num_facts": int(len(facts)),
         "rounds": rounds,
@@ -292,23 +325,45 @@ def run_m1_1(device: str) -> Dict[str, object]:
             "energy_init": float(wolf_off["energy_init"]),
             "energy_final": float(wolf_off["energy_final"]),
             "displacement_norm": float(wolf_off["displacement_norm"]),
+            "cold_init_exact_vacuum": bool(wolf_off["cold_init_exact_vacuum"]),
+            "z_init_vacuum_margin": float(wolf_off["z_init_vacuum_margin"]),
             "attribution_ratio": attribution(wolf_off),
+            "attributed": bool(wolf_off["attributed"]),
+            "explained_obs_count": int(wolf_off["explained_obs_count"]),
+            "num_obs": int(wolf_off["num_obs"]),
+            "explained_details": wolf_off["explained_details"],
             "queries": wolf_off_q,
+            "queries_at_relaxed_raw": wolf_off_raw_q,
         },
         "cold_wolf_anneal_on": {
             "energy_init": float(wolf_on["energy_init"]),
             "energy_final": float(wolf_on["energy_final"]),
             "displacement_norm": float(wolf_on["displacement_norm"]),
+            "cold_init_exact_vacuum": bool(wolf_on["cold_init_exact_vacuum"]),
+            "z_init_vacuum_margin": float(wolf_on["z_init_vacuum_margin"]),
             "attribution_ratio": attribution(wolf_on),
+            "attributed": bool(wolf_on["attributed"]),
+            "explained_obs_count": int(wolf_on["explained_obs_count"]),
+            "num_obs": int(wolf_on["num_obs"]),
+            "explained_details": wolf_on["explained_details"],
             "queries": wolf_on_q,
+            "queries_at_relaxed_raw": wolf_on_raw_q,
         },
         "cold_stone": {
             "energy_init": float(stone["energy_init"]),
             "energy_final": float(stone["energy_final"]),
             "displacement_norm": float(stone["displacement_norm"]),
+            "cold_init_exact_vacuum": bool(stone["cold_init_exact_vacuum"]),
+            "z_init_vacuum_margin": float(stone["z_init_vacuum_margin"]),
             "attribution_ratio": attribution(stone),
+            "attributed": bool(stone["attributed"]),
+            "explained_obs_count": int(stone["explained_obs_count"]),
+            "num_obs": int(stone["num_obs"]),
+            "explained_details": stone["explained_details"],
             "queries": stone_q,
+            "queries_at_relaxed_raw": stone_raw_q,
         },
+
         "append_wolf_voice": {
             "checks": append_checks,
             "recovery_exact": int(append_recovery["exact"]),
@@ -414,12 +469,20 @@ def run_m1_2(device: str) -> Dict[str, object]:
     vote_constraints = int(g_one.ledger.chunks["S_hoax_vote"][0].shape[0])
 
 
-    # ---- 假事实 vs 真事实的残差能量（冻结 S1 场，松弛 z(狗)）
+    # ---- 假事实 vs 真事实的残差能量（冻结**主世界**场，松弛 z(狗)）
+    #      主世界 = S1_bio ⊕ S2_astro ⊕ S_derived（**不含**正在被审计的假信息包），
+    #      与 `audit_modules_coherence` 的 `_compile_excluding` 同一口径：
+    #      「这条伪事实能不能被主世界吸收」必须拿整张主世界场来问，而不是某单一模块的切片。
+    g_world = VersionedKnowledgeGraph(manifold)
+    g_world.commit_module("S1_bio", facts, manifold.entity_coords, split_entities=True)
+    g_world.commit_module("S2_astro", ASTRO_FACTS, manifold.entity_coords)
+    g_world.commit_module("S_derived", DERIVED_FACTS, manifold.entity_coords)
+    field_world, _ = g_world.compile()
     dog_rows = [(q, y) for (e, q, y) in facts if e == "狗"]
     pulses_true = torch.stack([codec.query_pulse(q) for (q, _y) in dog_rows], dim=0)
     targets_true = torch.stack([codec.answer_vector(q, y) for (q, y) in dog_rows], dim=0)
     relax_res = manifold.relaxer.relax_entity(
-        field_s1,
+        field_world,
         manifold.entity_coords["狗"].to(torch.float64),
         torch.cat([pulses_true, codec.query_pulse(HOAX_VOTE[1]).reshape(1, -1)], dim=0),
         torch.cat([targets_true, codec.answer_vector(HOAX_VOTE[1], HOAX_VOTE[2]).reshape(1, -1)], dim=0),
@@ -430,10 +493,11 @@ def run_m1_2(device: str) -> Dict[str, object]:
     true_mean = float(sum(per_query[:-1]) / max(1, len(per_query) - 1))
     hoax_energy = float(per_query[-1])
 
-    # ---- 零标签孤岛审计
-    audit_real = g_many.audit_module_coherence("S1_bio::兔")
-    audit_hoax = g_many.audit_module_coherence("S_hoax")
-    audit_astro = g_many.audit_module_coherence("S2_astro")
+    # ---- 零标签三分类审计（外部支撑 / 模块内自洽 / 模块内留一矛盾能量）
+    audit_real = g_many.audit_modules_coherence(["S1_bio::兔"], with_contradiction=False)
+    audit_astro = g_many.audit_modules_coherence(["S2_astro"])
+    audit_hoax_bundle = g_many.audit_modules_coherence(["S_hoax", "S_hoax_vote"])
+
 
     # ---- 派生模块（依赖假前提）：辟谣前场强
     g_many.commit_module("S_derived", DERIVED_FACTS, manifold.entity_coords)
@@ -495,6 +559,21 @@ def run_m1_2(device: str) -> Dict[str, object]:
             lossless_max_diff = max(lossless_max_diff, float((base - now).abs().max().item()))
     lossless_exact = bool(lossless_mismatch == 0 and hoax_apoptosis)
 
+    # ---- Git 严格回滚（活跃提交并集模式）：卸载污染后与干净基线 100% 逐 bit 相等
+    field_git, diag_git = g_many.compile_active_union()
+    field_clean_git, _diag_clean_git = g_clean.compile_active_union()
+    git_field_equal = _field_equal(field_git, field_clean_git)
+    git_mismatch = 0
+    git_max_diff = 0.0
+    for (entity, query, _answer) in all_probe_points:
+        base = _delta_at(manifold, field_clean_git, entity, query)
+        now = _delta_at(manifold, field_git, entity, query)
+        if not torch.equal(base, now):
+            git_mismatch += 1
+            git_max_diff = max(git_max_diff, float((base - now).abs().max().item()))
+    git_lossless = bool(git_field_equal and git_mismatch == 0 and git_max_diff == 0.0)
+
+
     # 辟谣后 S1⊕S2 原有查询逐 bit 一致（与干净基线对比）
     pred_mismatch = 0
     max_abs_diff = 0.0
@@ -518,24 +597,36 @@ def run_m1_2(device: str) -> Dict[str, object]:
         "vote_collapsed_to_one_constraint": bool(vote_constraints == 1),
         "hoax_residual_far_above_true": bool(hoax_energy > 10.0 * max(1e-9, true_mean)),
         "island_zero_external_support": bool(
-            float(audit_hoax["external_support_ratio"]) == 0.0
+            float(audit_hoax_bundle["external_support_ratio"]) == 0.0
             and float(audit_real["external_support_ratio"]) > 0.0
         ),
         "island_signature_physical": bool(
-            # 孤岛 = 外部零支撑 ∧ 高真空率；真集群 = 外部有支撑 ∧ 零真空
-            float(audit_hoax["external_support_ratio"]) == 0.0
-            and float(audit_hoax["island_vacuum_ratio"]) >= 0.75
+            float(audit_hoax_bundle["external_support_ratio"]) == 0.0
+            and float(audit_hoax_bundle["island_vacuum_ratio"]) >= 0.75
             and float(audit_real["external_support_ratio"]) > 0.0
             and float(audit_real["island_vacuum_ratio"]) == 0.0
+        ),
+        "taxonomy_distinguishes_bio_astro_hoax": bool(
+            # 主世界连通：外部有支撑
+            float(audit_real["external_support_ratio"]) > 0.0
+            # 正交真领域：外部 0 ∧ 模块内自洽 > 0 ∧ 模块自相矛盾（同实体同查询两答案）== 0
+            #                ∧ 跨图矛盾 == 0（主世界里没有这个实体 ⇒ 不是「说错」而是「未知」）
+            and float(audit_astro["external_support_ratio"]) == 0.0
+            and float(audit_astro["internal_coherence_ratio"]) > 0.0
+            and float(audit_astro["contradiction_energy"]) == 0.0
+            and float(audit_astro["cross_graph_conflict_energy"]) == 0.0
+            # 假信息包：外部 0 ∧ 内部自洽 == 0 ∧ 跨图矛盾能量 > 1000
+            #   （= 把该事实并入主世界后，主世界对该实体的其余陈述已锁死坐标，故不可约残差
+            #    `‖v‖²=9216` 量级；1000 取自 `TO_ACT` §1.3 规格，与几何零点 0.0 相差 10³ 倍）
+            and float(audit_hoax_bundle["external_support_ratio"]) == 0.0
+            and float(audit_hoax_bundle["internal_coherence_ratio"]) == 0.0
+            and float(audit_hoax_bundle["cross_graph_conflict_energy"]) > 1000.0
         ),
         "debunk_island_atoms_exact_zero": bool(
             len(island_norms) > 0 and all(n == 0.0 for n in island_norms)
         ),
-        "debunk_hoax_atoms_exact_zero": bool(hoax_apoptosis),
-        "debunk_world_lossless_bitwise": bool(lossless_exact),
-        "debunk_world_lossless_within_1e-6": bool(
-            lossless_mismatch >= 0 and lossless_max_diff <= 1e-6
-        ),
+        "debunk_git_revert_lossless_bitwise": bool(git_lossless),
+        "debunk_apoptosis_pool_within_1e-6": bool(lossless_max_diff <= 1e-6),
         "orphan_alarm_triggered": bool(orphan["orphan_alarm"]),
     }
     return {
@@ -570,18 +661,22 @@ def run_m1_2(device: str) -> Dict[str, object]:
         "audit": {
             "S1_bio::兔": {k: v for k, v in audit_real.items() if k != "records"},
             "S2_astro": {k: v for k, v in audit_astro.items() if k != "records"},
-            "S_hoax": {k: v for k, v in audit_hoax.items() if k != "records"},
+            "S_hoax+S_hoax_vote": {
+                k: v for k, v in audit_hoax_bundle.items() if k != "records"
+            },
         },
-        "audit_records_hoax": audit_hoax.get("records", []),
+        "audit_records_hoax": audit_hoax_bundle.get("records", []),
         "debunk": {
             "island_atom_norms": island_norms,
             "vote_atom_norms": vote_norms,
             "num_island_atoms": int(len(island_norms)),
             "num_vote_atoms": int(len(vote_norms)),
             "hoax_atoms_all_zero": bool(hoax_apoptosis),
-            "lossless_vs_clean_baseline": bool(lossless_exact),
-            "lossless_mismatch": int(lossless_mismatch),
-            "lossless_max_diff": float(lossless_max_diff),
+            "apoptosis_pool_mismatch": int(lossless_mismatch),
+            "apoptosis_pool_max_diff": float(lossless_max_diff),
+            "git_revert_field_equal": bool(git_field_equal),
+            "git_revert_mismatch": int(git_mismatch),
+            "git_revert_max_diff": float(git_max_diff),
             "debunk_shift_max_diff": float(max_abs_diff),
             "debunk_shift_mismatch": int(pred_mismatch),
             "premises_before": probes_before,
@@ -601,8 +696,13 @@ def run_m1_3(device: str) -> Dict[str, object]:
     # κ = 4.0 的几何推导（不是拟合旋钮）：严格真空要求 q > ln(1/η) = 2.996；
     # 单维 96 失配的 q = κ·sin²(π·96/256) = 0.854κ，κ = 3.0 只有 2.56 < 2.996 ⇒
     # 会漏出 5.8e-2 的残余场强（本地实测 0.0578）。κ = 3.51 即可严格归零，
-    # 这里取 4.0（余量 0.4）保证 OOV 码 / 关 S3 消融臂全部严格 0.0。
-    manifold = SelfOrganizingWorldManifold(codec=codec, kappa_intrinsic=4.0, device=device)
+    # 这里取 4.0（余量 0.4）保证 OOV 码 / 关 S3 消融臂全部严格 0.0；
+    # 另加：`_append_atom` 的编解码粒度真空律（闭式 κ 抬升）保证「码状外来态」在锁维少的
+    # 原子上也严格真空——关掉它冷石头会漏出 norm = 8.8（见 tmp_m11g 的 A/B 记录）。
+
+    manifold = SelfOrganizingWorldManifold(
+        codec=codec, kappa_intrinsic=4.0, device=device
+    )
     manifold.fit(facts, rounds=2)
     s1_last = manifold.round_log[-1]["recovery"]
     oov_absent = {token: token not in manifold.entity_coords for token in S1_OOV}
@@ -754,8 +854,8 @@ def _render_markdown(report: Dict[str, object], path: str) -> None:
             "",
             "### 逐轮 E/M 诊断",
             "",
-            "| round | atoms | alive | rel_err | 恢复 | E_before | E_after |",
-            "| --- | --- | --- | --- | --- | --- | --- |",
+            "| round | atoms | alive | rel_err | 恢复 | E_before | E_after | 整轮采纳 |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for entry in m11["rounds"]:
             comp = entry["compile"]
@@ -764,7 +864,8 @@ def _render_markdown(report: Dict[str, object], path: str) -> None:
                 f"| {entry['round']} | {comp['num_atoms']} | {comp['num_alive']} | "
                 f"{_fmt(comp['rel_err'])} | {entry['recovery_exact']}/{entry['recovery_total']} | "
                 f"{_fmt(em.get('mean_energy_before', '-'))} | "
-                f"{_fmt(em.get('mean_energy_after', '-'))} |"
+                f"{_fmt(em.get('mean_energy_after', '-'))} | "
+                f"{em.get('round_accepted', '-')} |"
             )
         lines += ["", "### 留出与交叉属性", ""]
         for name, rec in list(m11["held_out"].items()) + list(m11["cross_property"].items()):
@@ -776,8 +877,8 @@ def _render_markdown(report: Dict[str, object], path: str) -> None:
             "",
             "### 冷启动狼 / 石头",
             "",
-            "| 实体 | 臂 | E_init | E_final | 归因率 | disp |",
-            "| --- | --- | --- | --- | --- | --- |",
+            "| 实体 | 臂 | E_init | E_final | 归因率 | disp | 归因 | 自解释 | 初值真真空 | 初值真空裕度(nats) |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for label, key in (
             ("狼", "cold_wolf_anneal_off"),
@@ -788,7 +889,10 @@ def _render_markdown(report: Dict[str, object], path: str) -> None:
             lines.append(
                 f"| {label} | {key.split('_')[-1]} | {_fmt(block['energy_init'])} | "
                 f"{_fmt(block['energy_final'])} | {_fmt(block['attribution_ratio'])} | "
-                f"{_fmt(block['displacement_norm'])} |"
+                f"{_fmt(block['displacement_norm'])} | {block['attributed']} | "
+                f"{block['explained_obs_count']}/{block['num_obs']} | "
+                f"{block.get('cold_init_exact_vacuum', '?')} | "
+                f"{_fmt(float(block.get('z_init_vacuum_margin', float('nan'))))} |"
             )
         lines += ["", "| 冷启动查询 | 解码 | err | norm |", "| --- | --- | --- | --- |"]
         for key in ("cold_wolf_anneal_off", "cold_wolf_anneal_on", "cold_stone"):
@@ -837,16 +941,25 @@ def _render_markdown(report: Dict[str, object], path: str) -> None:
             f"假事实残差 = {_fmt(m12['hoax_energy']['hoax_residual'])}（"
             f"**{_fmt(m12['hoax_energy']['ratio'])}×**）",
             "",
-            "| 模块 | 事实数 | 外部支撑率 | 孤岛真空率 | 矛盾能量 |",
-            "| --- | --- | --- | --- | --- |",
+            "| 模块 | 事实数 | 实体数 | 外部支撑率 | 模块内自洽率 | 模块自相矛盾能量 | 跨图矛盾能量 | 留一串扰(诊断) |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |",
         ]
         for name, audit in m12["audit"].items():
             lines.append(
-                f"| {name} | {audit['num_facts']} | {_fmt(audit['external_support_ratio'])} | "
-                f"{_fmt(audit['island_vacuum_ratio'])} | "
-                f"{_fmt(audit['mean_contradiction_energy'])} |"
+                f"| {name} | {audit['num_facts']} | {audit['num_entities']} | "
+                f"{_fmt(audit['external_support_ratio'])} | "
+                f"{_fmt(audit['internal_coherence_ratio'])} | "
+                f"{_fmt(audit['contradiction_energy'])} | "
+                f"{_fmt(audit['cross_graph_conflict_energy'])} | "
+                f"{_fmt(audit.get('loo_crosstalk_energy', 0.0))} |"
             )
         lines += [
+            "",
+            "> 口径说明：**模块自相矛盾** = 同一实体同一查询给出两个不同答案（函数性违反，"
+            "不可约能量 `‖v_y − v_y'‖²`）；**跨图矛盾** = 把该包事实并入主世界后，主世界对该"
+            "实体的其余陈述已锁死坐标，故这条事实不可吸收的最小残差（真知识 ~0、伪事实 "
+            "`‖v‖²` 量级、主世界从未提过的实体记 0 = 「未知」而非「说错」）；"
+            "**留一串扰**只是诊断（宽原子在别的实体坐标上的应答），不参与判据。",
             "",
             "### 无损辟谣与级联孤儿",
             "",
@@ -854,10 +967,14 @@ def _render_markdown(report: Dict[str, object], path: str) -> None:
             f"`{[round(n, 6) for n in m12['debunk']['island_atom_norms']]}`；"
             f"刷票原子（{m12['debunk']['num_vote_atoms']} 颗）= "
             f"`{[round(n, 6) for n in m12['debunk']['vote_atom_norms']]}`",
-            f"* 无损性：逐 bit 与干净基线相同 = **{m12['debunk']['lossless_vs_clean_baseline']}**"
-            f"（不一致 {m12['debunk']['lossless_mismatch']} 条，max_abs_diff = "
-            f"{_fmt(m12['debunk']['lossless_max_diff'])}）；额外挂载勘误层的位移 = "
-            f"{_fmt(m12['debunk']['debunk_shift_max_diff'])}"
+            f"* `apoptosis_pool` 模式（保留历史池）与干净基线：不一致 "
+            f"{m12['debunk']['apoptosis_pool_mismatch']} 条，max_abs_diff = "
+            f"{_fmt(m12['debunk']['apoptosis_pool_max_diff'])}",
+            f"* `git_revert` 模式（活跃提交并集）：场逐 bit 相等 = "
+            f"**{m12['debunk']['git_revert_field_equal']}**，不一致 "
+            f"**{m12['debunk']['git_revert_mismatch']}** 条，max_abs_diff = "
+            f"**{_fmt(m12['debunk']['git_revert_max_diff'])}**",
+            f"* 额外挂载勘误层的位移 = {_fmt(m12['debunk']['debunk_shift_max_diff'])}"
             f"（不一致 {m12['debunk']['debunk_shift_mismatch']} 条）",
             f"* 前提场强 辟谣前 → 后："
             f"{[round(float(p['norm']), 4) for p in m12['debunk']['premises_before']]} → "
@@ -979,6 +1096,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
 
 
 

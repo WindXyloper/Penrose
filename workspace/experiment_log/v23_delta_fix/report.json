@@ -1,0 +1,1659 @@
+{
+  "_meta": {
+    "device": "cpu",
+    "only": "all",
+    "wall_seconds": 348.904
+  },
+  "m1_1": {
+    "num_facts": 54,
+    "rounds": [
+      {
+        "round": 0,
+        "compile": {
+          "num_atoms": 438,
+          "num_constraints": 54,
+          "num_alive": 317,
+          "apoptosed": 121,
+          "rel_err": 0.13608276348795434,
+          "fista_rel_err": 0.1780092592781755,
+          "phi_rank": 45,
+          "sharpen": {}
+        },
+        "recovery_exact": 53,
+        "recovery_total": 54,
+        "em": null
+      },
+      {
+        "round": 1,
+        "compile": {
+          "num_atoms": 446,
+          "num_constraints": 54,
+          "num_alive": 397,
+          "apoptosed": 49,
+          "rel_err": 1.2871787111871258e-10,
+          "fista_rel_err": 0.11529985633509293,
+          "phi_rank": 52,
+          "sharpen": {}
+        },
+        "recovery_exact": 54,
+        "recovery_total": 54,
+        "em": {
+          "mean_energy_before": 164.5714285714286,
+          "mean_energy_after": 1.5021779215661978e-16,
+          "round_accepted": true,
+          "rel_err_before": 0.13608276348795434,
+          "rel_err_after": 1.2871787111871258e-10,
+          "num_relaxed": 8,
+          "num_optimal": 0,
+          "entities": [
+            {
+              "entity": "兔",
+              "energy_before_frozen_field": 658.2857142856717,
+              "displacement_norm": 128.3700986312411,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "牛",
+              "energy_before_frozen_field": 658.2857142857571,
+              "displacement_norm": 126.85087199882696,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "狗",
+              "energy_before_frozen_field": 2.5325429644899917e-16,
+              "displacement_norm": 120.18782035727048,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "猫",
+              "energy_before_frozen_field": 1.9377727459949542e-15,
+              "displacement_norm": 128.88298923983558,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "猫头鹰",
+              "energy_before_frozen_field": 2.1455089841507662e-15,
+              "displacement_norm": 128.71710887063907,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "鱼",
+              "energy_before_frozen_field": 1.1866942390287746e-17,
+              "displacement_norm": 148.40542097914877,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "鲨",
+              "energy_before_frozen_field": 2.163787056753407e-17,
+              "displacement_norm": 149.09124579155196,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "鸟",
+              "energy_before_frozen_field": 9.869088113517637e-17,
+              "displacement_norm": 129.6244260808756,
+              "moved": true,
+              "reason": "relaxed"
+            }
+          ]
+        }
+      },
+      {
+        "round": 2,
+        "compile": {
+          "num_atoms": 446,
+          "num_constraints": 54,
+          "num_alive": 393,
+          "apoptosed": 53,
+          "rel_err": 1.040292837063784e-10,
+          "fista_rel_err": 0.10530401189986609,
+          "phi_rank": 52,
+          "sharpen": {}
+        },
+        "recovery_exact": 54,
+        "recovery_total": 54,
+        "em": {
+          "mean_energy_before": 1.5021779215661978e-16,
+          "mean_energy_after": 9.647494747641532e-17,
+          "round_accepted": true,
+          "rel_err_before": 1.2871787111871258e-10,
+          "rel_err_after": 1.040292837063784e-10,
+          "num_relaxed": 8,
+          "num_optimal": 0,
+          "entities": [
+            {
+              "entity": "兔",
+              "energy_before_frozen_field": 4.937804862773492e-16,
+              "displacement_norm": 3.9977921000705523,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "牛",
+              "energy_before_frozen_field": 4.880025030479841e-16,
+              "displacement_norm": 3.4616679218752524,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "狗",
+              "energy_before_frozen_field": 1.5183756599479525e-16,
+              "displacement_norm": 25.92969382897513,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "猫",
+              "energy_before_frozen_field": 6.500990196743706e-18,
+              "displacement_norm": 54.311316475364194,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "猫头鹰",
+              "energy_before_frozen_field": 1.4917983051056807e-17,
+              "displacement_norm": 1.4140715812939577,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "鱼",
+              "energy_before_frozen_field": 2.396720960384905e-17,
+              "displacement_norm": 105.09975320679551,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "鲨",
+              "energy_before_frozen_field": 2.0322234297996456e-17,
+              "displacement_norm": 0.9998996042161419,
+              "moved": true,
+              "reason": "relaxed"
+            },
+            {
+              "entity": "鸟",
+              "energy_before_frozen_field": 2.41336478318362e-18,
+              "displacement_norm": 43.64069108428647,
+              "moved": true,
+              "reason": "relaxed"
+            }
+          ]
+        }
+      }
+    ],
+    "misses": [],
+    "single_field_packets": 446,
+    "field_fingerprint_before_cold": {
+      "num_packets": 446,
+      "weight_hash": "54105501a35f6d35de866de27e0a8ba9",
+      "center_hash": "f389271f16c05d0b03a8a1857b2c9ce9"
+    },
+    "field_fingerprint_after_cold": {
+      "num_packets": 446,
+      "weight_hash": "54105501a35f6d35de866de27e0a8ba9",
+      "center_hash": "f389271f16c05d0b03a8a1857b2c9ce9"
+    },
+    "field_frozen_during_cold": true,
+    "held_out": {
+      "dog_diet": {
+        "decoded": "喝奶",
+        "err": 23.48621415388706,
+        "norm": 73.1448747241781,
+        "is_vacuum": false
+      },
+      "owl_motion": {
+        "decoded": "飞",
+        "err": 60.031920292081004,
+        "norm": 39.92554637744065,
+        "is_vacuum": false
+      }
+    },
+    "cross_property": {
+      "cat_motion": {
+        "decoded": "跑",
+        "err": 7.253119623950576e-10,
+        "norm": 96.00000000055864,
+        "is_vacuum": false
+      },
+      "owl_diet": {
+        "decoded": "虫子",
+        "err": 2.0881816110711994e-10,
+        "norm": 95.99999999981644,
+        "is_vacuum": false
+      },
+      "fish_diet": {
+        "decoded": "浮游",
+        "err": 4.432462553935814e-10,
+        "norm": 95.99999999972411,
+        "is_vacuum": false
+      },
+      "shark_diet": {
+        "decoded": "浮游",
+        "err": 3.6453516480263495e-10,
+        "norm": 96.000000000018,
+        "is_vacuum": false
+      }
+    },
+    "cold_wolf_anneal_off": {
+      "energy_init": 9216.0,
+      "energy_final": 9216.0,
+      "displacement_norm": 0.0,
+      "cold_init_exact_vacuum": true,
+      "z_init_vacuum_margin": 6.690750040885877,
+      "attribution_ratio": 0.0,
+      "attributed": false,
+      "explained_obs_count": 0,
+      "num_obs": 3,
+      "explained_details": [
+        {
+          "query": "体温",
+          "answer": "温血",
+          "decoded": "<VACUUM>",
+          "norm": 0.0,
+          "residual_sq": Infinity,
+          "target_sq": 9216.0,
+          "explained": false
+        },
+        {
+          "query": "叫声",
+          "answer": "嚎",
+          "decoded": "<VACUUM>",
+          "norm": 0.0,
+          "residual_sq": Infinity,
+          "target_sq": 9216.0,
+          "explained": false
+        },
+        {
+          "query": "外表",
+          "answer": "有毛",
+          "decoded": "<VACUUM>",
+          "norm": 0.0,
+          "residual_sq": Infinity,
+          "target_sq": 9216.0,
+          "explained": false
+        }
+      ],
+      "queries": {
+        "饮食": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        },
+        "繁殖": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        },
+        "叫声": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        }
+      },
+      "queries_at_relaxed_raw": {
+        "饮食": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        },
+        "繁殖": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        },
+        "叫声": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        }
+      }
+    },
+    "cold_wolf_anneal_on": {
+      "energy_init": 9216.0,
+      "energy_final": 3075.2397270428633,
+      "displacement_norm": 164.08449734272196,
+      "cold_init_exact_vacuum": true,
+      "z_init_vacuum_margin": 6.690750040885877,
+      "attribution_ratio": 0.6663151337844115,
+      "attributed": true,
+      "explained_obs_count": 2,
+      "num_obs": 3,
+      "explained_details": [
+        {
+          "query": "体温",
+          "answer": "温血",
+          "decoded": "温血",
+          "norm": 94.98254472080608,
+          "residual_sq": 1.0365300764204315,
+          "target_sq": 9216.0,
+          "explained": true
+        },
+        {
+          "query": "叫声",
+          "answer": "嚎",
+          "decoded": "<VACUUM>",
+          "norm": 0.0,
+          "residual_sq": Infinity,
+          "target_sq": 9216.0,
+          "explained": false
+        },
+        {
+          "query": "外表",
+          "answer": "有毛",
+          "decoded": "有毛",
+          "norm": 96.20239915247794,
+          "residual_sq": 0.7175363347753599,
+          "target_sq": 9216.0,
+          "explained": true
+        }
+      ],
+      "queries": {
+        "饮食": {
+          "decoded": "喝奶",
+          "err": 38.5110155981533,
+          "norm": 59.69927908845717,
+          "is_vacuum": false
+        },
+        "繁殖": {
+          "decoded": "胎生",
+          "err": 31.752725422807895,
+          "norm": 71.08980060854648,
+          "is_vacuum": false
+        },
+        "叫声": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        }
+      },
+      "queries_at_relaxed_raw": {
+        "饮食": {
+          "decoded": "喝奶",
+          "err": 38.5110155981533,
+          "norm": 59.69927908845717,
+          "is_vacuum": false
+        },
+        "繁殖": {
+          "decoded": "胎生",
+          "err": 31.752725422807895,
+          "norm": 71.08980060854648,
+          "is_vacuum": false
+        },
+        "叫声": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        }
+      }
+    },
+    "cold_stone": {
+      "energy_init": 9216.0,
+      "energy_final": 9046.722145962136,
+      "displacement_norm": 0.0,
+      "cold_init_exact_vacuum": true,
+      "z_init_vacuum_margin": 6.690750040885877,
+      "attribution_ratio": 0.01836782270376125,
+      "attributed": false,
+      "explained_obs_count": 0,
+      "num_obs": 2,
+      "explained_details": [
+        {
+          "query": "体温",
+          "answer": "常温",
+          "decoded": "冷血",
+          "norm": 13.380859643590451,
+          "residual_sq": 6826.684830206023,
+          "target_sq": 9216.0,
+          "explained": false
+        },
+        {
+          "query": "外表",
+          "answer": "坚硬",
+          "decoded": "有鳞",
+          "norm": 13.129215758810476,
+          "residual_sq": 6925.282861304222,
+          "target_sq": 9216.0,
+          "explained": false
+        }
+      ],
+      "queries": {
+        "饮食": {
+          "decoded": "<VACUUM>",
+          "err": Infinity,
+          "norm": 0.0,
+          "is_vacuum": true
+        }
+      },
+      "queries_at_relaxed_raw": {
+        "饮食": {
+          "decoded": "浮游",
+          "err": 83.43800325287013,
+          "norm": 12.595643697462469,
+          "is_vacuum": false
+        }
+      }
+    },
+    "append_wolf_voice": {
+      "checks": {
+        "cat_voice": {
+          "decoded": "喵",
+          "err": 3.84658949304662e-09,
+          "norm": 95.9999999963094,
+          "is_vacuum": false
+        },
+        "dog_voice": {
+          "decoded": "汪",
+          "err": 4.390364267807401e-09,
+          "norm": 95.99999999595016,
+          "is_vacuum": false
+        },
+        "wolf_voice": {
+          "decoded": "嚎",
+          "err": 4.744740231982719e-09,
+          "norm": 95.9999999953062,
+          "is_vacuum": false
+        }
+      },
+      "recovery_exact": 57,
+      "recovery_total": 57
+    },
+    "order_100x": {
+      "num_input_facts": 5400,
+      "recovery_exact": 54,
+      "recovery_total": 54,
+      "weight_hash_equal": true,
+      "num_prediction_mismatches": 0,
+      "prediction_mismatches": []
+    },
+    "verdict": {
+      "unified_single_field": true,
+      "em_monotone_energy_non_increasing": true,
+      "training_recovery_100pct": true,
+      "heldout_dog_diet_milk": true,
+      "heldout_owl_motion_fly": true,
+      "cross_property_zero_crosstalk": true,
+      "cold_wolf_anneal_off_fails_vacuum_trap": true,
+      "cold_wolf_anneal_on_attributed": true,
+      "cold_wolf_not_cat_or_dog_voice": true,
+      "cold_wolf_zero_shot_diet_milk": true,
+      "cold_wolf_zero_shot_repro_viviparous": true,
+      "append_wolf_voice_zero_forgetting": true,
+      "cold_stone_rejected_strict_vacuum": true,
+      "order_100x_bitwise_invariant": true
+    },
+    "pass": true
+  },
+  "m1_2": {
+    "modules": {
+      "S1_bio": 54,
+      "S2_astro": 12,
+      "S_hoax": 3,
+      "S_hoax_vote": 100,
+      "S_derived": 3,
+      "S_debunk": 1
+    },
+    "num_chunks_S1": 8,
+    "field_stats": {
+      "num_packets_full": 80,
+      "num_atoms_S1_only": 54,
+      "rel_err_full": 0.11292291819025464,
+      "num_atoms_debunked": 88,
+      "rel_err_debunked": 0.10950021355625501
+    },
+    "commutative": true,
+    "unload_equal": true,
+    "vote": {
+      "num_constraints_S_hoax": 1,
+      "idempotent": true,
+      "num_unique_facts": 1
+    },
+    "hoax_energy": {
+      "true_mean_residual": 294.0621938099052,
+      "hoax_residual": 5592.103135732378,
+      "ratio": 19.016736096811414
+    },
+    "audit": {
+      "S1_bio::兔": {
+        "modules": [
+          "S1_bio::兔"
+        ],
+        "num_facts": 7,
+        "num_entities": 1,
+        "num_kept_chunks": 10,
+        "external_support_ratio": 0.7142857142857143,
+        "island_vacuum_ratio": 0.0,
+        "mean_contradiction_energy": 9158.487861400503,
+        "internal_coherence_ratio": 0.0,
+        "internal_support": 0,
+        "internal_total": 0,
+        "contradiction_energy": 0.0,
+        "contradiction_records": [],
+        "loo_crosstalk_energy": 0.0,
+        "loo_records": [],
+        "cross_graph_conflict_energy": 0.0,
+        "cross_graph_conflict_records": [
+          {
+            "entity": "兔",
+            "query": "专项",
+            "answer": "吃草",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "兔",
+            "query": "体温",
+            "answer": "温血",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "兔",
+            "query": "叫声",
+            "answer": "咕咕",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "兔",
+            "query": "外表",
+            "answer": "有毛",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "兔",
+            "query": "繁殖",
+            "answer": "胎生",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "兔",
+            "query": "运动",
+            "answer": "跑",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "兔",
+            "query": "饮食",
+            "answer": "喝奶",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          }
+        ],
+        "num_known_entities": 0
+      },
+      "S2_astro": {
+        "modules": [
+          "S2_astro"
+        ],
+        "num_facts": 12,
+        "num_entities": 4,
+        "num_kept_chunks": 10,
+        "external_support_ratio": 0.0,
+        "island_vacuum_ratio": 1.0,
+        "mean_contradiction_energy": 0.0,
+        "internal_coherence_ratio": 0.5833333333333334,
+        "internal_support": 7,
+        "internal_total": 12,
+        "contradiction_energy": 0.0,
+        "contradiction_records": [],
+        "loo_crosstalk_energy": 6345.10685437221,
+        "loo_records": [
+          {
+            "entity": "地球",
+            "query": "发光",
+            "answer": "反光",
+            "norm": 95.99999999919233,
+            "speaks": true,
+            "disagrees": false,
+            "residual_energy": 8.389598231320887e-19
+          },
+          {
+            "entity": "地球",
+            "query": "类型",
+            "answer": "行星",
+            "norm": 95.99999999913602,
+            "speaks": true,
+            "disagrees": false,
+            "residual_energy": 7.464507194232783e-19
+          },
+          {
+            "entity": "地球",
+            "query": "轨道",
+            "answer": "太阳",
+            "norm": 95.99999999913598,
+            "speaks": true,
+            "disagrees": false,
+            "residual_energy": 7.465305242304961e-19
+          },
+          {
+            "entity": "太阳",
+            "query": "发光",
+            "answer": "自发光",
+            "norm": 95.99999885798918,
+            "speaks": true,
+            "disagrees": true,
+            "residual_energy": 18431.999780733924
+          },
+          {
+            "entity": "太阳",
+            "query": "类型",
+            "answer": "恒星",
+            "norm": 46.060169703589345,
+            "speaks": true,
+            "disagrees": true,
+            "residual_energy": 13404.846227256054
+          },
+          {
+            "entity": "太阳",
+            "query": "轨道",
+            "answer": "银河系",
+            "norm": 43.95709034550001,
+            "speaks": true,
+            "disagrees": true,
+            "residual_energy": 11148.22579164245
+          },
+          {
+            "entity": "月球",
+            "query": "发光",
+            "answer": "反光",
+            "norm": 0.00623100302272412,
+            "speaks": true,
+            "disagrees": true,
+            "residual_energy": 9214.803686248466
+          },
+          {
+            "entity": "月球",
+            "query": "类型",
+            "answer": "卫星",
+            "norm": 43.95690365151668,
+            "speaks": true,
+            "disagrees": true,
+            "residual_energy": 12793.554051728992
+          },
+          {
+            "entity": "月球",
+            "query": "轨道",
+            "answer": "地球",
+            "norm": 43.952846493220946,
+            "speaks": true,
+            "disagrees": true,
+            "residual_energy": 11147.852714856645
+          },
+          {
+            "entity": "火星",
+            "query": "发光",
+            "answer": "反光",
+            "norm": 95.99999999919233,
+            "speaks": true,
+            "disagrees": false,
+            "residual_energy": 8.389598231320887e-19
+          },
+          {
+            "entity": "火星",
+            "query": "类型",
+            "answer": "行星",
+            "norm": 95.99999999913602,
+            "speaks": true,
+            "disagrees": false,
+            "residual_energy": 7.464507194232783e-19
+          },
+          {
+            "entity": "火星",
+            "query": "轨道",
+            "answer": "太阳",
+            "norm": 95.99999999913598,
+            "speaks": true,
+            "disagrees": false,
+            "residual_energy": 7.465305242304961e-19
+          }
+        ],
+        "cross_graph_conflict_energy": 0.0,
+        "cross_graph_conflict_records": [
+          {
+            "entity": "地球",
+            "query": "发光",
+            "answer": "反光",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "地球",
+            "query": "类型",
+            "answer": "行星",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "地球",
+            "query": "轨道",
+            "answer": "太阳",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "太阳",
+            "query": "发光",
+            "answer": "自发光",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "太阳",
+            "query": "类型",
+            "answer": "恒星",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "太阳",
+            "query": "轨道",
+            "answer": "银河系",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "月球",
+            "query": "发光",
+            "answer": "反光",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "月球",
+            "query": "类型",
+            "answer": "卫星",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "月球",
+            "query": "轨道",
+            "answer": "地球",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "火星",
+            "query": "发光",
+            "answer": "反光",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "火星",
+            "query": "类型",
+            "answer": "行星",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "火星",
+            "query": "轨道",
+            "answer": "太阳",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          }
+        ],
+        "num_known_entities": 0
+      },
+      "S_hoax+S_hoax_vote": {
+        "modules": [
+          "S_hoax",
+          "S_hoax_vote"
+        ],
+        "num_facts": 4,
+        "num_entities": 2,
+        "num_kept_chunks": 9,
+        "external_support_ratio": 0.0,
+        "island_vacuum_ratio": 1.0,
+        "mean_contradiction_energy": 0.0,
+        "internal_coherence_ratio": 0.0,
+        "internal_support": 0,
+        "internal_total": 4,
+        "contradiction_energy": 0.0,
+        "contradiction_records": [],
+        "loo_crosstalk_energy": 0.0,
+        "loo_records": [
+          {
+            "entity": "假沙皇卡申",
+            "query": "年代",
+            "answer": "伪1450",
+            "norm": 0.0,
+            "speaks": false,
+            "disagrees": false,
+            "residual_energy": 0.0
+          },
+          {
+            "entity": "假沙皇卡申",
+            "query": "称号",
+            "answer": "卡申一世",
+            "norm": 0.0,
+            "speaks": false,
+            "disagrees": false,
+            "residual_energy": 0.0
+          },
+          {
+            "entity": "假沙皇卡申",
+            "query": "都城",
+            "answer": "伪银城",
+            "norm": 0.0,
+            "speaks": false,
+            "disagrees": false,
+            "residual_energy": 0.0
+          },
+          {
+            "entity": "狗",
+            "query": "饮食",
+            "answer": "浮游",
+            "norm": 0.0,
+            "speaks": false,
+            "disagrees": false,
+            "residual_energy": 0.0
+          }
+        ],
+        "cross_graph_conflict_energy": 5322.923932897125,
+        "cross_graph_conflict_records": [
+          {
+            "entity": "假沙皇卡申",
+            "query": "年代",
+            "answer": "伪1450",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "假沙皇卡申",
+            "query": "称号",
+            "answer": "卡申一世",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "假沙皇卡申",
+            "query": "都城",
+            "answer": "伪银城",
+            "entity_known": false,
+            "conflict_energy": 0.0
+          },
+          {
+            "entity": "狗",
+            "query": "饮食",
+            "answer": "浮游",
+            "entity_known": true,
+            "conflict_energy": 5322.923932897125
+          }
+        ],
+        "num_known_entities": 1
+      }
+    },
+    "audit_records_hoax": [
+      {
+        "entity": "假沙皇卡申",
+        "query": "年代",
+        "answer": "伪1450",
+        "norm": 0.0,
+        "cosine": 0.0,
+        "is_vacuum": true
+      },
+      {
+        "entity": "假沙皇卡申",
+        "query": "称号",
+        "answer": "卡申一世",
+        "norm": 0.0,
+        "cosine": 0.0,
+        "is_vacuum": true
+      },
+      {
+        "entity": "假沙皇卡申",
+        "query": "都城",
+        "answer": "伪银城",
+        "norm": 0.0,
+        "cosine": 0.0,
+        "is_vacuum": true
+      },
+      {
+        "entity": "狗",
+        "query": "饮食",
+        "answer": "浮游",
+        "norm": 0.0,
+        "cosine": 0.0,
+        "is_vacuum": true
+      }
+    ],
+    "debunk": {
+      "island_atom_norms": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "vote_atom_norms": [
+        38.74828700501279
+      ],
+      "num_island_atoms": 3,
+      "num_vote_atoms": 1,
+      "hoax_atoms_all_zero": false,
+      "apoptosis_pool_mismatch": 26,
+      "apoptosis_pool_max_diff": 9.449259152916056e-10,
+      "git_revert_field_equal": true,
+      "git_revert_mismatch": 0,
+      "git_revert_max_diff": 0.0,
+      "debunk_shift_max_diff": 4.287798560653755e-09,
+      "debunk_shift_mismatch": 66,
+      "premises_before": [
+        {
+          "entity": "假沙皇卡申",
+          "query": "称号",
+          "norm": 95.999999993281,
+          "residual_energy": 4.51450388891707e-17,
+          "is_vacuum": false
+        },
+        {
+          "entity": "假沙皇卡申",
+          "query": "年代",
+          "norm": 95.999999993281,
+          "residual_energy": 4.51450388891707e-17,
+          "is_vacuum": false
+        }
+      ],
+      "premises_after": [
+        {
+          "entity": "假沙皇卡申",
+          "query": "称号",
+          "norm": 0.007269497436267535,
+          "residual_energy": 9214.604309337828,
+          "is_vacuum": false
+        },
+        {
+          "entity": "假沙皇卡申",
+          "query": "年代",
+          "norm": 0.007269497436267535,
+          "residual_energy": 9214.604309337828,
+          "is_vacuum": false
+        }
+      ],
+      "orphan": {
+        "module": "S_derived",
+        "num_premises": 2,
+        "premise_vacuum_count": 0,
+        "mean_premise_norm_before": 95.999999993281,
+        "mean_premise_norm_after": 0.007269497436267535,
+        "residual_before": [
+          4.51450388891707e-17,
+          4.51450388891707e-17
+        ],
+        "residual_after": [
+          9214.604309337828,
+          9214.604309337828
+        ],
+        "collapsed_premises": [],
+        "residual_blowup_premises": [
+          0,
+          1
+        ],
+        "orphan_alarm": true
+      }
+    },
+    "verdict": {
+      "commutative_S1_plus_S2": true,
+      "unload_S2_restores_S1_bitwise": true,
+      "vote_100x_idempotent": true,
+      "vote_collapsed_to_one_constraint": true,
+      "hoax_residual_far_above_true": true,
+      "island_zero_external_support": true,
+      "island_signature_physical": true,
+      "taxonomy_distinguishes_bio_astro_hoax": true,
+      "debunk_island_atoms_exact_zero": true,
+      "debunk_git_revert_lossless_bitwise": true,
+      "debunk_apoptosis_pool_within_1e-6": true,
+      "orphan_alarm_triggered": true
+    },
+    "pass": true
+  },
+  "m1_3": {
+    "s1": {
+      "num_facts": 18,
+      "recovery_exact": 18,
+      "recovery_total": 18,
+      "num_concepts": 5,
+      "oov_absent": {
+        "小明": true,
+        "小红": true,
+        "嗯": true,
+        "啊": true,
+        "很": true,
+        "，": true,
+        "}": true
+      }
+    },
+    "act1": {
+      "stored_tokens": [
+        "{",
+        "嗯",
+        "小明",
+        "很",
+        "饥饿",
+        "啊",
+        "}"
+      ],
+      "num_s3_packets": 7,
+      "write_log": [
+        {
+          "token": "{",
+          "payload_norm": 323.94907007120736,
+          "payload_is_concept": true,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "嗯",
+          "payload_norm": 128.0,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "小明",
+          "payload_norm": 318.0471663134259,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "很",
+          "payload_norm": 318.0471663134259,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "饥饿",
+          "payload_norm": 318.0471663134259,
+          "payload_is_concept": true,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "啊",
+          "payload_norm": 128.0,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        },
+        {
+          "token": "}",
+          "payload_norm": 128.0,
+          "payload_is_concept": false,
+          "written": true,
+          "mode": "appended"
+        }
+      ],
+      "xiaoming_diet": {
+        "decoded": "想吃面包",
+        "err": 1.305628884234268e-09,
+        "norm": 95.99999999869438,
+        "is_vacuum": false,
+        "s3_recall_norm": 318.0471663134259,
+        "state_norm": 318.0471663134259
+      },
+      "xiaoming_energy": {
+        "decoded": "不精力充沛",
+        "err": 4.086091795658859e-11,
+        "norm": 95.99999999996282,
+        "is_vacuum": false,
+        "s3_recall_norm": 318.0471663134259,
+        "state_norm": 318.0471663134259
+      },
+      "xiaoming_mood": {
+        "decoded": "焦躁",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 318.0471663134259,
+        "state_norm": 318.0471663134259
+      },
+      "noise_diet": {
+        "decoded": "<VACUUM>",
+        "err": Infinity,
+        "norm": 0.0,
+        "is_vacuum": true,
+        "s3_recall_norm": 128.0,
+        "state_norm": 128.0
+      },
+      "brace_closure": {
+        "decoded": "}",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 323.94907007120736,
+        "state_norm": 323.94907007120736
+      },
+      "ablation_diet": {
+        "decoded": "<VACUUM>",
+        "err": Infinity,
+        "norm": 0.0,
+        "is_vacuum": true,
+        "s3_recall_norm": 0.0,
+        "state_norm": 128.0
+      }
+    },
+    "act2": {
+      "num_s3_packets": 8,
+      "xiaoming_diet": {
+        "decoded": "想吃面包",
+        "err": 1.305628884234268e-09,
+        "norm": 95.99999999869438,
+        "is_vacuum": false,
+        "s3_recall_norm": 318.0471663134259,
+        "state_norm": 318.0471663134259
+      },
+      "xiaoming_action": {
+        "decoded": "找食物",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 318.0471663134259,
+        "state_norm": 318.0471663134259
+      },
+      "xiaohong_diet": {
+        "decoded": "不想吃面包",
+        "err": 3.597123791825659e-09,
+        "norm": 96.00000000309775,
+        "is_vacuum": false,
+        "s3_recall_norm": 271.4148116813082,
+        "state_norm": 271.4148116813082
+      },
+      "xiaohong_action": {
+        "decoded": "想睡觉",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 271.4148116813082,
+        "state_norm": 271.4148116813082
+      }
+    },
+    "act3": {
+      "removed": 1,
+      "num_s3_packets": 8,
+      "xiaohong_packet_before": [
+        {
+          "center": [
+            0.0,
+            0.0,
+            0.0,
+            -64.0,
+            0.0,
+            0.0,
+            64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "payload": [
+            -93.0,
+            -68.0,
+            68.0,
+            -74.0,
+            -48.0,
+            0.0,
+            -46.0,
+            0.0,
+            0.0,
+            65.0,
+            -25.0,
+            0.0,
+            0.0,
+            -70.0,
+            0.0,
+            -48.0,
+            0.0,
+            0.0,
+            0.0,
+            46.0,
+            0.0,
+            0.0,
+            0.0,
+            74.0,
+            0.0,
+            -28.0,
+            0.0,
+            70.0,
+            25.0,
+            -10.0,
+            -75.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            19.0,
+            0.0,
+            -32.0,
+            93.0,
+            43.0,
+            0.0,
+            0.0,
+            -19.0,
+            0.0,
+            0.0,
+            -43.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "kappa": [
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "xiaohong_packet_after": [
+        {
+          "center": [
+            0.0,
+            0.0,
+            0.0,
+            -64.0,
+            0.0,
+            0.0,
+            64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            -64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            64.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "payload": [
+            -93.0,
+            -68.0,
+            68.0,
+            -74.0,
+            -48.0,
+            0.0,
+            -46.0,
+            0.0,
+            0.0,
+            65.0,
+            -25.0,
+            0.0,
+            0.0,
+            -70.0,
+            0.0,
+            -48.0,
+            0.0,
+            0.0,
+            0.0,
+            46.0,
+            0.0,
+            0.0,
+            0.0,
+            74.0,
+            0.0,
+            -28.0,
+            0.0,
+            70.0,
+            25.0,
+            -10.0,
+            -75.0,
+            0.0,
+            10.0,
+            0.0,
+            0.0,
+            19.0,
+            0.0,
+            -32.0,
+            93.0,
+            43.0,
+            0.0,
+            0.0,
+            -19.0,
+            0.0,
+            0.0,
+            -43.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "kappa": [
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            4.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "xiaoming_diet": {
+        "decoded": "不想吃面包",
+        "err": 6.172759787994112e-09,
+        "norm": 95.9999999942414,
+        "is_vacuum": false,
+        "s3_recall_norm": 286.50130889753365,
+        "state_norm": 286.50130889753365
+      },
+      "xiaoming_energy": {
+        "decoded": "精力充沛",
+        "err": 6.884690430500947e-11,
+        "norm": 95.99999999996399,
+        "is_vacuum": false,
+        "s3_recall_norm": 286.50130889753365,
+        "state_norm": 286.50130889753365
+      },
+      "xiaohong_action": {
+        "decoded": "想睡觉",
+        "err": 1.7279830899497028e-09,
+        "norm": 95.99999999827202,
+        "is_vacuum": false,
+        "s3_recall_norm": 271.4148116813082,
+        "state_norm": 271.4148116813082
+      }
+    },
+    "act4": {
+      "xiaoming_diet": {
+        "decoded": "<VACUUM>",
+        "err": Infinity,
+        "norm": 0.0,
+        "is_vacuum": true,
+        "s3_recall_norm": 0.0,
+        "state_norm": 128.0
+      },
+      "xiaohong_action": {
+        "decoded": "<VACUUM>",
+        "err": Infinity,
+        "norm": 0.0,
+        "is_vacuum": true,
+        "s3_recall_norm": 0.0,
+        "state_norm": 128.0
+      }
+    },
+    "verdict": {
+      "s1_zero_manual_training_100pct": true,
+      "oov_tokens_absent_from_s1": true,
+      "noise_tokens_stored_in_s3": true,
+      "act1_xiaoming_diet_bread": true,
+      "act1_xiaoming_energy_low": true,
+      "act1_xiaoming_mood_anxious": true,
+      "act1_noise_query_vacuum": true,
+      "act1_brace_closure": true,
+      "act1_s3_off_ablation_vacuum": true,
+      "act2_dual_entity_no_crosstalk": true,
+      "act3_xiaohong_bitwise_untouched": true,
+      "act3_overwrite_switches_state": true,
+      "act4_reset_returns_vacuum": true
+    },
+    "pass": true
+  },
+  "gate_rc": 0
+}
