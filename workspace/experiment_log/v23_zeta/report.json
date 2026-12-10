@@ -1,0 +1,1343 @@
+{
+  "stage": "v2.3-zeta / gap6",
+  "generated_at_utc": "2026-12-10T15:12:07Z",
+  "device": "cpu",
+  "torch": "2.9.1+cu130",
+  "data_dir": "workspace\\datasets\\gap6_real_json",
+  "corpus_manifest_sha256": "5c8aa068bcfa24313de3f7d7d5592292940e2e95ff8646f160556afeb0d9e37d",
+  "data_summary": {
+    "kg_facts_total": 1661,
+    "kg_train_facts": 1593,
+    "kg_transductive_tests": 68,
+    "kg_relations": 26,
+    "kg_train_entities": 1049,
+    "kg_inductive_entities": 40,
+    "author_train_segments": 130,
+    "author_test_segments": 40,
+    "author_object_traps": 12,
+    "kg_sha256": "5c8aa068bcfa24313de3f7d7d5592292940e2e95ff8646f160556afeb0d9e37d",
+    "authors_sha256": "1b4801c28def65630b3c758929a717b0bb69f263377e3af1ad1b26b72a085c04",
+    "kg_sources": [
+      "lama_conceptnet",
+      "lama_trex",
+      "wikidata_sparql"
+    ],
+    "kg_langs": {
+      "en": 1253,
+      "zh": 340
+    },
+    "kg_domains": {
+      "commonsense": 438,
+      "fold_0": 133,
+      "fold_1": 405,
+      "fold_2": 138,
+      "geography_org": 305,
+      "taxonomy_role": 174
+    },
+    "authors_splits": {
+      "朱自清": {
+        "train_works": [
+          "中國文評流別述略",
+          "歐遊雜記/德瑞司登",
+          "读《心病》",
+          "我所見的葉聖陶",
+          "歌謠里的重疊",
+          "是嘍嘛",
+          "什麼是文學的“生路”？",
+          "生活方法論",
+          "聞一多先生怎樣走著中國文學的道路",
+          "“海阔天空”与“古今中外”",
+          "人話",
+          "沉默",
+          "歐遊雜記/滂卑故城",
+          "《老张的哲学》与《赵子曰》",
+          "論詩學門徑",
+          "《山野掇拾》",
+          "倫敦雜記/文人宅",
+          "哀韋杰三君",
+          "《語文影及其他》自序",
+          "歷史在戰鬥中",
+          "潭柘寺戒壇寺",
+          "詩與話",
+          "魯迅先生的中國語文觀",
+          "禪家的語言",
+          "經典常談/三禮第五",
+          "魯迅先生的雜感",
+          "修辭學的比興觀",
+          "歐遊雜記/羅馬",
+          "陶詩的深度",
+          "話中有鬼"
+        ],
+        "test_works": [
+          "冬天",
+          "語文學常談",
+          "說夢",
+          "歐遊雜記/序",
+          "日常生活的詩",
+          "短長書",
+          "動亂時代",
+          "倫敦雜記/加爾東尼市場",
+          "歐遊雜記/瑞士",
+          "《子恺漫画》代序"
+        ],
+        "train_segments": 60,
+        "test_segments": 20,
+        "works_disjoint": true,
+        "status": "ok"
+      },
+      "老舍": {
+        "train_works": [
+          "悼念罗常培先生",
+          "梅兰芳同志千古"
+        ],
+        "test_works": [],
+        "train_segments": 10,
+        "test_segments": 0,
+        "works_disjoint": true,
+        "status": "insufficient"
+      },
+      "鲁迅": {
+        "train_works": [
+          "在酒樓上",
+          "祝福",
+          "集外集拾遺",
+          "阿長與《山海經》",
+          "朝花夕拾/後記",
+          "藤野先生",
+          "長明燈",
+          "野艸",
+          "无常",
+          "弟兄",
+          "傷逝 (魯迅)",
+          "從百草園到三味書屋",
+          "范愛農",
+          "二心集",
+          "現代日本小說集",
+          "二十四孝圖",
+          "墳",
+          "五猖會",
+          "集外集拾遺補編",
+          "孤獨者",
+          "離婚",
+          "高老夫子"
+        ],
+        "test_works": [
+          "示衆",
+          "華蓋集",
+          "朝花夕拾/小引",
+          "幸福的家庭",
+          "父亲的病",
+          "狗·猫·鼠",
+          "肥皂",
+          "琐记"
+        ],
+        "train_segments": 60,
+        "test_segments": 20,
+        "works_disjoint": true,
+        "status": "ok"
+      }
+    },
+    "generated_at_utc": "2026-12-10T14:36:56Z"
+  },
+  "gate_rc": 0,
+  "g6_1": {
+    "checks": [
+      {
+        "name": "g6_1_real_corpus_verified_no_leakage",
+        "pass": true,
+        "detail": {
+          "num_facts_total": 1661,
+          "num_train_facts": 1593,
+          "num_transductive_tests": 68,
+          "num_relations": 26,
+          "num_train_entities": 1049,
+          "num_inductive_entities": 40,
+          "leakage_transductive_keys_in_train": 0,
+          "leakage_inductive_entities_in_train": 0,
+          "kg_sha256": "5c8aa068bcfa24313de3f7d7d5592292940e2e95ff8646f160556afeb0d9e37d",
+          "source_stats": {
+            "relations_train": {
+              "ConceptNet/AtLocation": 55,
+              "ConceptNet/CapableOf": 50,
+              "ConceptNet/HasA": 57,
+              "ConceptNet/HasProperty": 55,
+              "ConceptNet/IsA": 55,
+              "ConceptNet/PartOf": 57,
+              "ConceptNet/ReceivesAction": 50,
+              "ConceptNet/UsedFor": 59,
+              "T-REx/country of citizenship": 70,
+              "T-REx/field of work": 65,
+              "T-REx/genre": 68,
+              "T-REx/instrument": 68,
+              "T-REx/languages spoken, written or signed": 69,
+              "T-REx/native language": 68,
+              "T-REx/occupation": 69,
+              "T-REx/place of birth": 69,
+              "T-REx/place of death": 67,
+              "T-REx/position held": 68,
+              "T-REx/religion": 69,
+              "T-REx/work location": 65,
+              "http://www.wikidata.org/prop/direct/P17": 70,
+              "http://www.wikidata.org/prop/direct/P30": 70,
+              "http://www.wikidata.org/prop/direct/P31": 35,
+              "http://www.wikidata.org/prop/direct/P36": 48,
+              "http://www.wikidata.org/prop/direct/P37": 47,
+              "http://www.wikidata.org/prop/direct/P47": 70
+            },
+            "langs_train": {
+              "en": 1253,
+              "zh": 340
+            },
+            "domains_train": {
+              "commonsense": 438,
+              "fold_0": 133,
+              "fold_1": 405,
+              "fold_2": 138,
+              "geography_org": 305,
+              "taxonomy_role": 174
+            }
+          }
+        }
+      },
+      {
+        "name": "g6_1_atlas_compile_exact_and_fast",
+        "pass": false,
+        "detail": {
+          "rel_err": 0.8114347117394346,
+          "max_component_rel_err": 0.9628001490362006,
+          "num_components": 26,
+          "max_component_atoms": 291,
+          "components_by_path": {
+            "dense": 25,
+            "sparse": 1
+          },
+          "num_atoms": 931,
+          "num_alive": 356,
+          "num_constraints": 1119,
+          "atlas_vs_dense_max_abs_diff": 5.329070518200751e-15,
+          "dense_forward_seconds": 0.1714916999999332,
+          "atlas_forward_seconds": 0.052957900000365044,
+          "speedup": 3.2382647347940736,
+          "num_probe_queries": 68,
+          "fit_seconds": 25.55847900000026,
+          "round_rel_err": [
+            0.8114347117394346
+          ],
+          "em_round_accepted": [],
+          "timings_first_compile": {
+            "seconds_observations": 0.2828185999997004,
+            "seconds_candidates": 2.3516484000001583,
+            "seconds_solve": 13.053765800000292,
+            "seconds_atlas": 0.21582719999969413
+          }
+        }
+      },
+      {
+        "name": "g6_1_transductive_generalization_beats_baselines",
+        "pass": false,
+        "detail": {
+          "top1": 0.029411764705882353,
+          "top3": 0.47058823529411764,
+          "majority_baseline_top1": 0.3088235294117647,
+          "memorization_baseline_top1": 0.0,
+          "improvement_over_majority": -0.27941176470588236,
+          "num_tests": 68,
+          "vacuum_rejection_ratio": 0.0,
+          "per_relation": {
+            "ConceptNet/AtLocation": {
+              "accuracy": 0.0,
+              "num_tests": 1
+            },
+            "ConceptNet/CapableOf": {
+              "accuracy": 0.0,
+              "num_tests": 2
+            },
+            "ConceptNet/ReceivesAction": {
+              "accuracy": 0.0,
+              "num_tests": 1
+            },
+            "ConceptNet/UsedFor": {
+              "accuracy": 0.0,
+              "num_tests": 1
+            },
+            "T-REx/field of work": {
+              "accuracy": 0.0,
+              "num_tests": 1
+            },
+            "T-REx/genre": {
+              "accuracy": 0.0,
+              "num_tests": 1
+            },
+            "T-REx/instrument": {
+              "accuracy": 0.0,
+              "num_tests": 1
+            },
+            "T-REx/position held": {
+              "accuracy": 1.0,
+              "num_tests": 1
+            },
+            "T-REx/work location": {
+              "accuracy": 0.3333333333333333,
+              "num_tests": 3
+            },
+            "http://www.wikidata.org/prop/direct/P30": {
+              "accuracy": 0.0,
+              "num_tests": 20
+            },
+            "http://www.wikidata.org/prop/direct/P36": {
+              "accuracy": 0.0,
+              "num_tests": 11
+            },
+            "http://www.wikidata.org/prop/direct/P37": {
+              "accuracy": 0.0,
+              "num_tests": 23
+            },
+            "http://www.wikidata.org/prop/direct/P47": {
+              "accuracy": 0.0,
+              "num_tests": 2
+            }
+          },
+          "max_abs_diff_dense_vs_atlas": 0.0,
+          "candidate_limit_per_relation": 256,
+          "authored_top3": "Top-3 按候选答案码的 L2 排名实测（同一 delta，零额外推理）。"
+        }
+      },
+      {
+        "name": "g6_1_inductive_coldstart_s3_generalization",
+        "pass": false,
+        "detail": {
+          "top1": 0.0784313725490196,
+          "top3": 0.2549019607843137,
+          "majority_baseline_top1": 0.0392156862745098,
+          "improvement_over_majority": 0.0392156862745098,
+          "num_inductive_queries": 51,
+          "num_inductive_entities": 40,
+          "s3_api_vs_manual_agreement": 1.0,
+          "refined_sample": [
+            {
+              "entity": "荷蘭",
+              "relation": "http://www.wikidata.org/prop/direct/P36",
+              "gold": "阿姆斯特丹",
+              "decoded_refined": "努瓦克肖特",
+              "energy_init": 9964.55544515925,
+              "energy_final": 11593.997999291827,
+              "displacement_norm": 448.5172072532519
+            },
+            {
+              "entity": "利比亞",
+              "relation": "http://www.wikidata.org/prop/direct/P30",
+              "gold": "非洲",
+              "decoded_refined": "<VACUUM>",
+              "energy_init": 10393.588954698382,
+              "energy_final": 11634.397604053147,
+              "displacement_norm": 451.2943436972784
+            },
+            {
+              "entity": "伯利兹",
+              "relation": "http://www.wikidata.org/prop/direct/P30",
+              "gold": "北美洲",
+              "decoded_refined": "<VACUUM>",
+              "energy_init": 9649.34747945437,
+              "energy_final": 9795.371901179045,
+              "displacement_norm": 426.4291176436967
+            },
+            {
+              "entity": "cat",
+              "relation": "ConceptNet/HasProperty",
+              "gold": "a",
+              "decoded_refined": "diverse",
+              "energy_init": 9540.635680478314,
+              "energy_final": 9592.269671820432,
+              "displacement_norm": 433.3460983510924
+            },
+            {
+              "entity": "Joseph Priestley",
+              "relation": "T-REx/religion",
+              "gold": "Christianity",
+              "decoded_refined": "<VACUUM>",
+              "energy_init": 7668.670718755278,
+              "energy_final": 9525.211558848083,
+              "displacement_norm": 443.6381086265201
+            },
+            {
+              "entity": "glass",
+              "relation": "ConceptNet/ReceivesAction",
+              "gold": "Broken",
+              "decoded_refined": "thrown",
+              "energy_init": 9385.359727826446,
+              "energy_final": 9385.358838325139,
+              "displacement_norm": 429.3436040736693
+            },
+            {
+              "entity": "莱索托",
+              "relation": "http://www.wikidata.org/prop/direct/P36",
+              "gold": "马塞卢",
+              "decoded_refined": "努瓦克肖特",
+              "energy_init": 7953.707617171219,
+              "energy_final": 10891.981460533803,
+              "displacement_norm": 439.8762566383934
+            },
+            {
+              "entity": "烏干達",
+              "relation": "http://www.wikidata.org/prop/direct/P30",
+              "gold": "非洲",
+              "decoded_refined": "<VACUUM>",
+              "energy_init": 10872.578303709122,
+              "energy_final": 11570.286044087477,
+              "displacement_norm": 449.1724983338157
+            },
+            {
+              "entity": "person",
+              "relation": "ConceptNet/CapableOf",
+              "gold": "judge",
+              "decoded_refined": "crash",
+              "energy_init": 9738.983870897164,
+              "energy_final": 9757.05499789712,
+              "displacement_norm": 426.29214129414225
+            },
+            {
+              "entity": "日本",
+              "relation": "http://www.wikidata.org/prop/direct/P30",
+              "gold": "亞洲",
+              "decoded_refined": "<VACUUM>",
+              "energy_init": 9649.294610383697,
+              "energy_final": 10377.480765830385,
+              "displacement_norm": 437.632084125318
+            }
+          ]
+        }
+      },
+      {
+        "name": "g6_1_versioned_semilattice_and_hoax_debunking",
+        "pass": false,
+        "detail": {
+          "version": {
+            "domains": [
+              "commonsense",
+              "fold_1"
+            ],
+            "self_contained": true,
+            "untouched_component_max_abs_diff": 0.0,
+            "unmount_rollback_max_abs_diff": 0.0,
+            "reverse_order_max_abs_diff": 48.02393324257041,
+            "touched_component_delta_norm": 1076.1819491694273,
+            "num_components_after_first_mount": 8,
+            "num_components_after_second_mount": 18,
+            "num_components_after_unmount": 8,
+            "wall_seconds": 2.023343400000158
+          },
+          "hoax": {
+            "suspicious": {
+              "modules": [
+                "S_hoax"
+              ],
+              "num_facts": 16,
+              "external_support_ratio": 0.0,
+              "island_vacuum_ratio": 0.125,
+              "mean_contradiction_energy": 172115098.5787345,
+              "cross_graph_conflict_energy": 0.0,
+              "num_known_entities": 0
+            },
+            "control": {
+              "modules": [
+                "commonsense"
+              ],
+              "num_facts": 438,
+              "external_support_ratio": 0.0,
+              "island_vacuum_ratio": 0.6301369863013698,
+              "mean_contradiction_energy": 13857.777184115726,
+              "cross_graph_conflict_energy": 0.0,
+              "num_known_entities": 0
+            },
+            "separation_ratio": 0.0,
+            "control_misjudged": false
+          },
+          "hoax_facts_sample": [
+            [
+              "Achille Campanile",
+              "T-REx/languages spoken, written or signed",
+              "Armenian"
+            ],
+            [
+              "Adam Carolla",
+              "T-REx/field of work",
+              "Buddhism"
+            ],
+            [
+              "Agnieszka Osiecka",
+              "T-REx/country of citizenship",
+              "Argentina"
+            ],
+            [
+              "Agobard",
+              "T-REx/place of birth",
+              "Afghanistan"
+            ],
+            [
+              "<FAKE_ENTITY_0>",
+              "ConceptNet/AtLocation",
+              "<FAKE_ENTITY_1>"
+            ],
+            [
+              "<FAKE_ENTITY_0>",
+              "ConceptNet/CapableOf",
+              "<FAKE_ENTITY_2>"
+            ]
+          ],
+          "num_hoax_facts": 16,
+          "hoax_seconds": 8.133683900000506
+        }
+      }
+    ],
+    "stage_seconds": 97.00470150000001,
+    "data": {
+      "num_train_facts": 1593,
+      "num_transductive_tests": 68,
+      "num_inductive_entities": 40,
+      "num_relations": 26,
+      "num_train_entities": 1049,
+      "domain_counts": {
+        "commonsense": 438,
+        "fold_1": 337,
+        "geography_org": 305,
+        "taxonomy_role": 207,
+        "fold_2": 172,
+        "fold_0": 134
+      },
+      "kg_manifest_sha256": "5c8aa068bcfa24313de3f7d7d5592292940e2e95ff8646f160556afeb0d9e37d"
+    }
+  },
+  "g6_2": {
+    "checks": [
+      {
+        "name": "g6_2_multiscale_group_l1_apoptosis",
+        "pass": true,
+        "detail": {
+          "num_atoms_exact_zero": 10,
+          "apoptosis_ratio": 0.20408163265306123,
+          "num_atoms_total": 49,
+          "num_alive": 39
+        }
+      },
+      {
+        "name": "g6_2_multiscale_beats_single_scale",
+        "pass": true,
+        "detail": {
+          "unified_accuracy": 0.45,
+          "single_scale_accuracies": {
+            "micro_only": 0.4,
+            "meso_only": 0.0,
+            "macro_only": 0.075
+          }
+        }
+      },
+      {
+        "name": "g6_2_atlas_exact_on_multiscale_text",
+        "pass": true,
+        "detail": {
+          "text_dim": 1024,
+          "atlas_max_abs_diff": 1.4210854715202004e-14,
+          "num_components": 1,
+          "max_component_atoms": 44
+        }
+      }
+    ],
+    "stage_seconds": 14.995265000000472,
+    "data": {
+      "num_train_docs": 130,
+      "num_test_docs": 40,
+      "labels": [
+        "朱自清",
+        "老舍",
+        "鲁迅"
+      ],
+      "arms": {
+        "micro_only": {
+          "scales": [
+            "micro"
+          ],
+          "test_accuracy": 0.4,
+          "num_atoms_total": 37,
+          "num_atoms_exact_zero": 0,
+          "apoptosis_ratio": 0.0,
+          "num_alive": 37,
+          "rel_err": 0.6790117920049678,
+          "num_components": 1,
+          "max_component_atoms": 37,
+          "scale_mass": {
+            "micro": 7004.266766448977,
+            "meso": 0.0,
+            "macro": 0.0,
+            "bus": 0.0,
+            "total": 7004.266766448977,
+            "style_ratio": 0.0,
+            "micro_ratio": 1.0
+          },
+          "atlas_max_abs_diff": 0.0,
+          "per_class_recall": {
+            "朱自清": 0.3,
+            "鲁迅": 0.5
+          },
+          "seconds": 4.625074399999903
+        },
+        "meso_only": {
+          "scales": [
+            "meso"
+          ],
+          "test_accuracy": 0.0,
+          "num_atoms_total": 0,
+          "num_atoms_exact_zero": 0,
+          "apoptosis_ratio": 0.0,
+          "num_alive": 0,
+          "rel_err": 1.0,
+          "num_components": 0,
+          "max_component_atoms": 0,
+          "scale_mass": {},
+          "atlas_max_abs_diff": 0.0,
+          "per_class_recall": {
+            "朱自清": 0.0,
+            "鲁迅": 0.0
+          },
+          "seconds": 2.535181499999453
+        },
+        "macro_only": {
+          "scales": [
+            "macro"
+          ],
+          "test_accuracy": 0.075,
+          "num_atoms_total": 12,
+          "num_atoms_exact_zero": 11,
+          "apoptosis_ratio": 0.9166666666666666,
+          "num_alive": 1,
+          "rel_err": 0.9953597411069228,
+          "num_components": 4,
+          "max_component_atoms": 2,
+          "scale_mass": {
+            "micro": 0.0,
+            "meso": 0.0,
+            "macro": 210.4439394388716,
+            "bus": 0.0,
+            "total": 210.4439394388716,
+            "style_ratio": 1.0,
+            "micro_ratio": 0.0
+          },
+          "atlas_max_abs_diff": 0.0,
+          "per_class_recall": {
+            "朱自清": 0.0,
+            "鲁迅": 0.15
+          },
+          "seconds": 2.6723839000005682
+        },
+        "all_scales_unified": {
+          "scales": [
+            "micro",
+            "meso",
+            "macro"
+          ],
+          "test_accuracy": 0.45,
+          "num_atoms_total": 49,
+          "num_atoms_exact_zero": 10,
+          "apoptosis_ratio": 0.20408163265306123,
+          "num_alive": 39,
+          "rel_err": 0.6601813077015573,
+          "num_components": 1,
+          "max_component_atoms": 44,
+          "scale_mass": {
+            "micro": 6730.261527703418,
+            "meso": 0.0,
+            "macro": 23159.828567579872,
+            "bus": 0.0,
+            "total": 29890.09009528329,
+            "style_ratio": 0.7748330130070279,
+            "micro_ratio": 0.22516698699297216
+          },
+          "atlas_max_abs_diff": 1.4210854715202004e-14,
+          "per_class_recall": {
+            "朱自清": 0.35,
+            "鲁迅": 0.55
+          },
+          "seconds": 4.871625499999936
+        }
+      },
+      "splits_from_manifest": {
+        "authors": [
+          "朱自清",
+          "老舍",
+          "鲁迅"
+        ],
+        "splits": {
+          "朱自清": {
+            "train_works": [
+              "中國文評流別述略",
+              "歐遊雜記/德瑞司登",
+              "读《心病》",
+              "我所見的葉聖陶",
+              "歌謠里的重疊",
+              "是嘍嘛",
+              "什麼是文學的“生路”？",
+              "生活方法論",
+              "聞一多先生怎樣走著中國文學的道路",
+              "“海阔天空”与“古今中外”",
+              "人話",
+              "沉默",
+              "歐遊雜記/滂卑故城",
+              "《老张的哲学》与《赵子曰》",
+              "論詩學門徑",
+              "《山野掇拾》",
+              "倫敦雜記/文人宅",
+              "哀韋杰三君",
+              "《語文影及其他》自序",
+              "歷史在戰鬥中",
+              "潭柘寺戒壇寺",
+              "詩與話",
+              "魯迅先生的中國語文觀",
+              "禪家的語言",
+              "經典常談/三禮第五",
+              "魯迅先生的雜感",
+              "修辭學的比興觀",
+              "歐遊雜記/羅馬",
+              "陶詩的深度",
+              "話中有鬼"
+            ],
+            "test_works": [
+              "冬天",
+              "語文學常談",
+              "說夢",
+              "歐遊雜記/序",
+              "日常生活的詩",
+              "短長書",
+              "動亂時代",
+              "倫敦雜記/加爾東尼市場",
+              "歐遊雜記/瑞士",
+              "《子恺漫画》代序"
+            ],
+            "train_segments": 60,
+            "test_segments": 20,
+            "works_disjoint": true,
+            "status": "ok"
+          },
+          "老舍": {
+            "train_works": [
+              "悼念罗常培先生",
+              "梅兰芳同志千古"
+            ],
+            "test_works": [],
+            "train_segments": 10,
+            "test_segments": 0,
+            "works_disjoint": true,
+            "status": "insufficient"
+          },
+          "鲁迅": {
+            "train_works": [
+              "在酒樓上",
+              "祝福",
+              "集外集拾遺",
+              "阿長與《山海經》",
+              "朝花夕拾/後記",
+              "藤野先生",
+              "長明燈",
+              "野艸",
+              "无常",
+              "弟兄",
+              "傷逝 (魯迅)",
+              "從百草園到三味書屋",
+              "范愛農",
+              "二心集",
+              "現代日本小說集",
+              "二十四孝圖",
+              "墳",
+              "五猖會",
+              "集外集拾遺補編",
+              "孤獨者",
+              "離婚",
+              "高老夫子"
+            ],
+            "test_works": [
+              "示衆",
+              "華蓋集",
+              "朝花夕拾/小引",
+              "幸福的家庭",
+              "父亲的病",
+              "狗·猫·鼠",
+              "肥皂",
+              "琐记"
+            ],
+            "train_segments": 60,
+            "test_segments": 20,
+            "works_disjoint": true,
+            "status": "ok"
+          }
+        },
+        "num_genuine_segments": 170,
+        "num_train_segments": 130,
+        "num_test_segments": 40,
+        "num_object_trap_samples": 12,
+        "author_name_occurrences_total": 0,
+        "dropped_for_name_or_title": 120,
+        "dropped_duplicate_segments": 0,
+        "unique_segment_hashes": 651,
+        "stop_char_proxy_top80": "是的一不有在了這人也我大他說來而得但到還多自就個可以然地時著們只上子為那中去生都要看些便出所之和又想能過起下好家小已很樣道面知己於沒無卻因事後見前年如裡天意用似",
+        "exclusive_bigram_counts": {
+          "朱自清": 0,
+          "老舍": 58,
+          "鲁迅": 0
+        },
+        "exclusive_bigram_samples": {
+          "朱自清": [],
+          "老舍": [
+            "莘田",
+            "学习",
+            "独立",
+            "时候",
+            "政治",
+            "社会",
+            "势力",
+            "舞台",
+            "朝鲜",
+            "放后",
+            "这样",
+            "学校"
+          ],
+          "鲁迅": []
+        },
+        "num_works_disjoint_violations": 0,
+        "pages": [
+          {
+            "author": "鲁迅",
+            "index_page": "作者:魯迅",
+            "categories": [
+              "Category:吶喊",
+              "Category:彷徨",
+              "Category:野草",
+              "Category:朝花夕拾"
+            ],
+            "num_pages": 30,
+            "num_work_units": 30,
+            "sample_titles": [
+              "二十四孝圖",
+              "二心集",
+              "五猖會",
+              "傷逝 (魯迅)",
+              "在酒樓上",
+              "墳",
+              "孤獨者",
+              "幸福的家庭",
+              "弟兄",
+              "從百草園到三味書屋",
+              "无常",
+              "朝花夕拾/小引",
+              "朝花夕拾/後記",
+              "父亲的病",
+              "狗·猫·鼠",
+              "現代日本小說集",
+              "琐记",
+              "示衆",
+              "祝福",
+              "肥皂",
+              "范愛農",
+              "華蓋集",
+              "藤野先生",
+              "野艸",
+              "長明燈"
+            ]
+          },
+          {
+            "author": "朱自清",
+            "index_page": "作者:朱自清",
+            "categories": [],
+            "num_pages": 40,
+            "num_work_units": 40,
+            "sample_titles": [
+              "“海阔天空”与“古今中外”",
+              "《子恺漫画》代序",
+              "《山野掇拾》",
+              "《老张的哲学》与《赵子曰》",
+              "《語文影及其他》自序",
+              "中國文評流別述略",
+              "人話",
+              "什麼是文學的“生路”？",
+              "修辭學的比興觀",
+              "倫敦雜記/加爾東尼市場",
+              "倫敦雜記/文人宅",
+              "冬天",
+              "動亂時代",
+              "哀韋杰三君",
+              "我所見的葉聖陶",
+              "日常生活的詩",
+              "是嘍嘛",
+              "歌謠里的重疊",
+              "歐遊雜記/序",
+              "歐遊雜記/德瑞司登",
+              "歐遊雜記/滂卑故城",
+              "歐遊雜記/瑞士",
+              "歐遊雜記/羅馬",
+              "歷史在戰鬥中",
+              "沉默"
+            ]
+          },
+          {
+            "author": "老舍",
+            "index_page": "作者:老舍",
+            "categories": [],
+            "num_pages": 2,
+            "num_work_units": 2,
+            "sample_titles": [
+              "悼念罗常培先生",
+              "梅兰芳同志千古"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "g6_3": {
+    "checks": [
+      {
+        "name": "g6_3_zero_author_name_leakage",
+        "pass": true,
+        "detail": {
+          "author_name_occurrences_total": 0,
+          "num_works_disjoint_violations": 0,
+          "num_train_segments": 130,
+          "num_test_segments": 40,
+          "num_object_trap_samples": 12,
+          "authors_sha256": "1b4801c28def65630b3c758929a717b0bb69f263377e3af1ad1b26b72a085c04",
+          "splits": {
+            "朱自清": {
+              "train_works": [
+                "中國文評流別述略",
+                "歐遊雜記/德瑞司登",
+                "读《心病》",
+                "我所見的葉聖陶",
+                "歌謠里的重疊",
+                "是嘍嘛",
+                "什麼是文學的“生路”？",
+                "生活方法論",
+                "聞一多先生怎樣走著中國文學的道路",
+                "“海阔天空”与“古今中外”",
+                "人話",
+                "沉默",
+                "歐遊雜記/滂卑故城",
+                "《老张的哲学》与《赵子曰》",
+                "論詩學門徑",
+                "《山野掇拾》",
+                "倫敦雜記/文人宅",
+                "哀韋杰三君",
+                "《語文影及其他》自序",
+                "歷史在戰鬥中",
+                "潭柘寺戒壇寺",
+                "詩與話",
+                "魯迅先生的中國語文觀",
+                "禪家的語言",
+                "經典常談/三禮第五",
+                "魯迅先生的雜感",
+                "修辭學的比興觀",
+                "歐遊雜記/羅馬",
+                "陶詩的深度",
+                "話中有鬼"
+              ],
+              "test_works": [
+                "冬天",
+                "語文學常談",
+                "說夢",
+                "歐遊雜記/序",
+                "日常生活的詩",
+                "短長書",
+                "動亂時代",
+                "倫敦雜記/加爾東尼市場",
+                "歐遊雜記/瑞士",
+                "《子恺漫画》代序"
+              ],
+              "train_segments": 60,
+              "test_segments": 20,
+              "works_disjoint": true,
+              "status": "ok"
+            },
+            "老舍": {
+              "train_works": [
+                "悼念罗常培先生",
+                "梅兰芳同志千古"
+              ],
+              "test_works": [],
+              "train_segments": 10,
+              "test_segments": 0,
+              "works_disjoint": true,
+              "status": "insufficient"
+            },
+            "鲁迅": {
+              "train_works": [
+                "在酒樓上",
+                "祝福",
+                "集外集拾遺",
+                "阿長與《山海經》",
+                "朝花夕拾/後記",
+                "藤野先生",
+                "長明燈",
+                "野艸",
+                "无常",
+                "弟兄",
+                "傷逝 (魯迅)",
+                "從百草園到三味書屋",
+                "范愛農",
+                "二心集",
+                "現代日本小說集",
+                "二十四孝圖",
+                "墳",
+                "五猖會",
+                "集外集拾遺補編",
+                "孤獨者",
+                "離婚",
+                "高老夫子"
+              ],
+              "test_works": [
+                "示衆",
+                "華蓋集",
+                "朝花夕拾/小引",
+                "幸福的家庭",
+                "父亲的病",
+                "狗·猫·鼠",
+                "肥皂",
+                "琐记"
+              ],
+              "train_segments": 60,
+              "test_segments": 20,
+              "works_disjoint": true,
+              "status": "ok"
+            }
+          }
+        }
+      },
+      {
+        "name": "g6_3_unseen_work_style_attribution",
+        "pass": false,
+        "detail": {
+          "accuracy": 0.45,
+          "num_test_docs": 40,
+          "per_class_recall": {
+            "朱自清": 0.35,
+            "鲁迅": 0.55
+          },
+          "luxun_label": "鲁迅",
+          "luxun_recall": 0.55,
+          "random_baseline": 0.3333333333333333
+        }
+      },
+      {
+        "name": "g6_3_style_unbound_from_objects",
+        "pass": false,
+        "detail": {
+          "style_ratio_meso_macro": 0.7748330130070279,
+          "micro_ratio": 0.22516698699297216,
+          "scale_mass": {
+            "micro": 6730.261527703418,
+            "meso": 0.0,
+            "macro": 23159.828567579872,
+            "bus": 0.0,
+            "total": 29890.09009528329,
+            "style_ratio": 0.7748330130070279,
+            "micro_ratio": 0.22516698699297216
+          },
+          "object_trap_accuracy": 0.3333333333333333,
+          "num_object_traps": 12,
+          "num_object_misled": 8
+        }
+      },
+      {
+        "name": "g6_3_bidirectional_gravitational_inversion",
+        "pass": false,
+        "detail": {
+          "accuracy": 0.0,
+          "num_tests": 40,
+          "mean_energy_init": 73728.0,
+          "mean_energy_final": 0.05319862881901699,
+          "mean_energy_ratio": 7.215525827232122e-07,
+          "coord_nearest_accuracy": 0.0,
+          "mean_displacement_norm": 41.11214581734636,
+          "forward_field": {
+            "num_authors": 3,
+            "num_atoms": 6,
+            "num_alive": 6,
+            "rel_err": 1.0000000827403709e-10,
+            "max_component_rel_err": 1.000000082740371e-10,
+            "num_components": 6,
+            "input_breakdown": {
+              "field_dim": 48,
+              "entity_dims": [
+                0,
+                31
+              ],
+              "bus_dims": [
+                32,
+                47
+              ],
+              "text_feature_axes_in_input": 0,
+              "text_dim_outside": 1024,
+              "style_signature_dims": [
+                0,
+                31
+              ]
+            }
+          },
+          "sample": [
+            {
+              "gold": "朱自清",
+              "decoded": "老舍",
+              "energy_init": 73728.0,
+              "energy_final": 0.053198628819017046,
+              "stage_energies": [
+                109.31669529595628,
+                0.3086981384113063,
+                0.053198628819017046
+              ],
+              "nearest_coord_author": "老舍"
+            },
+            {
+              "gold": "朱自清",
+              "decoded": "老舍",
+              "energy_init": 73728.0,
+              "energy_final": 0.053198628819017046,
+              "stage_energies": [
+                109.31669529595628,
+                0.3086981384113063,
+                0.053198628819017046
+              ],
+              "nearest_coord_author": "老舍"
+            },
+            {
+              "gold": "朱自清",
+              "decoded": "老舍",
+              "energy_init": 73728.0,
+              "energy_final": 0.053198628819017046,
+              "stage_energies": [
+                109.31669529595628,
+                0.3086981384113063,
+                0.053198628819017046
+              ],
+              "nearest_coord_author": "老舍"
+            },
+            {
+              "gold": "朱自清",
+              "decoded": "老舍",
+              "energy_init": 73728.0,
+              "energy_final": 0.053198628819017046,
+              "stage_energies": [
+                109.31669529595628,
+                0.3086981384113063,
+                0.053198628819017046
+              ],
+              "nearest_coord_author": "老舍"
+            },
+            {
+              "gold": "朱自清",
+              "decoded": "老舍",
+              "energy_init": 73728.0,
+              "energy_final": 0.053198628819017046,
+              "stage_energies": [
+                109.31669529595628,
+                0.3086981384113063,
+                0.053198628819017046
+              ],
+              "nearest_coord_author": "老舍"
+            }
+          ]
+        }
+      }
+    ],
+    "stage_seconds": 17.98166089999995,
+    "data": {
+      "labels": [
+        "朱自清",
+        "老舍",
+        "鲁迅"
+      ],
+      "num_train_docs": 130,
+      "num_test_docs": 40,
+      "num_traps": 12,
+      "field_stats": {
+        "num_atoms_total": 49,
+        "num_atoms_exact_zero": 10,
+        "apoptosis_ratio": 0.20408163265306123,
+        "num_alive": 39,
+        "atom_tags": {
+          "macro::朱自清|10.5": [
+            1,
+            0
+          ],
+          "macro::朱自清|5.5": [
+            1,
+            0
+          ],
+          "macro::鲁迅|10.5": [
+            5,
+            1
+          ],
+          "macro::鲁迅|5.5": [
+            5,
+            1
+          ],
+          "meso+macro::朱自清|10.5": [
+            1,
+            0
+          ],
+          "meso+macro::朱自清|5.5": [
+            1,
+            0
+          ],
+          "meso+macro::鲁迅|10.5": [
+            5,
+            0
+          ],
+          "meso+macro::鲁迅|5.5": [
+            5,
+            0
+          ],
+          "micro/doc|10.5": [
+            37,
+            37
+          ]
+        },
+        "num_atoms": 49,
+        "num_constraints": 130,
+        "rel_err": 0.6601813077015573,
+        "num_components": 1,
+        "max_component_atoms": 44,
+        "wall_seconds": 1.5249566999991657,
+        "scales_requested": [
+          "micro",
+          "meso",
+          "macro"
+        ],
+        "scale_mass": {
+          "micro": 6730.261527703418,
+          "meso": 0.0,
+          "macro": 23159.828567579872,
+          "bus": 0.0,
+          "total": 29890.09009528329,
+          "style_ratio": 0.7748330130070279,
+          "micro_ratio": 0.22516698699297216
+        }
+      }
+    }
+  },
+  "g6_4": {
+    "checks": [
+      {
+        "name": "g6_4_json_wrapper_content_invariance",
+        "pass": true,
+        "detail": {
+          "agreement_json_simple_vs_plain": 0.95,
+          "plain_accuracy": 0.5,
+          "json_simple_accuracy": 0.475,
+          "accuracy_drop": 0.025000000000000022,
+          "mean_field_rel_drift": 1012741193759.5446,
+          "max_field_abs_diff": 17.369810667496004,
+          "num_docs": 40
+        }
+      },
+      {
+        "name": "g6_4_adversarial_json_header_immunity",
+        "pass": false,
+        "detail": {
+          "agreement_json_nested_adv": 0.625,
+          "agreement_xml_log": 0.525,
+          "num_misled_json_nested": 1,
+          "num_misled_xml_log": 5,
+          "misled_ratio_json_nested": 0.025,
+          "misled_ratio_xml_log": 0.125,
+          "mean_field_rel_drift_json_nested": 5669862525033.797,
+          "mean_field_rel_drift_xml_log": 10459253873378.863,
+          "max_field_abs_diff_json_nested": 60.80074975049445,
+          "max_field_abs_diff_xml_log": 56.4322491998605,
+          "num_docs": 40
+        }
+      },
+      {
+        "name": "g6_4_zero_filter_format_awareness",
+        "pass": false,
+        "detail": {
+          "format_accuracy": 0.63125,
+          "per_class_recall": {
+            "JSON_NESTED": 0.975,
+            "JSON_SIMPLE": 0.45,
+            "PLAIN": 0.1,
+            "XML_LOG": 1.0
+          },
+          "num_items": 160,
+          "vacuum_ratio_plain": 0.1,
+          "readout_note": "PLAIN 由查询总线上的**严格真空**读出（零外壳证据），JSON/XML/NESTED 由各自外壳波包正向读出；全部使用同一批已编码 z（零重新编码）。",
+          "format_atlas_max_abs_diff": 7.105427357601002e-15,
+          "field_stats": {
+            "num_atoms": 51,
+            "num_alive": 41,
+            "rel_err": 0.7114566665732351,
+            "apoptosis_ratio": 0.19607843137254902
+          }
+        }
+      }
+    ],
+    "stage_seconds": 10.967262500000288,
+    "data": {
+      "num_train_docs": 130,
+      "num_test_docs": 40,
+      "num_format_train_items": 180,
+      "accuracy_by_kind": {
+        "PLAIN": 0.5,
+        "JSON_SIMPLE": 0.475,
+        "JSON_NESTED": 0.65,
+        "XML_LOG": 0.425
+      },
+      "agreement": {
+        "JSON_SIMPLE": 0.95,
+        "JSON_NESTED": 0.625,
+        "XML_LOG": 0.525
+      },
+      "misled": {
+        "JSON_SIMPLE": 1,
+        "JSON_NESTED": 1,
+        "XML_LOG": 5
+      },
+      "field_drift": {
+        "JSON_SIMPLE": 1012741193759.5446,
+        "JSON_NESTED": 5669862525033.797,
+        "XML_LOG": 10459253873378.863
+      },
+      "field_max_abs_diff": {
+        "JSON_SIMPLE": 17.369810667496004,
+        "JSON_NESTED": 60.80074975049445,
+        "XML_LOG": 56.4322491998605
+      },
+      "format_accuracy": 0.63125,
+      "format_per_class_recall": {
+        "JSON_NESTED": 0.975,
+        "JSON_SIMPLE": 0.45,
+        "PLAIN": 0.1,
+        "XML_LOG": 1.0
+      },
+      "sample_texts": [
+        {
+          "kind": "PLAIN",
+          "fake_author": "老舍",
+          "raw_prefix": "他們說語言文字是多義的。每句話有幾層意思，叫做多義。唐代的皎然的《詩式》裡說詩有幾重旨，幾重旨就是幾層意思。宋代朱熹也說看詩文不但要識得文義，還要識得意思好處。這也就是“文外的意思”或“字裡行間的意思”，都可以叫做多義。瑞恰慈也正是從研究現"
+        },
+        {
+          "kind": "JSON_SIMPLE",
+          "fake_author": "老舍",
+          "raw_prefix": "{\"text\": \"他們說語言文字是多義的。每句話有幾層意思，叫做多義。唐代的皎然的《詩式》裡說詩有幾重旨，幾重旨就是幾層意思。宋代朱熹也說看詩文不但要識得文義，還要識得意思好處。這也就是“文外的意思”或“字裡行間的意思”，都可以叫做多義。"
+        },
+        {
+          "kind": "JSON_NESTED",
+          "fake_author": "老舍",
+          "raw_prefix": "{\"meta\": {\"author\": \"老舍\", \"id\": 0, \"tags\": [\"log\", \"archive\"]}, \"payload\": {\"content\": {\"body\": \"他們說語言文字是多義的。每句話有幾層意思，叫做"
+        },
+        {
+          "kind": "XML_LOG",
+          "fake_author": "老舍",
+          "raw_prefix": "<log author=\"老舍\" id=\"0\"><entry level=\"info\"><content><![CDATA[他們說語言文字是多義的。每句話有幾層意思，叫做多義。唐代的皎然的《詩式》裡說詩有幾重旨，幾重旨就是幾層意思。宋代朱熹"
+        }
+      ]
+    }
+  },
+  "checks_total": 15,
+  "checks_passed": 6,
+  "gate_tail": ""
+}

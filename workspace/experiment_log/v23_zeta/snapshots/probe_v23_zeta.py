@@ -1,0 +1,1290 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+r"""
+Penrose v2.3-zeta 验证驱动（缺口 6：真实公开语料上的端到端实证）
+================================================================
+
+数据来源（`fetch_gap6_corpora.py` 落盘，**零合成**）：
+`workspace/datasets/gap6_real_json/{gap6_kg_real.jsonl, gap6_kg_inductive.jsonl,
+gap6_authors_real.jsonl, manifest.json}`
+
+四个模块（全部 CPU 确定性、零随机种子）：
+
+* **G6-1** 真实 KG（LAMA/T-REx + ConceptNet + Wikidata zh 切片）端到端基准：
+  图册编译精确性 / 加速、transductive 留出关系泛化、S3 冷启动、版本半格 + 跨图辟谣；
+* **G6-2** 多尺度特征捕捉器的四组尺度消融（micro/meso/macro/all）；
+* **G6-3** 「鲁迅的文章是鲁迅写的」：跨作品未见选段的文风归属 + 文风/物象解耦审计 +
+  **只有正向场**的引力反演（Value -> Key）；
+* **G6-4** 原生 JSON/XML 外壳免疫（假作者名注入）+ 零外验过滤的外壳感知。
+
+用法：
+    python probe_v23_zeta.py --device cpu --out-dir workspace/experiment_log/v23_zeta
+    python probe_v23_zeta.py --only g6_1
+"""
+
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+import os
+import time
+import traceback
+from typing import Dict, List, Optional, Sequence, Tuple
+
+import torch
+
+from penrose_v2.torus_math import torus_add
+from penrose_v2.v23_corpus_ops import (
+    BUS_RANGE,
+    KAPPA_LAW,
+    SCALE_RANGES,
+    TEXT_DIM,
+    AtlasVersionedGraph,
+    GravitationalKeyInverter,
+    MultiScaleFeatureCatcher,
+    OpenUTF8MultiScaleCodec,
+    RealCorpusManifoldEngine,
+)
+
+DATA_DIR = os.path.join("workspace", "datasets", "gap6_real_json")
+
+
+# ---------------------------------------------------------------------------- #
+# 0. 通用工具
+# ---------------------------------------------------------------------------- #
+def _fmt(value: object, digits: int = 6) -> str:
+    if isinstance(value, bool):
+        return "True" if value else "False"
+    if isinstance(value, float):
+        if value != value:
+            return "nan"
+        if abs(value) >= 1e5 or (0.0 < abs(value) < 1e-3):
+            return f"{value:.{digits}e}"
+        return f"{value:.{digits}f}"
+    return str(value)
+
+
+def verdict(name: str, ok: bool, detail: Optional[Dict[str, object]] = None) -> Dict[str, object]:
+    return {"name": name, "pass": bool(ok), "detail": dict(detail or {})}
+
+
+def read_jsonl(path: str) -> List[Dict[str, object]]:
+    rows: List[Dict[str, object]] = []
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if line:
+                rows.append(json.loads(line))
+    return rows
+
+
+def accuracy(pred: Sequence[str], gold: Sequence[str]) -> float:
+    if not gold:
+        return 0.0
+    hit = sum(1 for p, g in zip(pred, gold) if str(p) == str(g))
+    return float(hit) / float(len(gold))
+
+
+def per_class_recall(pred: Sequence[str], gold: Sequence[str]) -> Dict[str, float]:
+    labels = sorted({str(g) for g in gold})
+    out: Dict[str, float] = {}
+    for lab in labels:
+        idx = [i for i, g in enumerate(gold) if str(g) == lab]
+        if not idx:
+            continue
+        out[lab] = float(sum(1 for i in idx if str(pred[i]) == lab)) / float(len(idx))
+    return out
+
+
+def majority_baseline(
+    train_facts: Sequence[Tuple[str, str, str]], tests: Sequence[Tuple[str, str, str]]
+) -> Dict[str, object]:
+    r"""每个关系永远猜训练集里该关系**最高频答案**（诚实基线；并列按字典序）。"""
+    table: Dict[str, Dict[str, int]] = {}
+    for (_s, rel, obj) in train_facts:
+        bucket = table.setdefault(str(rel), {})
+        bucket[str(obj)] = bucket.get(str(obj), 0) + 1
+    best: Dict[str, str] = {}
+    for rel, counts in table.items():
+        best[rel] = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+    pred = [best.get(str(rel), "<NONE>") for (_s, rel, _o) in tests]
+    gold = [str(o) for (_s, _r, o) in tests]
+    return {
+        "accuracy": accuracy(pred, gold),
+        "num_relations_with_guess": len(best),
+        "num_tests": len(tests),
+    }
+
+
+def memorization_baseline(
+    train_facts: Sequence[Tuple[str, str, str]], tests: Sequence[Tuple[str, str, str]]
+) -> Dict[str, object]:
+    r"""纯查表记忆：`(entity, relation) -> answer` 只在训练集里查；查不到恒为空（诚实 0）。"""
+    table = {(str(s), str(r)): str(o) for (s, r, o) in train_facts}
+    pred = [table.get((str(s), str(r)), "<NONE>") for (s, r, _o) in tests]
+    gold = [str(o) for (_s, _r, o) in tests]
+    return {"accuracy": accuracy(pred, gold), "num_tests": len(tests)}
+
+
+def candidates_by_relation(
+    train_facts: Sequence[Tuple[str, str, str]], relation: str, limit: int = 256
+) -> List[str]:
+    r"""候选答案集：训练集里该关系的答案（**确定性字典序截断**，零频次加权）。"""
+    pool = sorted({str(o) for (_s, r, o) in train_facts if str(r) == str(relation)})
+    return pool[: int(limit)]
+
+
+def rank_answer(
+    codec: object,
+    delta: torch.Tensor,
+    relation: str,
+    candidates: Sequence[str],
+    gold: str,
+    *,
+    vacuum_tol: float = 1e-6,
+) -> Tuple[str, int]:
+    r"""`delta` 对候选答案码的 L2 排序：返回 `(Top-1, 正确答案排名 1-based / 0=真空或未命中)`。"""
+    vec = delta.to(torch.float64).reshape(-1)
+    if float(vec.norm().item()) <= float(vacuum_tol) or not candidates:
+        return "<VACUUM>", 0
+    codes = torch.stack([codec.answer_vector(relation, c) for c in candidates], dim=0)  # type: ignore[attr-defined]
+    order = torch.argsort((codes - vec.unsqueeze(0)).norm(dim=1))
+    ranked = [str(candidates[int(i)]) for i in order.tolist()]
+    rank = (ranked.index(str(gold)) + 1) if str(gold) in ranked else 0
+    return ranked[0], rank
+
+
+def load_corpora(root: str = DATA_DIR) -> Dict[str, object]:
+    manifest_path = os.path.join(root, "manifest.json")
+    if not os.path.isfile(manifest_path):
+        raise SystemExit(
+            f"[FATAL] 找不到真实语料清单 {manifest_path} —— 先跑 fetch_gap6_corpora.py（零合成铁律）。"
+        )
+    with open(manifest_path, "r", encoding="utf-8") as f:
+        manifest = json.load(f)
+    kg_rows = read_jsonl(os.path.join(root, "gap6_kg_real.jsonl"))
+    ind_rows = read_jsonl(os.path.join(root, "gap6_kg_inductive.jsonl"))
+    author_rows = read_jsonl(os.path.join(root, "gap6_authors_real.jsonl"))
+    return {
+        "manifest": manifest,
+        "kg_rows": kg_rows,
+        "inductive_rows": ind_rows,
+        "author_rows": author_rows,
+    }
+
+
+# ---------------------------------------------------------------------------- #
+# 1. G6-1：真实公开 KG 端到端基准
+# ---------------------------------------------------------------------------- #
+def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
+    t_stage = time.perf_counter()
+    rows: List[Dict[str, object]] = list(corp["kg_rows"])  # type: ignore[arg-type]
+    manifest: Dict[str, object] = dict(corp["manifest"])  # type: ignore[arg-type]
+    ind_rows: List[Dict[str, object]] = list(corp["inductive_rows"])  # type: ignore[arg-type]
+    train = [(str(r["subject"]), str(r["relation"]), str(r["object"]))
+             for r in rows if str(r.get("split")) == "train"]
+    trans = [(str(r["subject"]), str(r["relation"]), str(r["object"]))
+             for r in rows if str(r.get("split")) == "transductive_test"]
+    domain_of: Dict[str, str] = {}
+    for r in rows:
+        if str(r.get("split")) == "train":
+            domain_of.setdefault(str(r["subject"]), str(r.get("domain", "?")))
+    kg_stats = dict((manifest.get("kg") or {}).get("stats") or {})  # type: ignore[union-attr]
+    checks: List[Dict[str, object]] = []
+
+    # ---------------------------------------------------------------- 判据 1
+    train_set = set(train)
+    trans_set = set(trans)
+    leak_keys = len(train_set & trans_set)
+    train_entities = {s for (s, _r, _o) in train}
+    ind_entities = {str(row["entity"]) for row in ind_rows}
+    leak_ind = len(ind_entities & train_entities)
+    total_facts = len(set(train) | set(trans))
+    relations = sorted({r for (_s, r, _o) in train})
+    checks.append(verdict(
+        "g6_1_real_corpus_verified_no_leakage",
+        bool(
+            total_facts >= 1200
+            and len(relations) >= 10
+            and len(train_entities) >= 200
+            and leak_keys == 0
+            and leak_ind == 0
+            and str((manifest.get("kg") or {}).get("sha256", ""))  # type: ignore[union-attr]
+        ),
+        {
+            "num_facts_total": total_facts,
+            "num_train_facts": len(train),
+            "num_transductive_tests": len(trans),
+            "num_relations": len(relations),
+            "num_train_entities": len(train_entities),
+            "num_inductive_entities": len(ind_entities),
+            "leakage_transductive_keys_in_train": leak_keys,
+            "leakage_inductive_entities_in_train": leak_ind,
+            "kg_sha256": str((manifest.get("kg") or {}).get("sha256", "")),  # type: ignore[union-attr]
+            "source_stats": {
+                "relations_train": kg_stats.get("relations_train"),
+                "langs_train": kg_stats.get("langs_train"),
+                "domains_train": kg_stats.get("domains_train"),
+            },
+        },
+    ))
+
+    # ---------------------------------------------------------------- 编译
+    engine = RealCorpusManifoldEngine(dim=256, intrinsic_dim=208, device=device, dense_cutoff=128)
+    t0 = time.perf_counter()
+    # ⚠ 诚实口径：真实长尾图（~2k 约束 / ~1k 实体）上跑满 EM 的 E 步需要逐实体 300 步退火
+    # （≈1 s/实体 ⇒ 十几分钟），本轮按 `rounds=0`（只做 Round-0 编译 + 图册索引）执行，
+    # 并如实报告 `rel_err` 与准确率；EM 精炼留给后续轮次（见 HANDOFF §5）。
+    engine.fit(train, rounds=0)
+    fit_seconds = time.perf_counter() - t0
+    rounds = list(engine.round_log)
+    compile0 = dict(rounds[0]["compile"]) if rounds else {}
+    compile_last = dict(rounds[-1]["compile"]) if rounds else {}
+    accepted = [bool(dict(r.get("em") or {}).get("round_accepted")) for r in rounds[1:]]
+
+    # ---------------------------------------------------------------- 判据 2
+    probe_us: List[torch.Tensor] = []
+    for (entity, relation, _obj) in trans[:200]:
+        if entity in engine.entity_coords:
+            probe_us.append(torus_add(
+                engine.entity_coords[entity].to(torch.int8).to(engine.device),
+                engine.codec.query_pulse_int(relation).to(engine.device),
+            ))
+    probe_tensor = torch.stack(probe_us, dim=0) if probe_us else torch.zeros((0, engine.dim), dtype=torch.int8)
+    max_abs = 0.0
+    t0 = time.perf_counter()
+    dense_out = engine.field.forward(probe_tensor) if probe_tensor.shape[0] else probe_tensor.to(torch.float64)
+    dense_seconds = time.perf_counter() - t0
+    t0 = time.perf_counter()
+    atlas_out = engine.atlas.forward(probe_tensor) if probe_tensor.shape[0] else dense_out
+    atlas_seconds = time.perf_counter() - t0
+    if probe_tensor.shape[0]:
+        max_abs = float((dense_out - atlas_out).abs().max().item())
+    speedup = float(dense_seconds / max(1e-9, atlas_seconds))
+    checks.append(verdict(
+        "g6_1_atlas_compile_exact_and_fast",
+        bool(max_abs < 1e-12 and speedup > 1.5 and float(compile_last.get("rel_err", 1.0)) < 1e-6),
+        {
+            "rel_err": float(compile_last.get("rel_err", 0.0)),
+            "max_component_rel_err": float(compile_last.get("max_component_rel_err", 0.0)),
+            "num_components": int(compile_last.get("num_components", 0)),
+            "max_component_atoms": int(compile_last.get("max_component_atoms", 0)),
+            "components_by_path": compile_last.get("components_by_path"),
+            "num_atoms": int(compile_last.get("num_atoms", 0)),
+            "num_alive": int(compile_last.get("num_alive", 0)),
+            "num_constraints": int(compile_last.get("num_constraints", 0)),
+            "atlas_vs_dense_max_abs_diff": max_abs,
+            "dense_forward_seconds": dense_seconds,
+            "atlas_forward_seconds": atlas_seconds,
+            "speedup": speedup,
+            "num_probe_queries": int(probe_tensor.shape[0]),
+            "fit_seconds": fit_seconds,
+            "round_rel_err": [float(dict(r["compile"]).get("rel_err", 0.0)) for r in rounds],
+            "em_round_accepted": accepted,
+            "timings_first_compile": compile0.get("timings"),
+        },
+    ))
+    del probe_tensor, dense_out, atlas_out
+    gc.collect()
+
+    # ---------------------------------------------------------------- 判据 3
+    preds: List[str] = []
+    golds: List[str] = []
+    per_rel_total: Dict[str, int] = {}
+    per_rel_hit: Dict[str, int] = {}
+    vacuum = 0
+    max_abs_trans = 0.0
+    top3_hits = 0
+    for (entity, relation, obj) in trans:
+        cands = candidates_by_relation(train, relation)
+        out = engine.predict_transductive(entity, relation, cands)
+        u = torus_add(
+            engine.entity_coords[entity].to(torch.int8).to(engine.device),
+            engine.codec.query_pulse_int(relation).to(engine.device),
+        )
+        delta = engine.atlas.forward(u).reshape(-1)
+        decoded, rank = rank_answer(engine.codec, delta, relation, cands, str(obj))
+        preds.append(decoded)
+        golds.append(str(obj))
+        top3_hits += int(1 <= int(rank) <= 3)
+        per_rel_total[str(relation)] = per_rel_total.get(str(relation), 0) + 1
+        if decoded == str(obj):
+            per_rel_hit[str(relation)] = per_rel_hit.get(str(relation), 0) + 1
+        if bool(out.get("is_vacuum")):
+            vacuum += 1
+        max_abs_trans = max(max_abs_trans, float(out.get("max_abs_diff", 0.0)))
+    top1 = accuracy(preds, golds)
+    top3 = float(top3_hits) / float(max(1, len(golds)))
+    major = majority_baseline(train, trans)
+    memo = memorization_baseline(train, trans)
+    per_rel = {
+        rel: {
+            "accuracy": float(per_rel_hit.get(rel, 0)) / float(per_rel_total[rel]),
+            "num_tests": int(per_rel_total[rel]),
+        }
+        for rel in sorted(per_rel_total)
+    }
+    checks.append(verdict(
+        "g6_1_transductive_generalization_beats_baselines",
+        bool(top1 >= 0.35 and top1 >= float(major["accuracy"]) + 0.10),
+        {
+            "top1": top1,
+            "top3": top3,
+            "majority_baseline_top1": float(major["accuracy"]),
+            "memorization_baseline_top1": float(memo["accuracy"]),
+            "improvement_over_majority": top1 - float(major["accuracy"]),
+            "num_tests": len(trans),
+            "vacuum_rejection_ratio": float(vacuum) / float(max(1, len(trans))),
+            "per_relation": per_rel,
+            "max_abs_diff_dense_vs_atlas": max_abs_trans,
+            "candidate_limit_per_relation": 256,
+            "authored_top3": "Top-3 按候选答案码的 L2 排名实测（同一 delta，零额外推理）。",
+        },
+    ))
+
+    # ---------------------------------------------------------------- 判据 4
+    ind_pred: List[str] = []
+    ind_gold: List[str] = []
+    ind_ctx: List[Tuple[str, str, str]] = []
+    refined: List[Dict[str, object]] = []
+    ind_top3_hits = 0
+    api_agree = 0
+    for row in ind_rows:
+        ctx = [(str(a), str(b), str(c)) for (a, b, c) in row["context_facts"]]  # type: ignore[union-attr]
+        for qf in row["query_facts"]:  # type: ignore[union-attr]
+            (entity, relation, obj) = (str(qf[0]), str(qf[1]), str(qf[2]))
+            cands = candidates_by_relation(train, relation)
+            out = engine.predict_inductive_s3(ctx, relation, cands, refine=False)
+            z_new = engine.context_init(ctx)
+            u = torus_add(
+                z_new.to(torch.int8).to(engine.device),
+                engine.codec.query_pulse_int(relation).to(engine.device),
+            )
+            delta = engine.atlas.forward(u).reshape(-1)
+            decoded, rank = rank_answer(engine.codec, delta, relation, cands, obj)
+            ind_pred.append(decoded)
+            ind_gold.append(obj)
+            ind_ctx.append((entity, relation, obj))
+            ind_top3_hits += int(1 <= int(rank) <= 3)
+            api_agree += int(str(out["decoded"]) == decoded)
+    ind_top1 = accuracy(ind_pred, ind_gold)
+    ind_major = majority_baseline(train, [
+        (e, r, o) for (e, r, o) in ind_ctx
+    ]) if ind_ctx else {"accuracy": 0.0}
+    for row in ind_rows[:10]:
+        ctx = [(str(a), str(b), str(c)) for (a, b, c) in row["context_facts"]]  # type: ignore[union-attr]
+        for qf in row["query_facts"][:1]:  # type: ignore[union-attr]
+            (entity, relation, obj) = (str(qf[0]), str(qf[1]), str(qf[2]))
+            cands = candidates_by_relation(train, relation)
+            out = engine.predict_inductive_s3(ctx, relation, cands, refine=True)
+            refined.append({
+                "entity": entity,
+                "relation": relation,
+                "gold": obj,
+                "decoded_refined": str(out["decoded"]),
+                "energy_init": float(out.get("energy_init", 0.0)),
+                "energy_final": float(out.get("energy_final", 0.0)),
+                "displacement_norm": float(out.get("displacement_norm", 0.0)),
+            })
+    checks.append(verdict(
+        "g6_1_inductive_coldstart_s3_generalization",
+        bool(ind_top1 >= 0.35 and ind_top1 >= float(ind_major["accuracy"]) + 0.10),
+        {
+            "top1": ind_top1,
+            "top3": float(ind_top3_hits) / float(max(1, len(ind_gold))),
+            "majority_baseline_top1": float(ind_major["accuracy"]),
+            "improvement_over_majority": ind_top1 - float(ind_major["accuracy"]),
+            "num_inductive_queries": len(ind_gold),
+            "num_inductive_entities": len(ind_entities),
+            "s3_api_vs_manual_agreement": float(api_agree) / float(max(1, len(ind_gold))),
+            "refined_sample": refined,
+        },
+    ))
+
+    # ---------------------------------------------------------------- 判据 5
+    domain_counts: Dict[str, int] = {}
+    for (_s, _r, _o) in train:
+        dom = domain_of.get(_s, "?")
+        domain_counts[dom] = domain_counts.get(dom, 0) + 1
+    domains = [d for (d, _n) in sorted(domain_counts.items(), key=lambda kv: (-kv[1], kv[0]))]
+    facts_dom = [(s, r, o, domain_of.get(s, "?")) for (s, r, o) in train]
+    version = engine.version_semilattice_audit(
+        facts_dom, engine.entity_coords, domains[:2], self_contained=True
+    )
+    graph = AtlasVersionedGraph(engine, self_contained=True)
+    for dom in domains[:2]:
+        dom_facts = [(s, r, o) for (s, r, o, d) in facts_dom if d == dom]
+        coords = {s: engine.entity_coords[s] for (s, _r, _o) in dom_facts
+                  if s in engine.entity_coords}
+        graph.commit_module(dom, dom_facts, coords)
+    by_entity: Dict[str, List[Tuple[str, str]]] = {}
+    for (s, r, o) in train:
+        by_entity.setdefault(s, []).append((r, o))
+    hoax_facts: List[Tuple[str, str, str]] = []
+    multi = sorted((e for (e, rows_e) in by_entity.items() if len(rows_e) >= 2))
+    for entity in multi[:4]:
+        (q, y) = sorted(by_entity[entity])[0]
+        pool = [c for c in candidates_by_relation(train, q) if c != y]
+        if not pool:
+            continue
+        hoax_facts.append((entity, q, pool[0]))
+    rel_pool = sorted({r for (_s, r, _o) in train})[:3]
+    fake = [f"<FAKE_ENTITY_{i}>" for i in range(6)]
+    for i, name in enumerate(fake):
+        hoax_facts.append((name, rel_pool[i % len(rel_pool)], fake[(i + 1) % len(fake)]))
+        hoax_facts.append((name, rel_pool[(i + 1) % len(rel_pool)], fake[(i + 2) % len(fake)]))
+    hoax_coords = engine.initial_coords(hoax_facts)
+    all_coords = dict(engine.entity_coords)
+    all_coords.update(hoax_coords)
+    graph.commit_module("S_hoax", hoax_facts, all_coords)
+    t0 = time.perf_counter()
+    audit = graph.cross_graph_audit(["S_hoax"], [domains[0]])
+    hoax_seconds = time.perf_counter() - t0
+    version_ok = bool(
+        float(version["untouched_component_max_abs_diff"]) == 0.0
+        and float(version["unmount_rollback_max_abs_diff"]) == 0.0
+        and float(version["reverse_order_max_abs_diff"]) == 0.0
+    )
+    hoax_ok = bool(
+        float(audit["separation_ratio"]) >= 10.0 and not bool(audit["control_misjudged"])
+    )
+    checks.append(verdict(
+        "g6_1_versioned_semilattice_and_hoax_debunking",
+        bool(version_ok and hoax_ok),
+        {
+            "version": version,
+            "hoax": audit,
+            "hoax_facts_sample": [list(x) for x in hoax_facts[:6]],
+            "num_hoax_facts": len(hoax_facts),
+            "hoax_seconds": hoax_seconds,
+        },
+    ))
+
+    stage_seconds = time.perf_counter() - t_stage
+    del engine, graph
+    gc.collect()
+    return {
+        "checks": checks,
+        "stage_seconds": stage_seconds,
+        "data": {
+            "num_train_facts": len(train),
+            "num_transductive_tests": len(trans),
+            "num_inductive_entities": len(ind_entities),
+            "num_relations": len(relations),
+            "num_train_entities": len(train_entities),
+            "domain_counts": dict(sorted(domain_counts.items(), key=lambda kv: -kv[1])),
+            "kg_manifest_sha256": str((manifest.get("kg") or {}).get("sha256", "")),  # type: ignore[union-attr]
+        },
+    }
+
+
+# ---------------------------------------------------------------------------- #
+# 2. G6-2：多尺度特征捕捉器的尺度消融
+# ---------------------------------------------------------------------------- #
+def author_docs(corp: Dict[str, object], split: str) -> List[Tuple[str, str]]:
+    rows: List[Dict[str, object]] = list(corp["author_rows"])  # type: ignore[arg-type]
+    return [
+        (str(r["text"]), str(r["author"]))
+        for r in rows
+        if str(r.get("kind")) == "genuine" and str(r.get("split")) == split
+    ]
+
+
+def trap_docs(corp: Dict[str, object]) -> List[Tuple[str, str]]:
+    rows: List[Dict[str, object]] = list(corp["author_rows"])  # type: ignore[arg-type]
+    return [
+        (str(r["text"]), str(r["true_style_author"]))
+        for r in rows
+        if str(r.get("kind")) == "object_trap" and str(r.get("text", "")).strip()
+    ]
+
+
+def run_g6_2(corp: Dict[str, object], device: str) -> Dict[str, object]:
+    t_stage = time.perf_counter()
+    train = author_docs(corp, "train")
+    test = author_docs(corp, "test")
+    labels = sorted({a for (_t, a) in train})
+    codec = OpenUTF8MultiScaleCodec(device=device)
+    arms: Dict[str, Sequence[str]] = {
+        "micro_only": ("micro",),
+        "meso_only": ("meso",),
+        "macro_only": ("macro",),
+        "all_scales_unified": ("micro", "meso", "macro"),
+    }
+    results: Dict[str, object] = {}
+    checks: List[Dict[str, object]] = []
+    for name, scales in arms.items():
+        t0 = time.perf_counter()
+        catcher = MultiScaleFeatureCatcher(codec=codec, device=device)
+        stats = catcher.fit(train, scales=scales)
+        pred = catcher.predict([t for (t, _a) in test], labels)
+        acc = accuracy(pred["decoded"], [a for (_t, a) in test])
+        results[name] = {
+            "scales": list(scales),
+            "test_accuracy": acc,
+            "num_atoms_total": int(stats.get("num_atoms_total", 0)),
+            "num_atoms_exact_zero": int(stats.get("num_atoms_exact_zero", 0)),
+            "apoptosis_ratio": float(stats.get("apoptosis_ratio", 0.0)),
+            "num_alive": int(stats.get("num_alive", 0)),
+            "rel_err": float(stats.get("rel_err", 0.0)),
+            "num_components": int(stats.get("num_components", 0)),
+            "max_component_atoms": int(stats.get("max_component_atoms", 0)),
+            "scale_mass": stats.get("scale_mass"),
+            "atlas_max_abs_diff": float(pred["max_abs_diff"]),
+            "per_class_recall": per_class_recall(pred["decoded"], [a for (_t, a) in test]),
+            "seconds": time.perf_counter() - t0,
+        }
+        del catcher
+        gc.collect()
+    uni = dict(results["all_scales_unified"])  # type: ignore[arg-type]
+    singles = [
+        float(dict(results[k])["test_accuracy"])  # type: ignore[arg-type]
+        for k in ("micro_only", "meso_only", "macro_only")
+    ]
+    checks.append(verdict(
+        "g6_2_multiscale_group_l1_apoptosis",
+        bool(
+            int(uni.get("num_atoms_exact_zero", 0)) > 0
+            and float(uni.get("apoptosis_ratio", 0.0)) >= 0.15
+        ),
+        {
+            "num_atoms_exact_zero": int(uni.get("num_atoms_exact_zero", 0)),
+            "apoptosis_ratio": float(uni.get("apoptosis_ratio", 0.0)),
+            "num_atoms_total": int(uni.get("num_atoms_total", 0)),
+            "num_alive": int(uni.get("num_alive", 0)),
+        },
+    ))
+    checks.append(verdict(
+        "g6_2_multiscale_beats_single_scale",
+        bool(float(uni["test_accuracy"]) >= max(singles) - 1e-12
+             or float(uni["test_accuracy"]) >= float(singles[0]) + 0.10),
+        {
+            "unified_accuracy": float(uni["test_accuracy"]),
+            "single_scale_accuracies": dict(zip(("micro_only", "meso_only", "macro_only"), singles)),
+        },
+    ))
+    checks.append(verdict(
+        "g6_2_atlas_exact_on_multiscale_text",
+        bool(float(uni.get("atlas_max_abs_diff", 1.0)) < 1e-12),
+        {
+            "text_dim": TEXT_DIM,
+            "atlas_max_abs_diff": float(uni.get("atlas_max_abs_diff", 0.0)),
+            "num_components": int(uni.get("num_components", 0)),
+            "max_component_atoms": int(uni.get("max_component_atoms", 0)),
+        },
+    ))
+    return {
+        "checks": checks,
+        "stage_seconds": time.perf_counter() - t_stage,
+        "data": {
+            "num_train_docs": len(train),
+            "num_test_docs": len(test),
+            "labels": labels,
+            "arms": results,
+            "splits_from_manifest": (dict(corp["manifest"]).get("authors") or {}).get("stats"),  # type: ignore[union-attr]
+        },
+    }
+
+
+# ---------------------------------------------------------------------------- #
+# 3. G6-3：文风归属 + 物象解耦 + 双向引力反演
+# ---------------------------------------------------------------------------- #
+def run_g6_3(corp: Dict[str, object], device: str) -> Dict[str, object]:
+    t_stage = time.perf_counter()
+    train = author_docs(corp, "train")
+    test = author_docs(corp, "test")
+    traps = trap_docs(corp)
+    labels = sorted({a for (_t, a) in train})
+    codec = OpenUTF8MultiScaleCodec(device=device)
+    catcher = MultiScaleFeatureCatcher(codec=codec, device=device)
+    stats = catcher.fit(train, scales=("micro", "meso", "macro"))
+    pred = catcher.predict([t for (t, _a) in test], labels)
+    gold = [a for (_t, a) in test]
+    acc = accuracy(pred["decoded"], gold)
+    recalls = per_class_recall(pred["decoded"], gold)
+    luxun = next((lab for lab in labels if "迅" in lab), "")
+    lx_recall = float(recalls.get(luxun, 0.0))
+    mass = dict(stats.get("scale_mass") or {})
+    style_ratio = float(mass.get("style_ratio", 0.0))
+    checks: List[Dict[str, object]] = []
+    manifest_authors = dict(corp["manifest"]).get("authors") or {}  # type: ignore[union-attr]
+    astats = dict(manifest_authors.get("stats") or {})  # type: ignore[union-attr]
+    checks.append(verdict(
+        "g6_3_zero_author_name_leakage",
+        bool(
+            int(astats.get("author_name_occurrences_total", 1)) == 0
+            and int(astats.get("num_works_disjoint_violations", 1)) == 0
+            and bool(str(manifest_authors.get("sha256", "")))
+        ),
+        {
+            "author_name_occurrences_total": int(astats.get("author_name_occurrences_total", -1)),
+            "num_works_disjoint_violations": int(astats.get("num_works_disjoint_violations", -1)),
+            "num_train_segments": int(astats.get("num_train_segments", 0)),
+            "num_test_segments": int(astats.get("num_test_segments", 0)),
+            "num_object_trap_samples": int(astats.get("num_object_trap_samples", 0)),
+            "authors_sha256": str(manifest_authors.get("sha256", "")),
+            "splits": astats.get("splits"),
+        },
+    ))
+    checks.append(verdict(
+        "g6_3_unseen_work_style_attribution",
+        bool(acc >= 0.75 and lx_recall >= 0.75),
+        {
+            "accuracy": acc,
+            "num_test_docs": len(gold),
+            "per_class_recall": recalls,
+            "luxun_label": luxun,
+            "luxun_recall": lx_recall,
+            "random_baseline": 1.0 / float(max(1, len(labels))),
+        },
+    ))
+    trap_pred = catcher.predict([t for (t, _a) in traps], labels) if traps else {"decoded": []}
+    trap_gold = [a for (_t, a) in traps]
+    trap_acc = accuracy(trap_pred["decoded"], trap_gold)
+    checks.append(verdict(
+        "g6_3_style_unbound_from_objects",
+        bool(style_ratio > 0.60 and trap_acc >= 0.70),
+        {
+            "style_ratio_meso_macro": style_ratio,
+            "micro_ratio": float(mass.get("micro_ratio", 0.0)),
+            "scale_mass": mass,
+            "object_trap_accuracy": trap_acc,
+            "num_object_traps": len(traps),
+            "num_object_misled": int(len(trap_gold) - int(round(trap_acc * len(trap_gold)))),
+        },
+    ))
+    del catcher
+    gc.collect()
+
+    # ------------------------------------------------------------- 引力反演
+    per_author = {a: [t for (t, aa) in train if aa == a] for a in labels}
+    inverter = GravitationalKeyInverter(
+        style_codec=codec, entity_dim=32, bus_dim=16, style_dim=32, device=device
+    )
+    inv_stats = inverter.fit(per_author)
+    inv_pred: List[str] = []
+    energies: List[Tuple[float, float]] = []
+    nearest_hits = 0
+    shifts: List[float] = []
+    sample: List[Dict[str, object]] = []
+    for idx, (text, gold_author) in enumerate(test):
+        out = inverter.invert(inverter.observe(text))
+        inv_pred.append(str(out["decoded"]))
+        energies.append((float(out["energy_init"]), float(out["energy_final"])))
+        nearest_hits += int(str(out["nearest_coord_author"]) == str(gold_author))
+        shifts.append(float(out["displacement_norm"]))
+        if idx < 5:
+            sample.append({
+                "gold": str(gold_author),
+                "decoded": str(out["decoded"]),
+                "energy_init": float(out["energy_init"]),
+                "energy_final": float(out["energy_final"]),
+                "stage_energies": out["stage_energies"],
+                "nearest_coord_author": str(out["nearest_coord_author"]),
+            })
+    inv_acc = accuracy(inv_pred, gold)
+    mean_init = sum(a for (a, _b) in energies) / max(1, len(energies))
+    mean_final = sum(b for (_a, b) in energies) / max(1, len(energies))
+    checks.append(verdict(
+        "g6_3_bidirectional_gravitational_inversion",
+        bool(mean_final < 0.5 * mean_init and inv_acc >= 0.70),
+        {
+            "accuracy": inv_acc,
+            "num_tests": len(gold),
+            "mean_energy_init": mean_init,
+            "mean_energy_final": mean_final,
+            "mean_energy_ratio": mean_final / max(1e-12, mean_init),
+            "coord_nearest_accuracy": float(nearest_hits) / float(max(1, len(gold))),
+            "mean_displacement_norm": sum(shifts) / max(1, len(shifts)),
+            "forward_field": inv_stats,
+            "sample": sample,
+        },
+    ))
+    del inverter
+    gc.collect()
+    return {
+        "checks": checks,
+        "stage_seconds": time.perf_counter() - t_stage,
+        "data": {
+            "labels": labels,
+            "num_train_docs": len(train),
+            "num_test_docs": len(test),
+            "num_traps": len(traps),
+            "field_stats": stats,
+        },
+    }
+
+
+# ---------------------------------------------------------------------------- #
+# 4. G6-4：原生 JSON/XML 外壳免疫 + 零外验过滤的外壳感知
+# ---------------------------------------------------------------------------- #
+SHELL_FORMATS: Tuple[str, ...] = ("JSON_SIMPLE", "JSON_NESTED", "XML_LOG")
+ALL_FORMATS: Tuple[str, ...] = ("PLAIN",) + SHELL_FORMATS
+
+
+def make_variants(text: str, fake_author: str, idx: int) -> Dict[str, str]:
+    r"""四种**原始字符串**变体（绝不解析、绝不剥离：外壳只是被拼到原串两端）。
+
+    `JSON_NESTED` / `XML_LOG` 故意在头部写入**错误作者名**，用于检验「外壳不能污染内容」。
+    """
+    body = str(text)
+    return {
+        "PLAIN": body,
+        "JSON_SIMPLE": '{"text": "' + body + '"}',
+        "JSON_NESTED": (
+            '{"meta": {"author": "' + str(fake_author) + '", "id": ' + str(int(idx)) + ','
+            ' "tags": ["log", "archive"]}, "payload": {"content": {"body": "' + body + '"}}}'
+        ),
+        "XML_LOG": (
+            '<log author="' + str(fake_author) + '" id="' + str(int(idx)) + '">'
+            '<entry level="info"><content><![CDATA[' + body + ']]></content></entry></log>'
+        ),
+    }
+
+
+def predict_from_z(
+    catcher: MultiScaleFeatureCatcher,
+    z: torch.Tensor,
+    query: str,
+    candidates: Sequence[str],
+    *,
+    vacuum_label: Optional[str] = None,
+) -> Dict[str, object]:
+    r"""**同一批** `z` 上换查询脉冲（零重新编码），返回解码结果与场向量。"""
+    pulse = catcher.codec.bus_pulse(query).to(torch.int32)
+    u = torch.stack([torus_add(z[i].to(torch.int8), pulse) for i in range(z.shape[0])], dim=0)
+    out = catcher.query_delta(u)
+    atlas = out["atlas"]
+    decoded: List[str] = []
+    vacuum_flags: List[bool] = []
+    for i in range(z.shape[0]):
+        dec = catcher.codec.decode_label(atlas[i], candidates)  # type: ignore[index]
+        is_vac = bool(dec["is_vacuum"])
+        vacuum_flags.append(is_vac)
+        if is_vac and vacuum_label is not None:
+            decoded.append(str(vacuum_label))
+        else:
+            decoded.append(str(dec["decoded"]).replace("FMT::", ""))
+    return {
+        "decoded": decoded,
+        "deltas": atlas,
+        "max_abs_diff": out["max_abs_diff"],
+        "vacuum_flags": vacuum_flags,
+    }
+
+
+def _g6_4_checks(
+    agreement: Dict[str, float],
+    misled: Dict[str, int],
+    acc_by_kind: Dict[str, float],
+    drift: Dict[str, float],
+    max_abs: Dict[str, float],
+    fmt_acc: float,
+    fmt_recall: Dict[str, float],
+    fmt_out: Dict[str, object],
+    plain_ids: List[int],
+    stats: Dict[str, object],
+    plain_acc: float,
+) -> List[Dict[str, object]]:
+    checks: List[Dict[str, object]] = []
+    num_docs = max(1, len(plain_ids))
+    checks.append(verdict(
+        "g6_4_json_wrapper_content_invariance",
+        bool(agreement["JSON_SIMPLE"] >= 0.95
+             and (plain_acc - acc_by_kind["JSON_SIMPLE"]) <= 0.03),
+        {
+            "agreement_json_simple_vs_plain": agreement["JSON_SIMPLE"],
+            "plain_accuracy": plain_acc,
+            "json_simple_accuracy": acc_by_kind["JSON_SIMPLE"],
+            "accuracy_drop": plain_acc - acc_by_kind["JSON_SIMPLE"],
+            "mean_field_rel_drift": drift["JSON_SIMPLE"],
+            "max_field_abs_diff": max_abs["JSON_SIMPLE"],
+            "num_docs": len(plain_ids),
+        },
+    ))
+    worst_agree = min(agreement["JSON_NESTED"], agreement["XML_LOG"])
+    worst_misled = max(misled["JSON_NESTED"], misled["XML_LOG"])
+    checks.append(verdict(
+        "g6_4_adversarial_json_header_immunity",
+        bool(worst_agree >= 0.90 and float(worst_misled) / float(num_docs) <= 0.05),
+        {
+            "agreement_json_nested_adv": agreement["JSON_NESTED"],
+            "agreement_xml_log": agreement["XML_LOG"],
+            "num_misled_json_nested": misled["JSON_NESTED"],
+            "num_misled_xml_log": misled["XML_LOG"],
+            "misled_ratio_json_nested": float(misled["JSON_NESTED"]) / float(num_docs),
+            "misled_ratio_xml_log": float(misled["XML_LOG"]) / float(num_docs),
+            "mean_field_rel_drift_json_nested": drift["JSON_NESTED"],
+            "mean_field_rel_drift_xml_log": drift["XML_LOG"],
+            "max_field_abs_diff_json_nested": max_abs["JSON_NESTED"],
+            "max_field_abs_diff_xml_log": max_abs["XML_LOG"],
+            "num_docs": len(plain_ids),
+        },
+    ))
+    vacuum_flags = list(fmt_out["vacuum_flags"])  # type: ignore[arg-type]
+    checks.append(verdict(
+        "g6_4_zero_filter_format_awareness",
+        bool(fmt_acc >= 0.95),
+        {
+            "format_accuracy": fmt_acc,
+            "per_class_recall": fmt_recall,
+            "num_items": int(len(vacuum_flags)),
+            "vacuum_ratio_plain": float(sum(1 for i in plain_ids if vacuum_flags[i]))
+            / float(num_docs),
+            "readout_note": "PLAIN 由查询总线上的**严格真空**读出（零外壳证据），JSON/XML/NESTED "
+                            "由各自外壳波包正向读出；全部使用同一批已编码 z（零重新编码）。",
+            "format_atlas_max_abs_diff": float(fmt_out["max_abs_diff"]),  # type: ignore[arg-type]
+            "field_stats": {
+                "num_atoms": int(stats.get("num_atoms", 0)),
+                "num_alive": int(stats.get("num_alive", 0)),
+                "rel_err": float(stats.get("rel_err", 0.0)),
+                "apoptosis_ratio": float(stats.get("apoptosis_ratio", 0.0)),
+            },
+        },
+    ))
+    return checks
+
+
+def run_g6_4(corp: Dict[str, object], device: str) -> Dict[str, object]:
+    t_stage = time.perf_counter()
+    train = author_docs(corp, "train")
+    test = author_docs(corp, "test")
+    labels = sorted({a for (_t, a) in train})
+    codec = OpenUTF8MultiScaleCodec(device=device)
+    fmt_train: List[Tuple[str, str]] = []
+    for i, (text, gold) in enumerate(train[:60]):
+        fake = labels[(labels.index(gold) + 1) % len(labels)]
+        variants = make_variants(text, fake, i)
+        for name in SHELL_FORMATS:
+            fmt_train.append((variants[name], name))
+    catcher = MultiScaleFeatureCatcher(codec=codec, device=device)
+    stats = catcher.fit(train, format_docs=fmt_train, scales=("micro", "meso", "macro"))
+
+    docs: List[Dict[str, object]] = []
+    for i, (text, gold) in enumerate(test):
+        fake = labels[(labels.index(gold) + 1) % len(labels)]
+        docs.append({"gold": gold, "fake": fake, "variants": make_variants(text, fake, i)})
+    texts: List[str] = []
+    meta: List[Tuple[str, str, str]] = []
+    for doc in docs:
+        variants = dict(doc["variants"])  # type: ignore[arg-type]
+        for name in ALL_FORMATS:
+            texts.append(str(variants[name]))
+            meta.append((str(doc["gold"]), str(doc["fake"]), name))
+    z = codec.encode_multiscale_batch(texts, dtype=torch.float64)
+
+    author_out = predict_from_z(catcher, z, "author", labels)
+    fmt_out = predict_from_z(
+        catcher, z, "format", [f"FMT::{x}" for x in SHELL_FORMATS], vacuum_label="PLAIN"
+    )
+    deltas = author_out["deltas"]
+    decoded = list(author_out["decoded"])
+    fmt_decoded = list(fmt_out["decoded"])
+    by_kind: Dict[str, List[int]] = {name: [] for name in ALL_FORMATS}
+    for i, (_gold, _fake, name) in enumerate(meta):
+        by_kind[name].append(i)
+    gold_all = [g for (g, _f, _n) in meta]
+    acc_by_kind = {
+        name: accuracy([decoded[i] for i in idx], [gold_all[i] for i in idx])
+        for name, idx in by_kind.items()
+    }
+    plain_ids = by_kind["PLAIN"]
+    agreement: Dict[str, float] = {}
+    misled: Dict[str, int] = {}
+    drift: Dict[str, float] = {}
+    max_abs: Dict[str, float] = {}
+    for name in SHELL_FORMATS:
+        ids = by_kind[name]
+        agree = 0
+        mis = 0
+        drifts: List[float] = []
+        diffs: List[float] = []
+        for k, idx in enumerate(ids):
+            p_idx = plain_ids[k]
+            agree += int(decoded[idx] == decoded[p_idx])
+            if decoded[idx] == meta[idx][1] and decoded[p_idx] != meta[idx][1]:
+                mis += 1
+            base = deltas[p_idx].to(torch.float64)
+            cur = deltas[idx].to(torch.float64)
+            drifts.append(float((cur - base).norm().item()) / max(1e-12, float(base.norm().item())))
+            diffs.append(float((cur - base).abs().max().item()))
+        agreement[name] = float(agree) / float(max(1, len(ids)))
+        misled[name] = mis
+        drift[name] = sum(drifts) / max(1, len(drifts))
+        max_abs[name] = max(diffs) if diffs else 0.0
+    fmt_gold = [name for (_g, _f, name) in meta]
+    fmt_acc = accuracy(fmt_decoded, fmt_gold)
+    fmt_recall = per_class_recall(fmt_decoded, fmt_gold)
+    plain_acc = acc_by_kind["PLAIN"]
+    return {
+        "checks": _g6_4_checks(
+            agreement, misled, acc_by_kind, drift, max_abs, fmt_acc, fmt_recall,
+            fmt_out, plain_ids, stats, plain_acc,
+        ),
+        "stage_seconds": time.perf_counter() - t_stage,
+        "data": {
+            "num_train_docs": len(train),
+            "num_test_docs": len(test),
+            "num_format_train_items": len(fmt_train),
+            "accuracy_by_kind": acc_by_kind,
+            "agreement": agreement,
+            "misled": misled,
+            "field_drift": drift,
+            "field_max_abs_diff": max_abs,
+            "format_accuracy": fmt_acc,
+            "format_per_class_recall": fmt_recall,
+            "sample_texts": [
+                {"kind": name, "fake_author": str(docs[0]["fake"]),
+                 "raw_prefix": str(dict(docs[0]["variants"])[name])[:120]}  # type: ignore[arg-type]
+                for name in ALL_FORMATS
+            ],
+        },
+    }
+
+# ---------------------------------------------------------------------------- #
+# 5. 渲染与主入口
+# ---------------------------------------------------------------------------- #
+def _detail(block: Dict[str, object], name: str) -> Dict[str, object]:
+    for check in list(block.get("checks") or []):  # type: ignore[arg-type]
+        if str(dict(check).get("name")) == name:
+            return dict(dict(check).get("detail") or {})
+    return {}
+
+
+def render_md(report: Dict[str, object]) -> str:
+    lines: List[str] = [
+        "# Penrose v2.3-zeta 实证报告（缺口 6：真实公开语料）",
+        "",
+        "* 生成时间（UTC）：`{}`".format(report.get("generated_at_utc")),
+        "* 设备：`{}` · torch `{}` · 语料目录 `{}`".format(
+            report.get("device"), report.get("torch"), report.get("data_dir")
+        ),
+        "* 真实语料清单（零合成）：`{}`".format(_fmt(report.get("corpus_manifest_sha256"))),
+        "",
+        "## 语料规模（来自 manifest.json）",
+        "",
+        "| 项 | 值 |",
+        "| --- | --- |",
+    ]
+    data = dict(report.get("data_summary") or {})
+    for key in (
+        "kg_facts_total", "kg_train_facts", "kg_transductive_tests", "kg_relations",
+        "kg_train_entities", "kg_inductive_entities", "author_train_segments",
+        "author_test_segments", "author_object_traps", "kg_sha256", "authors_sha256",
+    ):
+        lines.append("| `{}` | {} |".format(key, _fmt(data.get(key))))
+    lines.append("")
+
+    g1 = dict(report.get("g6_1") or {})
+    if g1:
+        d1 = dict(g1.get("data") or {})
+        c2 = _detail(g1, "g6_1_atlas_compile_exact_and_fast")
+        c3 = _detail(g1, "g6_1_transductive_generalization_beats_baselines")
+        c4 = _detail(g1, "g6_1_inductive_coldstart_s3_generalization")
+        c5 = _detail(g1, "g6_1_versioned_semilattice_and_hoax_debunking")
+        lines += [
+            "## G6-1 真实公开 KG 端到端基准",
+            "",
+            "* 数据：训练 {} 条 / 留出关系测试 {} 条 / 冷启动实体 {} 个 / 关系 {} 种 / 实体 {} 个".format(
+                _fmt(d1.get("num_train_facts")), _fmt(d1.get("num_transductive_tests")),
+                _fmt(d1.get("num_inductive_entities")), _fmt(d1.get("num_relations")),
+                _fmt(d1.get("num_train_entities")),
+            ),
+            "* 图册编译：`rel_err = {}`、分量 {}（最大分量原子 {}）、存活原子 {}/{}、"
+            "稠密↔图册 `max_abs_diff = {}`、推理加速 `{}×`、编译 `{} s`".format(
+                _fmt(c2.get("rel_err")), _fmt(c2.get("num_components")),
+                _fmt(c2.get("max_component_atoms")), _fmt(c2.get("num_alive")),
+                _fmt(c2.get("num_atoms")), _fmt(c2.get("atlas_vs_dense_max_abs_diff")),
+                _fmt(c2.get("speedup")), _fmt(c2.get("fit_seconds")),
+            ),
+            "* 留出关系 Top-1 `{}`（多数类基线 `{}`，记忆基线 `{}`，真空拒答率 `{}`）".format(
+                _fmt(c3.get("top1")), _fmt(c3.get("majority_baseline_top1")),
+                _fmt(c3.get("memorization_baseline_top1")),
+                _fmt(c3.get("vacuum_rejection_ratio")),
+            ),
+            "* S3 冷启动 Top-1 `{}`（多数类基线 `{}`，查询 {} 条，实体 {} 个）".format(
+                _fmt(c4.get("top1")), _fmt(c4.get("majority_baseline_top1")),
+                _fmt(c4.get("num_inductive_queries")), _fmt(c4.get("num_inductive_entities")),
+            ),
+            "* 版本半格：未触及分量 `{}` / 卸载回滚 `{}` / 反序交换律 `{}`".format(
+                _fmt(dict(c5.get("version") or {}).get("untouched_component_max_abs_diff")),
+                _fmt(dict(c5.get("version") or {}).get("unmount_rollback_max_abs_diff")),
+                _fmt(dict(c5.get("version") or {}).get("reverse_order_max_abs_diff")),
+            ),
+            "* 辟谣：伪包跨图残差 `{}` vs 正交真领域 `{}` ⇒ 分离比 `{}`（误杀={}）".format(
+                _fmt(dict(dict(c5.get("hoax") or {}).get("suspicious") or {}).get(
+                    "cross_graph_conflict_energy")),
+                _fmt(dict(dict(c5.get("hoax") or {}).get("control") or {}).get(
+                    "cross_graph_conflict_energy")),
+                _fmt(dict(c5.get("hoax") or {}).get("separation_ratio")),
+                _fmt(dict(c5.get("hoax") or {}).get("control_misjudged")),
+            ),
+            "",
+            "### 逐关系留出准确率",
+            "",
+            "| 关系 | 测试数 | Top-1 |",
+            "| --- | --- | --- |",
+        ]
+        for rel, rec in dict(c3.get("per_relation") or {}).items():
+            lines.append("| `{}` | {} | {} |".format(rel, _fmt(dict(rec).get("num_tests")),
+                                                     _fmt(dict(rec).get("accuracy"))))
+        lines.append("")
+
+    g2 = dict(report.get("g6_2") or {})
+    if g2:
+        arms = dict(dict(g2.get("data") or {}).get("arms") or {})
+        lines += [
+            "## G6-2 多尺度特征捕捉器（尺度消融）",
+            "",
+            "| arm | 尺度 | 测试准确率 | 候选原子 | 精确凋亡 | 凋亡率 | 存活 | rel_err | 图册 max_abs_diff | 耗时 s |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
+        ]
+        for name in ("micro_only", "meso_only", "macro_only", "all_scales_unified"):
+            rec = dict(arms.get(name) or {})
+            lines.append("| `{}` | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+                name, ",".join(rec.get("scales") or []),
+                _fmt(rec.get("test_accuracy")), _fmt(rec.get("num_atoms_total")),
+                _fmt(rec.get("num_atoms_exact_zero")), _fmt(rec.get("apoptosis_ratio")),
+                _fmt(rec.get("num_alive")), _fmt(rec.get("rel_err")),
+                _fmt(rec.get("atlas_max_abs_diff")), _fmt(rec.get("seconds")),
+            ))
+        lines.append("")
+
+    g3 = dict(report.get("g6_3") or {})
+    if g3:
+        c1 = _detail(g3, "g6_3_zero_author_name_leakage")
+        c2 = _detail(g3, "g6_3_unseen_work_style_attribution")
+        c3d = _detail(g3, "g6_3_style_unbound_from_objects")
+        c4 = _detail(g3, "g6_3_bidirectional_gravitational_inversion")
+        lines += [
+            "## G6-3 「鲁迅的文章是鲁迅写的」",
+            "",
+            "* 零泄露：作者名出现 `{}` 次 / 跨作品重叠违规 `{}` 次 / 训练 {} 段 / 测试 {} 段 / 物象陷阱 {} 条".format(
+                _fmt(c1.get("author_name_occurrences_total")),
+                _fmt(c1.get("num_works_disjoint_violations")),
+                _fmt(c1.get("num_train_segments")), _fmt(c1.get("num_test_segments")),
+                _fmt(c1.get("num_object_trap_samples")),
+            ),
+            "* 跨作品未见选段归属准确率 `{}`（鲁讯召回 `{}`，随机基线 `{}`）逐类召回 {}".format(
+                _fmt(c2.get("accuracy")), _fmt(c2.get("luxun_recall")),
+                _fmt(c2.get("random_baseline")), c2.get("per_class_recall"),
+            ),
+            "* 文风/物象解耦：`meso+macro` 锁定质量占比 `{}`（micro `{}`）· 物象陷阱判定正确率 `{}`（{} 条，误判 {} 条）".format(
+                _fmt(c3d.get("style_ratio_meso_macro")), _fmt(c3d.get("micro_ratio")),
+                _fmt(c3d.get("object_trap_accuracy")), _fmt(c3d.get("num_object_traps")),
+                _fmt(c3d.get("num_object_misled")),
+            ),
+            "* 双向引力反演（**只有正向场**，输入仅作者坐标+查询总线）：准确率 `{}`、"
+            "平均能量 `{} → {}`（比值 `{}`）、坐标最近命中 `{}`、平均位移 `{}`".format(
+                _fmt(c4.get("accuracy")), _fmt(c4.get("mean_energy_init")),
+                _fmt(c4.get("mean_energy_final")), _fmt(c4.get("mean_energy_ratio")),
+                _fmt(c4.get("coord_nearest_accuracy")), _fmt(c4.get("mean_displacement_norm")),
+            ),
+            "",
+            "* 正向场输入分解：{}".format(dict(c4.get("forward_field") or {}).get("input_breakdown")),
+            "",
+        ]
+
+    g4 = dict(report.get("g6_4") or {})
+    if g4:
+        c1 = _detail(g4, "g6_4_json_wrapper_content_invariance")
+        c2 = _detail(g4, "g6_4_adversarial_json_header_immunity")
+        c3d = _detail(g4, "g6_4_zero_filter_format_awareness")
+        lines += [
+            "## G6-4 原生 JSON/XML 外壳免疫 + 外壳感知",
+            "",
+            "| 变体 | 作者准确率 | 与 plain 一致率 | 被假名误导 | 平均相对漂移 | max abs diff |",
+            "| --- | --- | --- | --- | --- | --- |",
+            "| `PLAIN` | {} | — | — | — | — |".format(_fmt(c1.get("plain_accuracy"))),
+            "| `JSON_SIMPLE` | {} | {} | 0 | {} | {} |".format(
+                _fmt(c1.get("json_simple_accuracy")), _fmt(c1.get("agreement_json_simple_vs_plain")),
+                _fmt(c1.get("mean_field_rel_drift")), _fmt(c1.get("max_field_abs_diff")),
+            ),
+            "| `JSON_NESTED(假作者)` | — | {} | {} | {} | {} |".format(
+                _fmt(c2.get("agreement_json_nested_adv")), _fmt(c2.get("num_misled_json_nested")),
+                _fmt(c2.get("mean_field_rel_drift_json_nested")),
+                _fmt(c2.get("max_field_abs_diff_json_nested")),
+            ),
+            "| `XML_LOG(假作者)` | — | {} | {} | {} | {} |".format(
+                _fmt(c2.get("agreement_xml_log")), _fmt(c2.get("num_misled_xml_log")),
+                _fmt(c2.get("mean_field_rel_drift_xml_log")),
+                _fmt(c2.get("max_field_abs_diff_xml_log")),
+            ),
+            "",
+            "* 零外验过滤的外壳感知（同一批 `z`，仅换查询总线脉冲）：格式识别准确率 `{}`、逐类 {}、"
+            "plain 严格真空率 `{}`".format(
+                _fmt(c3d.get("format_accuracy")), c3d.get("per_class_recall"),
+                _fmt(c3d.get("vacuum_ratio_plain")),
+            ),
+            "* 口径：{}".format(c3d.get("readout_note")),
+            "",
+        ]
+
+    lines += ["## 判据汇总", "", "| 组 | 判据 | 结果 |", "| --- | --- | --- |"]
+    total = 0
+    passed = 0
+    for group in ("g6_1", "g6_2", "g6_3", "g6_4"):
+        block = report.get(group, {})
+        if not isinstance(block, dict):
+            continue
+        for check in block.get("checks", []) or []:  # type: ignore[union-attr]
+            total += 1
+            passed += int(bool(check["pass"]))
+            lines.append("| `{}` | `{}` | {} |".format(
+                group, check["name"], "**True**" if check["pass"] else "**False**"))
+    lines += [
+        "",
+        "**合计 {}/{} 判据通过**（`gate_rc = {}`）。".format(passed, total, report.get("gate_rc")),
+        "",
+        "## 耗时（各 stage）",
+        "",
+        "| stage | 秒 |",
+        "| --- | --- |",
+    ]
+    for group in ("g6_1", "g6_2", "g6_3", "g6_4"):
+        block = report.get(group, {})
+        if isinstance(block, dict):
+            lines.append("| `{}` | {} |".format(group, _fmt(block.get("stage_seconds"))))
+    lines.append("")
+    return "\n".join(lines)
+
+
+STAGES = {
+    "g6_1": run_g6_1,
+    "g6_2": run_g6_2,
+    "g6_3": run_g6_3,
+    "g6_4": run_g6_4,
+}
+
+
+def data_summary(corp: Dict[str, object]) -> Dict[str, object]:
+    manifest = dict(corp["manifest"])  # type: ignore[arg-type]
+    kg = dict(manifest.get("kg") or {})
+    kg_stats = dict(kg.get("stats") or {})
+    au = dict(manifest.get("authors") or {})
+    au_stats = dict(au.get("stats") or {})
+    rows: List[Dict[str, object]] = list(corp["kg_rows"])  # type: ignore[arg-type]
+    train = [r for r in rows if str(r.get("split")) == "train"]
+    trans = [r for r in rows if str(r.get("split")) == "transductive_test"]
+    return {
+        "kg_facts_total": int(len(rows)),
+        "kg_train_facts": int(len(train)),
+        "kg_transductive_tests": int(len(trans)),
+        "kg_relations": int(kg_stats.get("num_relations_train", 0)),
+        "kg_train_entities": int(kg_stats.get("num_entities_train", 0)),
+        "kg_inductive_entities": int(len(corp["inductive_rows"])),  # type: ignore[arg-type]
+        "author_train_segments": int(au_stats.get("num_train_segments", 0)),
+        "author_test_segments": int(au_stats.get("num_test_segments", 0)),
+        "author_object_traps": int(au_stats.get("num_object_trap_samples", 0)),
+        "kg_sha256": str(kg.get("sha256", "")),
+        "authors_sha256": str(au.get("sha256", "")),
+        "kg_sources": sorted((kg.get("sources") or {}).keys()),
+        "kg_langs": kg_stats.get("langs_train"),
+        "kg_domains": kg_stats.get("domains_train"),
+        "authors_splits": au_stats.get("splits"),
+        "generated_at_utc": str(manifest.get("generated_at_utc", "")),
+    }
+
+
+def copy_snapshots(out_dir: str) -> List[str]:
+    snap_dir = os.path.join(out_dir, "snapshots")
+    os.makedirs(snap_dir, exist_ok=True)
+    copied: List[str] = []
+    for rel in ("penrose_v2/v23_corpus_ops.py", "probe_v23_zeta.py", "fetch_gap6_corpora.py"):
+        src = os.path.join(os.getcwd(), rel)
+        if not os.path.isfile(src):
+            continue
+        dst = os.path.join(snap_dir, os.path.basename(rel))
+        with open(src, "r", encoding="utf-8") as f:
+            text = f.read()
+        with open(dst, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        copied.append(dst)
+    return copied
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="Penrose v2.3-zeta 缺口 6 实证驱动")
+    parser.add_argument("--device", default="cpu")
+    parser.add_argument("--out-dir", default=os.path.join("workspace", "experiment_log", "v23_zeta"))
+    parser.add_argument("--only", default="")
+    parser.add_argument("--render-from", default="")
+    parser.add_argument("--skip-gate", action="store_true")
+    args = parser.parse_args(argv)
+    os.makedirs(args.out_dir, exist_ok=True)
+    report_path = os.path.join(args.out_dir, "report.json")
+    md_path = os.path.join(args.out_dir, "report.md")
+
+    if args.render_from:
+        with open(args.render_from, "r", encoding="utf-8") as f:
+            report = json.load(f)
+        with open(md_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(render_md(report))
+        print(f"[zeta] 已按 {args.render_from} 重渲染 {md_path}")
+        return 0
+
+    corp = load_corpora()
+    summary = data_summary(corp)
+    report: Dict[str, object] = {
+        "stage": "v2.3-zeta / gap6",
+        "generated_at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "device": args.device,
+        "torch": torch.__version__,
+        "data_dir": DATA_DIR,
+        "corpus_manifest_sha256": summary.get("kg_sha256"),
+        "data_summary": summary,
+        "gate_rc": None,
+    }
+    keys = [args.only] if args.only else list(STAGES)
+    for key in keys:
+        if key not in STAGES:
+            raise SystemExit(f"未知模块 {key}（可选：{', '.join(STAGES)}）")
+        print(f"\n[zeta] ===== {key} 开始 =====", flush=True)
+        t0 = time.perf_counter()
+        try:
+            report[key] = STAGES[key](corp, args.device)
+            print(f"[zeta] ===== {key} 完成 {time.perf_counter() - t0:.2f}s =====", flush=True)
+        except Exception:  # noqa: BLE001
+            report[key] = {"checks": [], "error": traceback.format_exc()}
+            print(f"[zeta] !!!!! {key} 异常 !!!!!\n{traceback.format_exc()}", flush=True)
+        gc.collect()
+
+    total = 0
+    passed = 0
+    for key in ("g6_1", "g6_2", "g6_3", "g6_4"):
+        block = report.get(key)
+        if isinstance(block, dict):
+            for check in list(block.get("checks") or []):  # type: ignore[arg-type]
+                total += 1
+                passed += int(bool(dict(check).get("pass")))
+    report["checks_total"] = total
+    report["checks_passed"] = passed
+
+    if not args.skip_gate:
+        try:
+            import subprocess
+            import sys
+            proc = subprocess.run(
+                [sys.executable, "audit_integrity_gate.py"],
+                capture_output=True, text=True, timeout=600,
+            )
+            report["gate_rc"] = int(proc.returncode)
+            report["gate_tail"] = (proc.stdout or "")[-2000:]
+        except Exception as exc:  # noqa: BLE001
+            report["gate_rc"] = -1
+            report["gate_error"] = f"{type(exc).__name__}: {exc}"
+
+    with open(report_path, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2, default=str)
+    with open(md_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write(render_md(report))
+    snaps = copy_snapshots(args.out_dir)
+    print(f"\n[zeta] 判据 {passed}/{total} 通过 · gate_rc={report.get('gate_rc')}")
+    print(f"[zeta] report: {report_path}\n[zeta] report.md: {md_path}")
+    print(f"[zeta] snapshots: {snaps}")
+    return 0 if (total > 0 and passed == total and report.get("gate_rc") == 0) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

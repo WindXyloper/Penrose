@@ -1,0 +1,440 @@
+{
+  "generated_at_utc": "2026-12-10T14:36:56Z",
+  "generator": "fetch_gap6_corpora.py (python stdlib only)",
+  "real_corpus_only": true,
+  "kg": {
+    "path": "gap6_kg_real.jsonl",
+    "sha256": "5c8aa068bcfa24313de3f7d7d5592292940e2e95ff8646f160556afeb0d9e37d",
+    "bytes": 297524,
+    "num_rows": 1661,
+    "sources": {
+      "lama_trex": {
+        "relations": {
+          "T-REx/country of citizenship": 70,
+          "T-REx/field of work": 70,
+          "T-REx/genre": 70,
+          "T-REx/instrument": 70,
+          "T-REx/languages spoken, written or signed": 70,
+          "T-REx/native language": 70,
+          "T-REx/occupation": 70,
+          "T-REx/place of birth": 70,
+          "T-REx/place of death": 70,
+          "T-REx/position held": 70,
+          "T-REx/religion": 70,
+          "T-REx/work location": 70
+        },
+        "num_candidate_relations": 41,
+        "shared_subjects_selected": 525,
+        "url": "https://dl.fbaipublicfiles.com/LAMA/data.zip",
+        "has_relation_labels": true
+      },
+      "lama_conceptnet": {
+        "relations": {
+          "ConceptNet/AtLocation": 60,
+          "ConceptNet/CapableOf": 60,
+          "ConceptNet/HasA": 60,
+          "ConceptNet/HasProperty": 60,
+          "ConceptNet/IsA": 60,
+          "ConceptNet/PartOf": 60,
+          "ConceptNet/ReceivesAction": 60,
+          "ConceptNet/UsedFor": 60
+        },
+        "num_candidate_relations": 16,
+        "url": "https://dl.fbaipublicfiles.com/LAMA/data.zip"
+      },
+      "wikidata_sparql": {
+        "endpoint": "https://query.wikidata.org/sparql",
+        "queries": [
+          {
+            "query": "sovereign_state",
+            "class": "wd:Q3624078",
+            "rows": 320,
+            "kept": 318,
+            "sparql": "SELECT ?sLabel ?p ?pLabel ?oLabel WHERE { ?s wdt:P31 wd:Q3624078 . VALUES ?p { wdt:P36 wdt:P37 wdt:P30 wdt:P47 } ?s ?p ?o . FILTER(isIRI(?o)) SERVICE wikibase:label { bd:serviceParam wikibase:language \"zh\". } } LIMIT 320"
+          },
+          {
+            "query": "country",
+            "class": "wd:Q6256",
+            "rows": 260,
+            "kept": 260,
+            "sparql": "SELECT ?sLabel ?p ?pLabel ?oLabel WHERE { ?s wdt:P31 wd:Q6256 . VALUES ?p { wdt:P36 wdt:P37 wdt:P30 } ?s ?p ?o . FILTER(isIRI(?o)) SERVICE wikibase:label { bd:serviceParam wikibase:language \"zh\". } } LIMIT 260"
+          },
+          {
+            "query": "city",
+            "class": "wd:Q515",
+            "rows": 260,
+            "kept": 260,
+            "sparql": "SELECT ?sLabel ?p ?pLabel ?oLabel WHERE { ?s wdt:P31 wd:Q515 . VALUES ?p { wdt:P17 wdt:P30 } ?s ?p ?o . FILTER(isIRI(?o)) SERVICE wikibase:label { bd:serviceParam wikibase:language \"zh\". } } LIMIT 260"
+          },
+          {
+            "query": "animal",
+            "class": "wd:Q729",
+            "rows": 37,
+            "kept": 37,
+            "sparql": "SELECT ?sLabel ?p ?pLabel ?oLabel WHERE { ?s wdt:P31 wd:Q729 . VALUES ?p { wdt:P171 wdt:P31 } ?s ?p ?o . FILTER(isIRI(?o)) SERVICE wikibase:label { bd:serviceParam wikibase:language \"zh\". } } LIMIT 260"
+          }
+        ]
+      }
+    },
+    "stats": {
+      "num_pool_facts": 2141,
+      "num_train_facts": 1593,
+      "num_transductive_test_facts": 68,
+      "num_inductive_entities": 40,
+      "num_relations_train": 26,
+      "relations_train": {
+        "ConceptNet/AtLocation": 55,
+        "ConceptNet/CapableOf": 50,
+        "ConceptNet/HasA": 57,
+        "ConceptNet/HasProperty": 55,
+        "ConceptNet/IsA": 55,
+        "ConceptNet/PartOf": 57,
+        "ConceptNet/ReceivesAction": 50,
+        "ConceptNet/UsedFor": 59,
+        "T-REx/country of citizenship": 70,
+        "T-REx/field of work": 65,
+        "T-REx/genre": 68,
+        "T-REx/instrument": 68,
+        "T-REx/languages spoken, written or signed": 69,
+        "T-REx/native language": 68,
+        "T-REx/occupation": 69,
+        "T-REx/place of birth": 69,
+        "T-REx/place of death": 67,
+        "T-REx/position held": 68,
+        "T-REx/religion": 69,
+        "T-REx/work location": 65,
+        "http://www.wikidata.org/prop/direct/P17": 70,
+        "http://www.wikidata.org/prop/direct/P30": 70,
+        "http://www.wikidata.org/prop/direct/P31": 35,
+        "http://www.wikidata.org/prop/direct/P36": 48,
+        "http://www.wikidata.org/prop/direct/P37": 47,
+        "http://www.wikidata.org/prop/direct/P47": 70
+      },
+      "num_entities_train": 1049,
+      "num_multi_attribute_entities": 108,
+      "entity_degree": {
+        "min": 1,
+        "median": 1,
+        "p95": 2,
+        "max": 15
+      },
+      "answer_degree": {
+        "min": 1,
+        "median": 1,
+        "p95": 6,
+        "max": 75
+      },
+      "domains_train": {
+        "commonsense": 438,
+        "fold_0": 133,
+        "fold_1": 405,
+        "fold_2": 138,
+        "geography_org": 305,
+        "taxonomy_role": 174
+      },
+      "langs_train": {
+        "en": 1253,
+        "zh": 340
+      },
+      "holdout_ratio": 0.0409,
+      "leakage_transductive_keys_in_train": 0,
+      "leakage_inductive_entities_in_train": 0
+    },
+    "raw_samples": [
+      {
+        "subject": "fox",
+        "relation": "ConceptNet/AtLocation",
+        "object": "england"
+      },
+      {
+        "subject": "horse",
+        "relation": "ConceptNet/AtLocation",
+        "object": "Michigan"
+      },
+      {
+        "subject": "marmot",
+        "relation": "ConceptNet/AtLocation",
+        "object": "pyrenees"
+      },
+      {
+        "subject": "hill",
+        "relation": "ConceptNet/AtLocation",
+        "object": "countryside"
+      }
+    ]
+  },
+  "kg_inductive": {
+    "path": "gap6_kg_inductive.jsonl",
+    "sha256": "49888103d4b6de933ae9210849d8b7e97e1cd39cbb1dbe004ce7791e4392146a",
+    "num_rows": 40
+  },
+  "authors": {
+    "path": "gap6_authors_real.jsonl",
+    "sha256": "1b4801c28def65630b3c758929a717b0bb69f263377e3af1ad1b26b72a085c04",
+    "bytes": 198972,
+    "num_rows": 182,
+    "stats": {
+      "authors": [
+        "朱自清",
+        "老舍",
+        "鲁迅"
+      ],
+      "splits": {
+        "朱自清": {
+          "train_works": [
+            "中國文評流別述略",
+            "歐遊雜記/德瑞司登",
+            "读《心病》",
+            "我所見的葉聖陶",
+            "歌謠里的重疊",
+            "是嘍嘛",
+            "什麼是文學的“生路”？",
+            "生活方法論",
+            "聞一多先生怎樣走著中國文學的道路",
+            "“海阔天空”与“古今中外”",
+            "人話",
+            "沉默",
+            "歐遊雜記/滂卑故城",
+            "《老张的哲学》与《赵子曰》",
+            "論詩學門徑",
+            "《山野掇拾》",
+            "倫敦雜記/文人宅",
+            "哀韋杰三君",
+            "《語文影及其他》自序",
+            "歷史在戰鬥中",
+            "潭柘寺戒壇寺",
+            "詩與話",
+            "魯迅先生的中國語文觀",
+            "禪家的語言",
+            "經典常談/三禮第五",
+            "魯迅先生的雜感",
+            "修辭學的比興觀",
+            "歐遊雜記/羅馬",
+            "陶詩的深度",
+            "話中有鬼"
+          ],
+          "test_works": [
+            "冬天",
+            "語文學常談",
+            "說夢",
+            "歐遊雜記/序",
+            "日常生活的詩",
+            "短長書",
+            "動亂時代",
+            "倫敦雜記/加爾東尼市場",
+            "歐遊雜記/瑞士",
+            "《子恺漫画》代序"
+          ],
+          "train_segments": 60,
+          "test_segments": 20,
+          "works_disjoint": true,
+          "status": "ok"
+        },
+        "老舍": {
+          "train_works": [
+            "悼念罗常培先生",
+            "梅兰芳同志千古"
+          ],
+          "test_works": [],
+          "train_segments": 10,
+          "test_segments": 0,
+          "works_disjoint": true,
+          "status": "insufficient"
+        },
+        "鲁迅": {
+          "train_works": [
+            "在酒樓上",
+            "祝福",
+            "集外集拾遺",
+            "阿長與《山海經》",
+            "朝花夕拾/後記",
+            "藤野先生",
+            "長明燈",
+            "野艸",
+            "无常",
+            "弟兄",
+            "傷逝 (魯迅)",
+            "從百草園到三味書屋",
+            "范愛農",
+            "二心集",
+            "現代日本小說集",
+            "二十四孝圖",
+            "墳",
+            "五猖會",
+            "集外集拾遺補編",
+            "孤獨者",
+            "離婚",
+            "高老夫子"
+          ],
+          "test_works": [
+            "示衆",
+            "華蓋集",
+            "朝花夕拾/小引",
+            "幸福的家庭",
+            "父亲的病",
+            "狗·猫·鼠",
+            "肥皂",
+            "琐记"
+          ],
+          "train_segments": 60,
+          "test_segments": 20,
+          "works_disjoint": true,
+          "status": "ok"
+        }
+      },
+      "num_genuine_segments": 170,
+      "num_train_segments": 130,
+      "num_test_segments": 40,
+      "num_object_trap_samples": 12,
+      "author_name_occurrences_total": 0,
+      "dropped_for_name_or_title": 120,
+      "dropped_duplicate_segments": 0,
+      "unique_segment_hashes": 651,
+      "stop_char_proxy_top80": "是的一不有在了這人也我大他說來而得但到還多自就個可以然地時著們只上子為那中去生都要看些便出所之和又想能過起下好家小已很樣道面知己於沒無卻因事後見前年如裡天意用似",
+      "exclusive_bigram_counts": {
+        "朱自清": 0,
+        "老舍": 58,
+        "鲁迅": 0
+      },
+      "exclusive_bigram_samples": {
+        "朱自清": [],
+        "老舍": [
+          "莘田",
+          "学习",
+          "独立",
+          "时候",
+          "政治",
+          "社会",
+          "势力",
+          "舞台",
+          "朝鲜",
+          "放后",
+          "这样",
+          "学校"
+        ],
+        "鲁迅": []
+      },
+      "num_works_disjoint_violations": 0,
+      "pages": [
+        {
+          "author": "鲁迅",
+          "index_page": "作者:魯迅",
+          "categories": [
+            "Category:吶喊",
+            "Category:彷徨",
+            "Category:野草",
+            "Category:朝花夕拾"
+          ],
+          "num_pages": 30,
+          "num_work_units": 30,
+          "sample_titles": [
+            "二十四孝圖",
+            "二心集",
+            "五猖會",
+            "傷逝 (魯迅)",
+            "在酒樓上",
+            "墳",
+            "孤獨者",
+            "幸福的家庭",
+            "弟兄",
+            "從百草園到三味書屋",
+            "无常",
+            "朝花夕拾/小引",
+            "朝花夕拾/後記",
+            "父亲的病",
+            "狗·猫·鼠",
+            "現代日本小說集",
+            "琐记",
+            "示衆",
+            "祝福",
+            "肥皂",
+            "范愛農",
+            "華蓋集",
+            "藤野先生",
+            "野艸",
+            "長明燈"
+          ]
+        },
+        {
+          "author": "朱自清",
+          "index_page": "作者:朱自清",
+          "categories": [],
+          "num_pages": 40,
+          "num_work_units": 40,
+          "sample_titles": [
+            "“海阔天空”与“古今中外”",
+            "《子恺漫画》代序",
+            "《山野掇拾》",
+            "《老张的哲学》与《赵子曰》",
+            "《語文影及其他》自序",
+            "中國文評流別述略",
+            "人話",
+            "什麼是文學的“生路”？",
+            "修辭學的比興觀",
+            "倫敦雜記/加爾東尼市場",
+            "倫敦雜記/文人宅",
+            "冬天",
+            "動亂時代",
+            "哀韋杰三君",
+            "我所見的葉聖陶",
+            "日常生活的詩",
+            "是嘍嘛",
+            "歌謠里的重疊",
+            "歐遊雜記/序",
+            "歐遊雜記/德瑞司登",
+            "歐遊雜記/滂卑故城",
+            "歐遊雜記/瑞士",
+            "歐遊雜記/羅馬",
+            "歷史在戰鬥中",
+            "沉默"
+          ]
+        },
+        {
+          "author": "老舍",
+          "index_page": "作者:老舍",
+          "categories": [],
+          "num_pages": 2,
+          "num_work_units": 2,
+          "sample_titles": [
+            "悼念罗常培先生",
+            "梅兰芳同志千古"
+          ]
+        }
+      ]
+    },
+    "raw_samples": [
+      {
+        "author": "朱自清",
+        "text": "我想，他若舉《野叟曝言》裡的文素臣，《九尾龜》裡的章秋谷，當更適宜，因為這兩個都是文武全才！好一個文武“全”才！這“全”字兒竟成了“國民之公毒”！我們自古就有那“博學無所成名”的“大成至聖先師”，又有“一物不知，儒者之恥”的傳統的教訓，還有那“談天雕龍”的鄒衍之流，所以流風餘韻，扇播至今；大家變本加厲，以為凡是大好老必“上知天文，下識地理”，而“中學為體，西學為用”便是這大好老的另一面。“籠統”固然是“全”，“鉤通”“調和”也正是“全”呀！“全”來“全”去，“全”得烏煙瘴氣，一塌糊塗！你瞧西洋人便聰明多了，他們悄悄地將“全知”“全能”送給上帝，決不想自居“全”名；所以處處“算帳”，刀刀見血，一點兒不含糊！——他們不懂得那八面玲瓏的勁兒！但是王爾德也說過一句話，貌似我們的公毒而實非；他要“吃盡地球花園裡的果子”"
+      },
+      {
+        "author": "朱自清",
+        "text": "…（一九一八……）第一段“本土文化中心的摶成”，最顯著的標識是仰韶文化（新石器時代）的陶器花紋變為殷周的銅器花紋，以及農業的興起等。第三大期“思想的奇葩”，指的散文時代。第六大期“不同型的餘勢發展”，指的詩中的“更多樣性與更參差的情調與觀念”，以及“散文復興與詩的散文化”等。第四段的“大循環”，指的回到大眾。第一第二大期是本土文化的東西交流時代，以後是南北交流時代。這中間發展的“二大原則”，是上文提到的“外來影響”和“民間影響”；而最終的發展是“世界性的趨勢”。——這就是聞先生計畫著創造著的中國文學史的輪廓。假如有機會讓他將這個大綱重寫一次，他大概還要修正一些，補充一些。"
+      },
+      {
+        "author": "朱自清",
+        "text": "，寫的也就是他自己！他自己說得好：我本想儘量掇拾山野風味的，不知不覺的掇拾了許多掇拾者自己。（原書二六一頁。）但可愛的正是這個“自己”，可貴的也正是這個“自己！”孫先生自己說這本書是記述“人類的大生命分配於他的式樣”的，我們且來看看他的生命究竟是什麼式樣？世界上原有兩種人：一種是大刀闊斧的人，一種是細針密線的人。前一種人真是一把“刀”，一把斬亂麻的快刀！什麼糾紛，什麼葛藤，到了他手裡，都是一刀兩斷！——正眼也不去瞧，不用說靠他理紛解結了！他行事只看准幾條大幹，其餘的萬千枝葉，都一掃個精光；所謂“擒賊必擒王”，也所謂“以不了了之”！英雄豪傑是如此辦法：他們所圖遠大，是不屑也無暇顧念那些瑣細的節目！蠢漢笨伯也是如此辦法，他們卻只圖省事！"
+      }
+    ],
+    "trap_samples": [
+      {
+        "author": "朱自清",
+        "true_style_author": "朱自清",
+        "injected_object_donor_author": "老舍",
+        "text": "他們說語言文字是多義的。每句話有幾層意思，叫做多義。唐代的皎然的《詩式》裡說詩有幾重旨，幾重旨就是幾層意思。宋代朱熹也說看詩文不但要識得文義，還要識得意思好處。這也就是“躲开的意思”或“字裡行間的意思”，都可以叫做多義。瑞恰慈也正是從研究現代詩而悟到多義的作用。他說語言文字的意義有四層：一是文義，就是字面的意思。二是情感，就是梁同志先生說的“筆鋒行旅情感”的情感。三是口氣，好比公文裡上行平行下行的口氣。四是用意，一是一，二是二是一種用意，指桑駡槐，言在此而意在彼，又是一種用意。他從現代詩下手，是因為現代詩號稱難懂，而難懂的緣故就因為一般讀者不能辨別這四層意義，不明白語言文字是多義的。他卻不限於說詩，而擴展到一般語言文字的作用。"
+      },
+      {
+        "author": "朱自清",
+        "true_style_author": "朱自清",
+        "injected_object_donor_author": "老舍",
+        "text": "我不歡喜玩意兒。”買點紀念品而還要考較用處。此君真美國得可以了。從交湖可以乘車上少婦峰，路上要換兩次車。在老台勃魯能养成山電車，就是下面帶齒輪的。這兒到萬根，景致最好看。車子慢慢爬上去，喜爱展開一片热泪與平陸，寬曠到一眼望不盡。坐在車中，不知道車子如何爬法；卻看那邊山上也有一條陡峻的軌道，也有車子在上面爬著，就像一隻甲蟲。到萬格那爾勃可見冰川，在太陽裡亮晶晶的。到小夏代格再換車，軌道中間裝上一排鐵鉤子，與車底下的齒輪好咬得更緊些。這條路直通到少婦峰前頭，差不多整個兒是隧道；因為山上滿積著雪，不得不打山肚裡穿過去。這條路是歐洲最高的鐵路，費了十四年工夫才造好，要算近代頂偉大的工程了。"
+      },
+      {
+        "author": "朱自清",
+        "true_style_author": "朱自清",
+        "injected_object_donor_author": "老舍",
+        "text": "這本小書是二十一年五月六日的遊蹤。這兩個月走了五國，十二個地方。巴黎待了三禮拜，柏林兩禮拜，別處沒有待過三天以上；不用說都只是走馬觀花罷了，其中佛羅倫司，羅馬兩處，因為趕船，慌慌張張，多半坐在美國運通公司的大汽車裡看的。大汽車轉彎抹角，繞得你昏这样腦，辨不出方向；雖然晚上可以回旅館細細查看地圖，但已經隔了一層，不像自己慢慢摸索或跟著朋友們走那与莘切有味了。滂卑故城也是匆忙裡讓一個俗透了的引導人領著胡亂走了一下午。巴黎看得比較細，一來日子多，二來朋友多；但是盧佛宮去了三回，還只看了一犄角。在外國遊覽，哪怕氣有熟朋友樂意陪著你，不然，帶著一張適用的地圖適用的指南，不計較時日，也不難找到些古跡名勝。"
+      }
+    ]
+  }
+}
