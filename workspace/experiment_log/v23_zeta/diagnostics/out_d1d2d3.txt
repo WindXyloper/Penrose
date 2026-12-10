@@ -1,0 +1,28 @@
+D1: raw=1593 canonical=1593 entity_coords=1049
+D1: distinct u=1119  u with >1 distinct v = 81  constraints involved = 213 / 1593 (0.1337)
+D1: irreducible conflict count (Σ(|V_u|-1)) = 132 ⇒ rel_err 下界 ≈ 0.2879
+D1: entities=1049  max facts per entity=15  entities with >1 fact=436
+D2: num_packets=49 weights=(98, 1024) kappa=(49, 1024) reported_scale_mass={'micro': 0.0, 'meso': 0.0, 'macro': 0.0, 'bus': 0.0, 'total': 0.0, 'style_ratio': 0.0, 'micro_ratio': 0.0}
+D2: rows[0:m] |W|sum=29890.0901
+D2: rows[m:2m] |W|sum=0.0000
+D2: all |W|sum=29890.0901
+D2: per_dim sum=0.000000 max=0.000000 nonzero=0
+D2: scale micro [0,320) |W|sum=17633.8358 locked_sum=0.000000
+D2: scale meso [320,704) |W|sum=7543.7787 locked_sum=0.000000
+D2: scale macro [704,960) |W|sum=4712.4756 locked_sum=0.000000
+D2: bus [960,1024) |W|sum=0.0000 locked_sum=0.000000
+D2: atom[0] tag=micro/doc|10.5 axes=4 scales=['micro'] |W|[masked]=0.000000
+D2: atom[1] tag=micro/doc|10.5 axes=4 scales=['micro'] |W|[masked]=0.000000
+D2: atom[2] tag=micro/doc|10.5 axes=4 scales=['micro'] |W|[masked]=0.000000
+D2: atom[3] tag=micro/doc|10.5 axes=4 scales=['micro'] |W|[masked]=0.000000
+D2: atom[4] tag=micro/doc|10.5 axes=4 scales=['micro'] |W|[masked]=0.000000
+D2: atom[5] tag=micro/doc|10.5 axes=4 scales=['micro'] |W|[masked]=0.000000
+D3: obs sums=[1536.0, 1536.0, 1536.0, 1536.0, 1536.0, 1536.0]
+D3: obs pairwise max|Δ|=[0.0, 0.0, 0.0, 0.0, 0.0]
+D3: style_target[朱自清] sum=1536.00 support=32
+D3: style_target[老舍] sum=1536.00 support=32
+D3: style_target[鲁迅] sum=1536.00 support=32
+D3: author_coord[朱自清]=[-96, -96, 0, 0]
+D3: author_coord[老舍]=[-32, -96, 0, 0]
+D3: author_coord[鲁迅]=[32, -96, 0, 0]
+D3: invert(sample0) decoded=老舍 energy=73728.000000 -> 0.053199 disp=41.1121

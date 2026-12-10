@@ -1,0 +1,18 @@
+num_train_facts=1593  TEXT_DIM=1024
+=== H1: l1_group 扫描（G6-1 编译，唯一变量） ===
+l1_group=0.0500  rel_err=0.811435  max_comp_rel_err=0.962800  atoms=931 alive=356 constraints=1119 components=26 max_comp_atoms=291 by_path={'dense': 25, 'sparse': 1}
+l1_group=0.0100  rel_err=0.796959  max_comp_rel_err=0.962800  atoms=931 alive=554 constraints=1119 components=26 max_comp_atoms=291 by_path={'dense': 25, 'sparse': 1}
+l1_group=0.0020  rel_err=0.794505  max_comp_rel_err=0.962800  atoms=931 alive=779 constraints=1119 components=26 max_comp_atoms=291 by_path={'dense': 25, 'sparse': 1}
+l1_group=0.0000  rel_err=0.794495  max_comp_rel_err=0.962800  atoms=931 alive=920 constraints=1119 components=26 max_comp_atoms=291 by_path={'dense': 25, 'sparse': 1}
+=== H2: 文本场 ===
+num_atoms_total=49 exact_zero=10 alive=39 rel_err=0.660181 components=1 scale_mass={'micro': 0.0, 'meso': 0.0, 'macro': 0.0, 'bus': 0.0, 'total': 0.0, 'style_ratio': 0.0, 'micro_ratio': 0.0}
+atom_tags={'macro::朱自清|10.5': (1, 0), 'macro::朱自清|5.5': (1, 0), 'macro::鲁迅|10.5': (5, 1), 'macro::鲁迅|5.5': (5, 1), 'meso+macro::朱自清|10.5': (1, 0), 'meso+macro::朱自清|5.5': (1, 0), 'meso+macro::鲁迅|10.5': (5, 0), 'meso+macro::鲁迅|5.5': (5, 0), 'micro/doc|10.5': (37, 37)}
+layer num_packets=49 weights.shape=(98, 1024) |W|sum=29890.090095 kappa.shape=(49, 1024) kappa.min=0.0000 kappa.max=10.5000 frac(kappa>0)=0.0038 frac(clamp>0)=0.0038
+Traceback (most recent call last):
+  File "F:\Penrose\workspace\z_diag_zeta.py", line 146, in <module>
+    main()
+  File "F:\Penrose\workspace\z_diag_zeta.py", line 139, in main
+    h2_text_layer()
+  File "F:\Penrose\workspace\z_diag_zeta.py", line 107, in h2_text_layer
+    by_scale[tag] = by_scale.get(tag, 0.0) + float(per_atom[i])
+IndexError: index 49 is out of bounds for dimension 0 with size 49

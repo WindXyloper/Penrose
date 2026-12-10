@@ -1,0 +1,29 @@
+[zeta-fetch] 目标目录: F:\Penrose\workspace\datasets\gap6_real_json
+[kg] LAMA/T-REx: 840 条, 关系 12 (候选 41, 复用实体 525)
+[kg] LAMA/ConceptNet: 480 条, 关系 8 (候选 16)
+[kg] wikidata sovereign_state: rows=320 kept=318
+[kg] wikidata country: rows=260 kept=260
+[kg] wikidata city: rows=260 kept=260
+[kg] wikidata animal: rows=37 kept=37
+[kg] Wikidata zh: 875 条
+[kg] 合计原始三元组 2195 条 / 关系 27
+[authors] 鲁迅: pages=15 units=15
+[zeta-fetch] 目标目录: F:\Penrose\workspace\datasets\gap6_real_json
+[kg] LAMA/T-REx: 840 条, 关系 12 (候选 41, 复用实体 525)
+[kg] LAMA/ConceptNet: 480 条, 关系 8 (候选 16)
+[kg] wikidata sovereign_state: rows=320 kept=318
+[kg] wikidata country: rows=260 kept=260
+[kg] wikidata city: rows=260 kept=260
+[kg] wikidata animal: rows=37 kept=37
+[kg] Wikidata zh: 875 条
+[kg] 合计原始三元组 2195 条 / 关系 27
+[authors] 鲁迅: pages=30 units=30
+[authors] 朱自清: pages=40 units=40
+[authors] 老舍: pages=2 units=2
+
+[zeta-fetch] 完成
+  KG     : 1661 行 -> F:\Penrose\workspace\datasets\gap6_real_json\gap6_kg_real.jsonl
+           训练 1593 / 留出 68 / 冷启动实体 40 / 关系 26 / 实体 1049
+  作者   : 182 行 -> F:\Penrose\workspace\datasets\gap6_real_json\gap6_authors_real.jsonl
+           训练 130 / 测试 40 / 陷阱 12 / 名字出现 0
+  manifest: F:\Penrose\workspace\datasets\gap6_real_json\manifest.json

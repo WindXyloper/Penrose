@@ -1,0 +1,137 @@
+=== g6_1 (97.00s) ===
+[PASS] g6_1_real_corpus_verified_no_leakage
+    kg_sha256 = "5c8aa068bcfa24313de3f7d7d5592292940e2e95ff8646f160556afeb0d9e37d"
+    leakage_inductive_entities_in_train = 0
+    leakage_transductive_keys_in_train = 0
+    num_facts_total = 1661
+    num_inductive_entities = 40
+    num_relations = 26
+    num_train_entities = 1049
+    num_train_facts = 1593
+    num_transductive_tests = 68
+    source_stats = {"relations_train": {"ConceptNet/AtLocation": 55, "ConceptNet/CapableOf": 50, "ConceptNet/HasA": 57, "ConceptNet/HasProperty": 55, "ConceptNet/IsA": 55, "ConceptNet/PartOf": 57, "ConceptNet/ReceivesAction": 50, "ConceptNet/UsedFor": 59, "T-REx/country of citizenship": 70, "T-REx/field of work": 65, "T-REx/genre": 68, "T-REx/instrument": 68, "T-REx/languages spoken, written or signed": 69, "T-REx/native language": 68, ...
+[FAIL] g6_1_atlas_compile_exact_and_fast
+    atlas_forward_seconds = 0.052957900000365044
+    atlas_vs_dense_max_abs_diff = 5.329070518200751e-15
+    components_by_path = {"dense": 25, "sparse": 1}
+    dense_forward_seconds = 0.1714916999999332
+    em_round_accepted = []
+    fit_seconds = 25.55847900000026
+    max_component_atoms = 291
+    max_component_rel_err = 0.9628001490362006
+    num_alive = 356
+    num_atoms = 931
+    num_components = 26
+    num_constraints = 1119
+    num_probe_queries = 68
+    rel_err = 0.8114347117394346
+    round_rel_err = [0.8114347117394346]
+    speedup = 3.2382647347940736
+    timings_first_compile = {"seconds_observations": 0.2828185999997004, "seconds_candidates": 2.3516484000001583, "seconds_solve": 13.053765800000292, "seconds_atlas": 0.21582719999969413}
+[FAIL] g6_1_transductive_generalization_beats_baselines
+    authored_top3 = "Top-3 按候选答案码的 L2 排名实测（同一 delta，零额外推理）。"
+    candidate_limit_per_relation = 256
+    improvement_over_majority = -0.27941176470588236
+    majority_baseline_top1 = 0.3088235294117647
+    max_abs_diff_dense_vs_atlas = 0.0
+    memorization_baseline_top1 = 0.0
+    num_tests = 68
+    per_relation = {"ConceptNet/AtLocation": {"accuracy": 0.0, "num_tests": 1}, "ConceptNet/CapableOf": {"accuracy": 0.0, "num_tests": 2}, "ConceptNet/ReceivesAction": {"accuracy": 0.0, "num_tests": 1}, "ConceptNet/UsedFor": {"accuracy": 0.0, "num_tests": 1}, "T-REx/field of work": {"accuracy": 0.0, "num_tests": 1}, "T-REx/genre": {"accuracy": 0.0, "num_tests": 1}, "T-REx/instrument": {"accuracy": 0.0, "num_tests": 1}, "T-REx/position  ...
+    top1 = 0.029411764705882353
+    top3 = 0.47058823529411764
+    vacuum_rejection_ratio = 0.0
+[FAIL] g6_1_inductive_coldstart_s3_generalization
+    improvement_over_majority = 0.0392156862745098
+    majority_baseline_top1 = 0.0392156862745098
+    num_inductive_entities = 40
+    num_inductive_queries = 51
+    refined_sample = [{"entity": "荷蘭", "relation": "http://www.wikidata.org/prop/direct/P36", "gold": "阿姆斯特丹", "decoded_refined": "努瓦克肖特", "energy_init": 9964.55544515925, "energy_final": 11593.997999291827, "displacement_norm": 448.5172072532519}, {"entity": "利比亞", "relation": "http://www.wikidata.org/prop/direct/P30", "gold": "非洲", "decoded_refined": "<VACUUM>", "energy_init": 10393.588954698382, "energy_final": 11634.397604053147, "di ...
+    s3_api_vs_manual_agreement = 1.0
+    top1 = 0.0784313725490196
+    top3 = 0.2549019607843137
+[FAIL] g6_1_versioned_semilattice_and_hoax_debunking
+    hoax = {"suspicious": {"modules": ["S_hoax"], "num_facts": 16, "external_support_ratio": 0.0, "island_vacuum_ratio": 0.125, "mean_contradiction_energy": 172115098.5787345, "cross_graph_conflict_energy": 0.0, "num_known_entities": 0}, "control": {"modules": ["commonsense"], "num_facts": 438, "external_support_ratio": 0.0, "island_vacuum_ratio": 0.6301369863013698, "mean_contradiction_energy": 13857.777184115726, "cross_graph ...
+    hoax_facts_sample = [["Achille Campanile", "T-REx/languages spoken, written or signed", "Armenian"], ["Adam Carolla", "T-REx/field of work", "Buddhism"], ["Agnieszka Osiecka", "T-REx/country of citizenship", "Argentina"], ["Agobard", "T-REx/place of birth", "Afghanistan"], ["<FAKE_ENTITY_0>", "ConceptNet/AtLocation", "<FAKE_ENTITY_1>"], ["<FAKE_ENTITY_0>", "ConceptNet/CapableOf", "<FAKE_ENTITY_2>"]]
+    hoax_seconds = 8.133683900000506
+    num_hoax_facts = 16
+    version = {"domains": ["commonsense", "fold_1"], "self_contained": true, "untouched_component_max_abs_diff": 0.0, "unmount_rollback_max_abs_diff": 0.0, "reverse_order_max_abs_diff": 48.02393324257041, "touched_component_delta_norm": 1076.1819491694273, "num_components_after_first_mount": 8, "num_components_after_second_mount": 18, "num_components_after_unmount": 8, "wall_seconds": 2.023343400000158}
+
+=== g6_2 (15.00s) ===
+[PASS] g6_2_multiscale_group_l1_apoptosis
+    apoptosis_ratio = 0.20408163265306123
+    num_alive = 39
+    num_atoms_exact_zero = 10
+    num_atoms_total = 49
+[PASS] g6_2_multiscale_beats_single_scale
+    single_scale_accuracies = {"micro_only": 0.4, "meso_only": 0.0, "macro_only": 0.075}
+    unified_accuracy = 0.45
+[PASS] g6_2_atlas_exact_on_multiscale_text
+    atlas_max_abs_diff = 1.4210854715202004e-14
+    max_component_atoms = 44
+    num_components = 1
+    text_dim = 1024
+
+=== g6_3 (17.98s) ===
+[PASS] g6_3_zero_author_name_leakage
+    author_name_occurrences_total = 0
+    authors_sha256 = "1b4801c28def65630b3c758929a717b0bb69f263377e3af1ad1b26b72a085c04"
+    num_object_trap_samples = 12
+    num_test_segments = 40
+    num_train_segments = 130
+    num_works_disjoint_violations = 0
+    splits = {"朱自清": {"train_works": ["中國文評流別述略", "歐遊雜記/德瑞司登", "读《心病》", "我所見的葉聖陶", "歌謠里的重疊", "是嘍嘛", "什麼是文學的“生路”？", "生活方法論", "聞一多先生怎樣走著中國文學的道路", "“海阔天空”与“古今中外”", "人話", "沉默", "歐遊雜記/滂卑故城", "《老张的哲学》与《赵子曰》", "論詩學門徑", "《山野掇拾》", "倫敦雜記/文人宅", "哀韋杰三君", "《語文影及其他》自序", "歷史在戰鬥中", "潭柘寺戒壇寺", "詩與話", "魯迅先生的中國語文觀", "禪家的語言", "經典常談/三禮第五", "魯迅先生的雜感", "修辭學的比興觀", "歐遊雜記/羅馬", "陶詩的深度", "話中有鬼"], "test_works": ["冬天", "語文學常談", "說夢", "歐遊雜記/序", "日常生活的詩", "短長書", ...
+[FAIL] g6_3_unseen_work_style_attribution
+    accuracy = 0.45
+    luxun_label = "鲁迅"
+    luxun_recall = 0.55
+    num_test_docs = 40
+    per_class_recall = {"朱自清": 0.35, "鲁迅": 0.55}
+    random_baseline = 0.3333333333333333
+[FAIL] g6_3_style_unbound_from_objects
+    micro_ratio = 0.22516698699297216
+    num_object_misled = 8
+    num_object_traps = 12
+    object_trap_accuracy = 0.3333333333333333
+    scale_mass = {"micro": 6730.261527703418, "meso": 0.0, "macro": 23159.828567579872, "bus": 0.0, "total": 29890.09009528329, "style_ratio": 0.7748330130070279, "micro_ratio": 0.22516698699297216}
+    style_ratio_meso_macro = 0.7748330130070279
+[FAIL] g6_3_bidirectional_gravitational_inversion
+    accuracy = 0.0
+    coord_nearest_accuracy = 0.0
+    forward_field = {"num_authors": 3, "num_atoms": 6, "num_alive": 6, "rel_err": 1.0000000827403709e-10, "max_component_rel_err": 1.000000082740371e-10, "num_components": 6, "input_breakdown": {"field_dim": 48, "entity_dims": [0, 31], "bus_dims": [32, 47], "text_feature_axes_in_input": 0, "text_dim_outside": 1024, "style_signature_dims": [0, 31]}}
+    mean_displacement_norm = 41.11214581734636
+    mean_energy_final = 0.05319862881901699
+    mean_energy_init = 73728.0
+    mean_energy_ratio = 7.215525827232122e-07
+    num_tests = 40
+    sample = [{"gold": "朱自清", "decoded": "老舍", "energy_init": 73728.0, "energy_final": 0.053198628819017046, "stage_energies": [109.31669529595628, 0.3086981384113063, 0.053198628819017046], "nearest_coord_author": "老舍"}, {"gold": "朱自清", "decoded": "老舍", "energy_init": 73728.0, "energy_final": 0.053198628819017046, "stage_energies": [109.31669529595628, 0.3086981384113063, 0.053198628819017046], "nearest_coord_author": "老舍"}, {"g ...
+
+=== g6_4 (10.97s) ===
+[PASS] g6_4_json_wrapper_content_invariance
+    accuracy_drop = 0.025000000000000022
+    agreement_json_simple_vs_plain = 0.95
+    json_simple_accuracy = 0.475
+    max_field_abs_diff = 17.369810667496004
+    mean_field_rel_drift = 1012741193759.5446
+    num_docs = 40
+    plain_accuracy = 0.5
+[FAIL] g6_4_adversarial_json_header_immunity
+    agreement_json_nested_adv = 0.625
+    agreement_xml_log = 0.525
+    max_field_abs_diff_json_nested = 60.80074975049445
+    max_field_abs_diff_xml_log = 56.4322491998605
+    mean_field_rel_drift_json_nested = 5669862525033.797
+    mean_field_rel_drift_xml_log = 10459253873378.863
+    misled_ratio_json_nested = 0.025
+    misled_ratio_xml_log = 0.125
+    num_docs = 40
+    num_misled_json_nested = 1
+    num_misled_xml_log = 5
+[FAIL] g6_4_zero_filter_format_awareness
+    field_stats = {"num_atoms": 51, "num_alive": 41, "rel_err": 0.7114566665732351, "apoptosis_ratio": 0.19607843137254902}
+    format_accuracy = 0.63125
+    format_atlas_max_abs_diff = 7.105427357601002e-15
+    num_items = 160
+    per_class_recall = {"JSON_NESTED": 0.975, "JSON_SIMPLE": 0.45, "PLAIN": 0.1, "XML_LOG": 1.0}
+    readout_note = "PLAIN 由查询总线上的**严格真空**读出（零外壳证据），JSON/XML/NESTED 由各自外壳波包正向读出；全部使用同一批已编码 z（零重新编码）。"
+    vacuum_ratio_plain = 0.1
+

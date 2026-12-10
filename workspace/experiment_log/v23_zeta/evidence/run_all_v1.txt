@@ -1,0 +1,26 @@
+
+[zeta] ===== g6_1 开始 =====
+[zeta] ===== g6_1 完成 110.61s =====
+
+[zeta] ===== g6_2 开始 =====
+[zeta] ===== g6_2 完成 19.80s =====
+
+[zeta] ===== g6_3 开始 =====
+[zeta] ===== g6_3 完成 22.24s =====
+
+[zeta] ===== g6_4 开始 =====
+[zeta] ===== g6_4 完成 13.63s =====
+Exception in thread Thread-1 (_readerthread):
+Traceback (most recent call last):
+  File "E:\miniconda\envs\NNpython\lib\threading.py", line 1016, in _bootstrap_inner
+    self.run()
+  File "E:\miniconda\envs\NNpython\lib\threading.py", line 953, in run
+    self._target(*self._args, **self._kwargs)
+  File "E:\miniconda\envs\NNpython\lib\subprocess.py", line 1515, in _readerthread
+    buffer.append(fh.read())
+UnicodeDecodeError: 'gbk' codec can't decode byte 0xaa in position 32: illegal multibyte sequence
+
+[zeta] 判据 6/15 通过 · gate_rc=0
+[zeta] report: workspace\experiment_log\v23_zeta\report.json
+[zeta] report.md: workspace\experiment_log\v23_zeta\report.md
+[zeta] snapshots: ['workspace\\experiment_log\\v23_zeta\\snapshots\\v23_corpus_ops.py', 'workspace\\experiment_log\\v23_zeta\\snapshots\\probe_v23_zeta.py', 'workspace\\experiment_log\\v23_zeta\\snapshots\\fetch_gap6_corpora.py']

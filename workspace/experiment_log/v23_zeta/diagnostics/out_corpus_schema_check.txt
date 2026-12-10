@@ -1,0 +1,23 @@
+kg keys: ['domain', 'lang', 'object', 'relation', 'source', 'split', 'subject']
+kg split: {'train': 1593, 'transductive_test': 68}
+kg domain: {'commonsense': 443, 'taxonomy_role': 174, 'fold_0': 135, 'fold_1': 410, 'fold_2': 138, 'geography_org': 361}
+kg lang: {'en': 1265, 'zh': 396}
+train=1593 trans=68 rels=26 ents=1049
+multi-valued (s,r) keys in train: 84
+trans rows with subject seen in train: 68 / 68
+trans rows with (s,r) seen in train: 0 / 68
+ind keys: ['context_facts', 'entity', 'query_facts']
+ind rows: 40 ctx_len={2: 16, 4: 18, 3: 6} q_len={1: 29, 2: 11}
+ind entities=40 overlap_with_train=0
+auth keys: ['author', 'cjk_len', 'id', 'kind', 'source', 'split', 'text', 'work']
+auth kind: {'genuine': 170, 'object_trap': 12}
+auth split: {'train': 130, 'test': 40, 'trap': 12}
+auth (kind,split): {('genuine', 'train'): 130, ('genuine', 'test'): 40, ('object_trap', 'trap'): 12}
+auth author: {'鏈辫嚜娓?: 86, '鑰佽垗': 10, '椴佽繀': 86}
+text len min/median/max: 165/309/383
+  鏈辫嚜娓?train=60 test=20
+  鑰佽垗 train=10 test=0
+  椴佽繀 train=60 test=20
+trap sample keys: ['author', 'base_cjk_len', 'base_text_sha256', 'cjk_len', 'id', 'injected_object_donor_author', 'injected_positions', 'injected_words', 'kind', 'source', 'split', 'text', 'trap_cjk_len', 'true_style_author', 'work']
+trap authors: {'鏈辫嚜娓?: 6, '椴佽繀': 6} donors: {'鑰佽垗': 12}
+done rc=0

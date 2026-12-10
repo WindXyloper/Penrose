@@ -109,8 +109,11 @@
 ## 6. 九条红的根因（R1–R6，每条都有独立诊断实验）
 
 诊断脚本与原始输出全部归档，**未修改任何判据文字或阈值**：
-`workspace/logs/z_diag_zeta.log`（H1）、`workspace/logs/z_diag2.txt`（D1/D2/D3），
-脚本快照 `diagnostics/z_diag_zeta.py`、`diagnostics/z_diag2.py`。
+
+* `diagnostics/z_diag_zeta.py` + `diagnostics/out_h1_l1_sweep.txt`（H1：`l1_group` 扫描，本机原始文件名 `workspace/logs/z_diag_zeta.log`）
+* `diagnostics/z_diag2.py` + `diagnostics/out_d1d2d3.txt`（D1 多值冲突 / D2 张量布局 / D3 饱和坍塌，本机原始文件名 `workspace/logs/z_diag2.txt`）
+* `diagnostics/z_verify_corpus.py` + `diagnostics/out_corpus_schema_check.txt`（语料行 schema 契约体检）
+* `diagnostics/out_report_digest.txt`（`report.json` 的全字段摘要）
 
 ### R1（`atlas_compile_exact_and_fast`）— `rel_err` 在真实多值 KG 上**原理上不可达 1e-6**
 
@@ -148,7 +151,7 @@
 
 ### R5（G6-3 三条红）— 特征→桶**饱和坍塌**，文风签名与观测退化为常数
 
-| 证据（`z_diag2.txt → D3`） | 数字 |
+| 证据（`diagnostics/out_d1d2d3.txt → D3`） | 数字 |
 | :--- | :--- |
 | `style_signature` 对任意测试选段 | `sum = 1536.0 = 32 × 48`（**32 个桶全部饱和**），两两 `max|Δ| = 0.0` |
 | 三位作者的 `style_target` | 全部 `sum = 1536.0`、`support = 32`（完全相同） |
@@ -177,7 +180,7 @@
 
 * 该修正**只修测量**：判据文字、阈值、比较对象一律未动；两次运行的 `gate_rc` 都是 `0`，
   其它 14 条判据的数值逐位相同（只有计时不同）。
-* 证明旧口径无意义：`z_diag2.txt → D2` 显示 `|W|` 总量 `29890.09`，而旧指标 `per_dim sum = 0.000000`
+* 证明旧口径无意义：`diagnostics/out_d1d2d3.txt → D2` 显示 `|W|` 总量 `29890.09`，而旧指标 `per_dim sum = 0.000000`
   （`features()` 返回 `[real, imag]` 两半、`weights` 是 `[2m, D]`，见发现 103）。
 
 ## 8. 下一轮候选（按收益/代价排序）
@@ -189,5 +192,6 @@
 | 3 | 辟谣探针构造修复（提交全部领域 + 伪包只用已知实体） | R4 从「0/0」变成可测的分离比 | 低（只改探针） |
 | 4 | 共享分量顺序 A/B（同一分量两顺序各解一次） | 把 R3 从「有证据的假设」升为「已证根因」 | 低 |
 | 5 | A100 复跑 + 3 次取中位数 | 计时可信度（当前 141 s 为本机单次） | 低（需会话恢复） |
+
 
 
