@@ -1,0 +1,877 @@
+{
+  "_meta": {
+    "device": "cpu",
+    "only": "all",
+    "wall_seconds": 625.743
+  },
+  "s1": {
+    "rows": [
+      {
+        "M": 64,
+        "dim": 128,
+        "build_seconds": 0.0013725000026170164,
+        "index_seconds": 0.013791100005619228,
+        "dense_ms_per_query": 0.442375999991782,
+        "atlas_ms_per_query": 0.6139049999183044,
+        "speedup": 0.7205935772646441,
+        "mean_candidates": 4.9,
+        "candidate_ratio": 0.0765625,
+        "max_abs_diff": 0.0
+      },
+      {
+        "M": 256,
+        "dim": 128,
+        "build_seconds": 0.0014331999991554767,
+        "index_seconds": 0.1859783999971114,
+        "dense_ms_per_query": 0.7414969999808818,
+        "atlas_ms_per_query": 0.5665139999473467,
+        "speedup": 1.3088767445284644,
+        "mean_candidates": 4.69,
+        "candidate_ratio": 0.0183203125,
+        "max_abs_diff": 0.0
+      },
+      {
+        "M": 1024,
+        "dim": 128,
+        "build_seconds": 0.0020204000029480085,
+        "index_seconds": 0.5688732000126038,
+        "dense_ms_per_query": 1.219513999967603,
+        "atlas_ms_per_query": 0.5392500000016298,
+        "speedup": 2.261500231736518,
+        "mean_candidates": 5.57,
+        "candidate_ratio": 0.005439453125,
+        "max_abs_diff": 0.0
+      },
+      {
+        "M": 4096,
+        "dim": 128,
+        "build_seconds": 0.007362800010014325,
+        "index_seconds": 9.298955200007185,
+        "dense_ms_per_query": 3.836713999917265,
+        "atlas_ms_per_query": 0.6083509999734815,
+        "speedup": 6.306743968670242,
+        "mean_candidates": 8.71,
+        "candidate_ratio": 0.00212646484375,
+        "max_abs_diff": 0.0
+      },
+      {
+        "M": 16384,
+        "dim": 128,
+        "build_seconds": 0.02297169998928439,
+        "index_seconds": 40.391464400003315,
+        "dense_ms_per_query": 19.305466000078013,
+        "atlas_ms_per_query": 0.8671280000999104,
+        "speedup": 22.263686558217056,
+        "mean_candidates": 19.16,
+        "candidate_ratio": 0.00116943359375,
+        "max_abs_diff": 0.0
+      }
+    ],
+    "d256": {
+      "M": 4096,
+      "dim": 256,
+      "max_abs_diff": 0.0,
+      "candidate_ratio": 0.0022705078125,
+      "mean_candidates": 9.3,
+      "speedup": 10.651917554749582
+    },
+    "alpha_dense": 0.7880419522284785,
+    "alpha_atlas": 0.10081748846516608,
+    "alpha_candidates": 0.3368154295460622,
+    "checks": [
+      {
+        "name": "s1_exact_zero_false_negatives",
+        "pass": true,
+        "detail": {
+          "max_abs_diff_all_sizes": 0.0,
+          "d256_max_abs_diff": 0.0
+        }
+      },
+      {
+        "name": "s1_candidate_ratio_lt_5pct_at_16k",
+        "pass": true,
+        "detail": {
+          "M": 16384,
+          "candidate_ratio": 0.00116943359375
+        }
+      },
+      {
+        "name": "s1_atlas_beats_dense_at_16k",
+        "pass": true,
+        "detail": {
+          "M": 16384,
+          "speedup": 22.263686558217056
+        }
+      },
+      {
+        "name": "s1_atlas_sublinear_slope",
+        "pass": true,
+        "detail": {
+          "alpha_dense": 0.7880419522284785,
+          "alpha_atlas": 0.10081748846516608,
+          "alpha_candidates": 0.3368154295460622
+        }
+      },
+      {
+        "name": "s1_d256_exact_and_selective",
+        "pass": true,
+        "detail": {
+          "M": 4096,
+          "dim": 256,
+          "max_abs_diff": 0.0,
+          "candidate_ratio": 0.0022705078125,
+          "mean_candidates": 9.3,
+          "speedup": 10.651917554749582
+        }
+      }
+    ],
+    "pass": true
+  },
+  "s2a": {
+    "rows": [
+      {
+        "G": 2,
+        "num_facts": 64,
+        "num_atoms": 96,
+        "atlas_seconds": 0.2326860999892233,
+        "num_components": 16,
+        "max_component_atoms": 6,
+        "sparse_nnz": 192,
+        "density": 0.03125,
+        "mean_candidates": 3.0,
+        "atlas_rel_err": 6.399325513939403e-13,
+        "dense_seconds": 0.1185877999960212,
+        "compile_speedup": 0.5096471168733909,
+        "max_field_diff": 0.0,
+        "int8_io_equal": true,
+        "dense_rel_err": 6.399325513939403e-13,
+        "same_atom_order": false
+      },
+      {
+        "G": 8,
+        "num_facts": 256,
+        "num_atoms": 384,
+        "atlas_seconds": 0.8592509999871254,
+        "num_components": 64,
+        "max_component_atoms": 6,
+        "sparse_nnz": 768,
+        "density": 0.0078125,
+        "mean_candidates": 3.0,
+        "atlas_rel_err": 2.5600262650489944e-12,
+        "dense_seconds": 0.6966263000067556,
+        "compile_speedup": 0.8107366764975468,
+        "max_field_diff": 0.0,
+        "int8_io_equal": true,
+        "dense_rel_err": 2.5600262650489944e-12,
+        "same_atom_order": false
+      },
+      {
+        "G": 32,
+        "num_facts": 1024,
+        "num_atoms": 1536,
+        "atlas_seconds": 6.693564000001061,
+        "num_components": 256,
+        "max_component_atoms": 6,
+        "sparse_nnz": 3072,
+        "density": 0.001953125,
+        "mean_candidates": 3.0,
+        "atlas_rel_err": 1.0240105060195978e-11
+      },
+      {
+        "G": 128,
+        "num_facts": 4096,
+        "num_atoms": 6144,
+        "atlas_seconds": 23.772230699993088,
+        "num_components": 1024,
+        "max_component_atoms": 6,
+        "sparse_nnz": 12288,
+        "density": 0.00048828125,
+        "mean_candidates": 3.0,
+        "atlas_rel_err": 4.0959828121837446e-11
+      }
+    ],
+    "alpha_atlas_compile": 1.197513462772681,
+    "alpha_dense_compile": 1.2772146718881559,
+    "checks": [
+      {
+        "name": "s2a_matches_dense_exact",
+        "pass": true,
+        "detail": {
+          "checked_G": [
+            2,
+            8
+          ],
+          "dense_cap_G": [
+            2,
+            8
+          ],
+          "dense_skipped_G32_reason": "features 中间张量 [1024,1536,256] float64 = 3.2 GB > 本机内存",
+          "max_field_diff": 0.0,
+          "int8_io_equal": true
+        }
+      },
+      {
+        "name": "s2a_atlas_linear_scaling",
+        "pass": false,
+        "detail": {
+          "alpha_atlas_compile": 1.197513462772681,
+          "alpha_dense_compile": 1.2772146718881559,
+          "G32_atlas_seconds": 6.693564000001061,
+          "G8_atlas_vs_dense": [
+            0.8592509999871254,
+            0.6966263000067556
+          ]
+        }
+      },
+      {
+        "name": "s2a_scales_to_4096_facts",
+        "pass": true,
+        "detail": {
+          "G": 128,
+          "num_facts": 4096,
+          "num_atoms": 6144,
+          "atlas_rel_err": 4.0959828121837446e-11,
+          "atlas_seconds": 23.772230699993088
+        }
+      }
+    ],
+    "pass": false
+  },
+  "s2b": {
+    "rows": [
+      {
+        "G": 4,
+        "num_facts": 128,
+        "num_atoms": 192,
+        "num_components": 32,
+        "base_seconds": 0.3690797000017483,
+        "inc_mount_seconds": 0.18003550000139512,
+        "inc_unmount_seconds": 0.020329400009359233,
+        "recompiled_components": 8,
+        "cache_hits": 32,
+        "rows_recomputed": 32,
+        "inc_seconds_incidence": 0.11490450000565033,
+        "inc_seconds_solve": 0.03454980000969954,
+        "inc_seconds_registry": 0.019914599994081073,
+        "inc_seconds_finalize": 0.0006633000011788681,
+        "inc_seconds_scatter": 0.009576899989042431,
+        "mount_vs_full_max_abs_diff": 0.0,
+        "unmount_vs_base_max_abs_diff": 0.0,
+        "commute_max_abs_diff": 0.0,
+        "removed": true
+      },
+      {
+        "G": 16,
+        "num_facts": 512,
+        "num_atoms": 768,
+        "num_components": 128,
+        "base_seconds": 1.5878902999975253,
+        "inc_mount_seconds": 0.22923949999676552,
+        "inc_unmount_seconds": 0.06478339999739546,
+        "recompiled_components": 8,
+        "cache_hits": 128,
+        "rows_recomputed": 32,
+        "inc_seconds_incidence": 0.11870910000288859,
+        "inc_seconds_solve": 0.03587960000731982,
+        "inc_seconds_registry": 0.04284920000645798,
+        "inc_seconds_finalize": 0.0012630999990506098,
+        "inc_seconds_scatter": 0.02948239998659119,
+        "mount_vs_full_max_abs_diff": 0.0,
+        "unmount_vs_base_max_abs_diff": 0.0,
+        "commute_max_abs_diff": 0.0,
+        "removed": true
+      },
+      {
+        "G": 64,
+        "num_facts": 2048,
+        "num_atoms": 3072,
+        "num_components": 512,
+        "base_seconds": 13.57646240000031,
+        "inc_mount_seconds": 0.47282570000970736,
+        "inc_unmount_seconds": 0.2778056999959517,
+        "recompiled_components": 8,
+        "cache_hits": 512,
+        "rows_recomputed": 32,
+        "inc_seconds_incidence": 0.15838220001023728,
+        "inc_seconds_solve": 0.050586499986820854,
+        "inc_seconds_registry": 0.14792979999037925,
+        "inc_seconds_finalize": 0.005465299997013062,
+        "inc_seconds_scatter": 0.10655000001133885,
+        "mount_vs_full_max_abs_diff": 0.0,
+        "unmount_vs_base_max_abs_diff": 0.0,
+        "commute_max_abs_diff": 0.0,
+        "removed": true
+      },
+      {
+        "G": 128,
+        "num_facts": 4096,
+        "num_atoms": 6144,
+        "num_components": 1024,
+        "base_seconds": 25.687382599993725,
+        "inc_mount_seconds": 0.7649108000041451,
+        "inc_unmount_seconds": 0.49305289999756496,
+        "recompiled_components": 8,
+        "cache_hits": 1024,
+        "rows_recomputed": 32,
+        "inc_seconds_incidence": 0.19592610000108834,
+        "inc_seconds_solve": 0.060961500013945624,
+        "inc_seconds_registry": 0.289622700001928,
+        "inc_seconds_finalize": 0.009283999999752268,
+        "inc_seconds_scatter": 0.20039929998165462,
+        "mount_vs_full_max_abs_diff": 0.0,
+        "unmount_vs_base_max_abs_diff": 0.0,
+        "commute_max_abs_diff": 0.0,
+        "removed": true
+      }
+    ],
+    "inc_ratio": 4.248666512983371,
+    "latency_exponent_incremental": 0.41868649926559287,
+    "latency_exponent_full_rebuild": 1.2674354143337632,
+    "checks": [
+      {
+        "name": "s2b_incremental_touches_const_components",
+        "pass": true,
+        "detail": {
+          "recompiled_components": [
+            8,
+            8,
+            8,
+            8
+          ],
+          "cache_hits": [
+            32,
+            128,
+            512,
+            1024
+          ]
+        }
+      },
+      {
+        "name": "s2b_incremental_o1_latency",
+        "pass": false,
+        "detail": {
+          "inc_mount_seconds": [
+            0.18003550000139512,
+            0.22923949999676552,
+            0.47282570000970736,
+            0.7649108000041451
+          ],
+          "ratio_G128_over_G4": 4.248666512983371,
+          "solve_seconds": [
+            0.03454980000969954,
+            0.03587960000731982,
+            0.050586499986820854,
+            0.060961500013945624
+          ],
+          "note": "总耗时含 O(N+M) 的载体重建（权重张量/层拷贝/注册表同步），解算部分见 s2b_solve_time_constant"
+        }
+      },
+      {
+        "name": "s2b_solve_time_constant",
+        "pass": true,
+        "detail": {
+          "solve_seconds": [
+            0.03454980000969954,
+            0.03587960000731982,
+            0.050586499986820854,
+            0.060961500013945624
+          ],
+          "ratio_G128_over_G4": 1.7644530502877367,
+          "recompiled_components": [
+            8,
+            8,
+            8,
+            8
+          ]
+        }
+      },
+      {
+        "name": "s2b_latency_sublinear_vs_full_rebuild",
+        "pass": true,
+        "detail": {
+          "latency_exponent_incremental": 0.41868649926559287,
+          "latency_exponent_full_rebuild": 1.2674354143337632,
+          "facts_range": [
+            128,
+            4096
+          ],
+          "mount_seconds": [
+            0.18003550000139512,
+            0.22923949999676552,
+            0.47282570000970736,
+            0.7649108000041451
+          ],
+          "note": "端到端增量延迟的 log-log 斜率（对事实数）；对照全量重编的斜率。严格 O(1) 仍是 s2b_incremental_o1_latency 那条红判据，本判据只量化「增量路径随规模的增长远慢于重编」这一可测事实"
+        }
+      },
+      {
+        "name": "s2b_incremental_bitwise_exact_and_semilattice",
+        "pass": true,
+        "detail": {
+          "mount_vs_full": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "unmount_vs_base": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          "commute": [
+            0.0,
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    ],
+    "pass": false
+  },
+  "s2c": {
+    "num_constraints": 256,
+    "num_atoms": 545,
+    "num_components": 1,
+    "max_component_atoms": 545,
+    "sparse_nnz": 1280,
+    "density": 0.009174311926605505,
+    "dense_seconds": 5.076335200006724,
+    "sparse_seconds": 2.4438817000045674,
+    "sparse_rel_err": 7.757166406838434e-10,
+    "dense_rel_err": 7.757168684678531e-10,
+    "cg_iters": 3.0,
+    "max_field_diff": 1.9610979506978765e-12,
+    "int8_io_equal": true,
+    "checks": [
+      {
+        "name": "s2c_sparse_cg_matches_dense",
+        "pass": true,
+        "detail": {
+          "int8_io_equal": true,
+          "max_field_diff": 1.9610979506978765e-12,
+          "sparse_rel_err": 7.757166406838434e-10,
+          "dense_rel_err": 7.757168684678531e-10,
+          "cg_iters": 3.0
+        }
+      }
+    ],
+    "pass": true
+  },
+  "s3": {
+    "matrix": [
+      {
+        "D": 32,
+        "K": 8,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 32,
+        "K": 16,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 32,
+        "K": 32,
+        "overflow_rate": 1.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0625
+      },
+      {
+        "D": 32,
+        "K": 64,
+        "overflow_rate": 1.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.11041666666666666
+      },
+      {
+        "D": 64,
+        "K": 8,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 64,
+        "K": 16,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 64,
+        "K": 32,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 64,
+        "K": 64,
+        "overflow_rate": 1.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.035416666666666666
+      },
+      {
+        "D": 128,
+        "K": 8,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 128,
+        "K": 16,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 128,
+        "K": 32,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 128,
+        "K": 64,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 256,
+        "K": 8,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 256,
+        "K": 16,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 256,
+        "K": 32,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 256,
+        "K": 64,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 512,
+        "K": 8,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 512,
+        "K": 16,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 512,
+        "K": 32,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      },
+      {
+        "D": 512,
+        "K": 64,
+        "overflow_rate": 0.0,
+        "wavepacket_recall_rate": 1.0,
+        "false_positive_rate": 0.0
+      }
+    ],
+    "atlas_candidate_ratio": 1.0,
+    "kappa": 11.0,
+    "amplitude": 32.0,
+    "checks": [
+      {
+        "name": "s3_k32_overflow_vanishes_at_d512",
+        "pass": true,
+        "detail": {
+          "D": 512,
+          "K": 32,
+          "overflow_rate": 0.0
+        }
+      },
+      {
+        "name": "s3_k32_recall_exceeds_95pct_at_d512",
+        "pass": true,
+        "detail": {
+          "D": 512,
+          "K": 32,
+          "recall": 1.0,
+          "recall_at_d32": 1.0
+        }
+      },
+      {
+        "name": "s3_k32_fp_below_2pct_at_d512",
+        "pass": true,
+        "detail": {
+          "D": 512,
+          "K": 32,
+          "fp": 0.0,
+          "fp_at_d32": 0.0625
+        }
+      },
+      {
+        "name": "s3_k64_strong_at_d512",
+        "pass": true,
+        "detail": {
+          "D": 512,
+          "K": 64,
+          "recall": 1.0,
+          "fp": 0.0
+        }
+      },
+      {
+        "name": "s3_atlas_candidate_ratio_lt_5pct",
+        "pass": false,
+        "detail": {
+          "D": 512,
+          "K": 32,
+          "atlas_candidate_ratio": 1.0,
+          "mean_candidates": 32.0,
+          "mean_active_atoms": 4.0,
+          "active_ratio": 0.125,
+          "candidates_equal_active": false,
+          "pruning_radius_at_kappa_11": 44.739118592835865,
+          "kappa_min_for_pruning": 20.456139515213643,
+          "candidate_ratio_at_kappa_min": 0.125,
+          "candidates_equal_active_at_kappa_min": true,
+          "kappa_probe_used": 21.478946490974327
+        }
+      },
+      {
+        "name": "s3_kappa_above_lower_bound_restores_selectivity",
+        "pass": true,
+        "detail": {
+          "kappa_probe_used": 21.478946490974327,
+          "kappa_min_for_pruning": 20.456139515213643,
+          "candidate_ratio_at_kappa_min": 0.125,
+          "active_ratio": 0.125,
+          "candidates_equal_active_at_kappa_min": true,
+          "pruning_radius_at_kappa_11": 44.739118592835865,
+          "note": "κ=11 时半径 44.7>幅值 32 ⇒ 候选=全体（零假阴性但无选择性）；κ>20.456 后候选集与真激活集逐行相同"
+        }
+      }
+    ],
+    "pass": false
+  },
+  "s4": {
+    "num_facts": 54,
+    "num_atoms_candidates": 439,
+    "num_atoms_compiled": 438,
+    "num_alive": 300,
+    "num_alive_dense": 317,
+    "num_components": 7,
+    "max_component_atoms": 87,
+    "sparse_nnz": 2660,
+    "density": 0.11246406223575173,
+    "atom_build_seconds": 0.2562599999946542,
+    "dense_seconds": 1.2961900999944191,
+    "atlas_seconds": 12.845953099997132,
+    "speedup": 0.10090260254762323,
+    "dense_rel_err": 0.13608276348795434,
+    "atlas_rel_err": 0.3535533905932738,
+    "max_field_diff": 2.8004987804308712e-05,
+    "atlas_max_abs_diff": 2.8004987804308712e-05,
+    "predictions_agree": "60/60",
+    "queries": [
+      {
+        "entity": "狗",
+        "query": "饮食",
+        "dense": "喝奶",
+        "atlas": "喝奶",
+        "same": true
+      },
+      {
+        "entity": "猫头鹰",
+        "query": "运动",
+        "dense": "飞",
+        "atlas": "飞",
+        "same": true
+      }
+    ],
+    "components": [
+      {
+        "path": "dense",
+        "num_constraints": 8,
+        "num_atoms": 61,
+        "num_alive": 60,
+        "iters": 800.0,
+        "rel_err": 7.189106719251299e-11,
+        "fista_rel_err": 0.07028405425637772,
+        "atoms": 61,
+        "constraints": 8
+      },
+      {
+        "path": "dense",
+        "num_constraints": 8,
+        "num_atoms": 87,
+        "num_alive": 54,
+        "iters": 800.0,
+        "rel_err": 2.7412084486934078e-11,
+        "fista_rel_err": 0.014325800066188518,
+        "atoms": 87,
+        "constraints": 8
+      },
+      {
+        "path": "dense",
+        "num_constraints": 8,
+        "num_atoms": 34,
+        "num_alive": 26,
+        "iters": 800.0,
+        "rel_err": 0.3535533905932738,
+        "fista_rel_err": 0.3542753432425185,
+        "atoms": 34,
+        "constraints": 8
+      },
+      {
+        "path": "dense",
+        "num_constraints": 8,
+        "num_atoms": 57,
+        "num_alive": 20,
+        "iters": 800.0,
+        "rel_err": 6.395982186561979e-10,
+        "fista_rel_err": 0.023721865178917747,
+        "atoms": 57,
+        "constraints": 8
+      },
+      {
+        "path": "dense",
+        "num_constraints": 7,
+        "num_atoms": 87,
+        "num_alive": 55,
+        "iters": 800.0,
+        "rel_err": 2.3785754999619193e-08,
+        "fista_rel_err": 0.017505915743415975,
+        "atoms": 87,
+        "constraints": 7
+      },
+      {
+        "path": "dense",
+        "num_constraints": 8,
+        "num_atoms": 51,
+        "num_alive": 42,
+        "iters": 800.0,
+        "rel_err": 2.529366369846623e-07,
+        "fista_rel_err": 0.25637767972240055,
+        "atoms": 51,
+        "constraints": 8
+      },
+      {
+        "path": "dense",
+        "num_constraints": 7,
+        "num_atoms": 59,
+        "num_alive": 43,
+        "iters": 800.0,
+        "rel_err": 3.2860217128167176e-11,
+        "fista_rel_err": 0.022073718094018775,
+        "atoms": 59,
+        "constraints": 7
+      }
+    ],
+    "dense_iters": 800.0,
+    "atlas_iters_max": 800.0,
+    "self_contained_seconds": 12.899615700007416,
+    "rel_err_atlas_self": 0.3535533905932738,
+    "num_alive_self": 387,
+    "atlas_speedup_vs_dense": 0.10090260254762323,
+    "ab_wellposed_ridge": 0.01,
+    "ab_wellposed_max_field_diff": 6.127465938809973e-05,
+    "ab_wellposed_int8_equal": "56/56",
+    "ab_wellposed_rel_err_dense": 0.13608276348795434,
+    "ab_wellposed_rel_err_atlas": 0.3535533905932738,
+    "ab_wellposed_alive_dense": 381,
+    "ab_wellposed_alive_atlas": 381,
+    "checks": [
+      {
+        "name": "s4_m1_auto_splits_into_disjoint_charts",
+        "pass": true,
+        "detail": {
+          "num_components": 7,
+          "max_component_atoms": 87
+        }
+      },
+      {
+        "name": "s4_m1_compile_matches_dense",
+        "pass": false,
+        "detail": {
+          "max_field_diff": 2.8004987804308712e-05,
+          "predictions_agree": "60/60",
+          "held_out": [
+            {
+              "entity": "狗",
+              "query": "饮食",
+              "dense": "喝奶",
+              "atlas": "喝奶",
+              "same": true
+            },
+            {
+              "entity": "猫头鹰",
+              "query": "运动",
+              "dense": "飞",
+              "atlas": "飞",
+              "same": true
+            }
+          ]
+        }
+      },
+      {
+        "name": "s4_m1_compile_speedup_gt_2x",
+        "pass": false,
+        "detail": {
+          "dense_seconds": 1.2961900999944191,
+          "atlas_seconds": 12.845953099997132,
+          "speedup": 0.10090260254762323
+        }
+      },
+      {
+        "name": "s4_m1_atlas_inference_exact",
+        "pass": false,
+        "detail": {
+          "max_abs_diff": 2.8004987804308712e-05
+        }
+      },
+      {
+        "name": "s4_wellposed_ab_matches_dense",
+        "pass": false,
+        "detail": {
+          "ridge": 0.01,
+          "note": "律 E-3 的可检验预测：把 M1-1 变良定（强 ridge）后分治应与全局逐字一致",
+          "max_field_diff": 6.127465938809973e-05,
+          "int8_equal": "56/56",
+          "rel_err_dense": 0.13608276348795434,
+          "rel_err_atlas": 0.3535533905932738,
+          "alive_dense": 381,
+          "alive_atlas": 381
+        }
+      }
+    ],
+    "pass": false
+  },
+  "gate_rc": 0
+}

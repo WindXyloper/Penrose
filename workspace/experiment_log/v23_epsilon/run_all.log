@@ -1,0 +1,118 @@
+[s1] running ...
+  [s1] PASS
+[s2a] running ...
+Traceback (most recent call last):
+  File "F:\Penrose\probe_v23_epsilon.py", line 1377, in main
+    report[name] = runner(str(args.device))
+  File "F:\Penrose\probe_v23_epsilon.py", line 410, in run_s2a
+    field_d, diag_d = dense.compile(debiased_refit=True, refit_ridge=1e-14)
+  File "F:\Penrose\penrose_v2\v23_field_ops.py", line 881, in compile
+    phi = pool.features(u_act)
+  File "F:\Penrose\penrose_v2\wavepacket_layer.py", line 258, in features
+    diff = h64.unsqueeze(1) - self.centers.unsqueeze(0)  # [B, M, D]
+RuntimeError: [enforce fail at alloc_cpu.cpp:121] data. DefaultCPUAllocator: not enough memory: you tried to allocate 3221225472 bytes.
+  [s2a] OPEN
+[s2b] running ...
+Traceback (most recent call last):
+  File "F:\Penrose\probe_v23_epsilon.py", line 1377, in main
+    report[name] = runner(str(args.device))
+  File "F:\Penrose\probe_v23_epsilon.py", line 522, in run_s2b
+    field_base, diag_base = ledger.compile(refit_ridge=0.0)
+  File "F:\Penrose\penrose_v2\v23_atlas_ops.py", line 1251, in compile
+    w_c, sub = self._solve_dense_component(
+  File "F:\Penrose\penrose_v2\v23_atlas_ops.py", line 869, in _solve_dense_component
+    w_sub = torch.linalg.solve(gram + float(refit_ridge) * scale * eye, rhs)
+torch._C._LinAlgError: torch.linalg.solve: The solver failed because the input matrix is singular.
+  [s2b] OPEN
+[s2c] running ...
+  [s2c] PASS
+[s3] running ...
+  [s3] OPEN
+[s4] running ...
+  [s4] OPEN
+[gate] audit_integrity_gate.run_all_checks() ...
+[AUDIT-GATE PASS] 核心源码只读封印 (SHA-256 + OS ReadOnly)、AST 反作弊扫描与报告账实核对 100% 通过。
+[write] workspace\experiment_log\v23_epsilon\report.md
+[write] workspace\experiment_log\v23_epsilon\report.json
+[s1] running ...
+  [s1] PASS
+[s2a] running ...
+  [s2a] OPEN
+[s2b] running ...
+  [s2b] OPEN
+[s2c] running ...
+  [s2c] PASS
+[s3] running ...
+  [s3] OPEN
+[s4] running ...
+  [s4] OPEN
+[gate] audit_integrity_gate.run_all_checks() ...
+[AUDIT-GATE PASS] 核心源码只读封印 (SHA-256 + OS ReadOnly)、AST 反作弊扫描与报告账实核对 100% 通过。
+[write] workspace\experiment_log\v23_epsilon\report.md
+[write] workspace\experiment_log\v23_epsilon\report.json
+[s1] running ...
+  [s1] PASS
+[s2a] running ...
+  [s2a] OPEN
+[s2b] running ...
+  [s2b] OPEN
+[s2c] running ...
+  [s2c] PASS
+[s3] running ...
+  [s3] OPEN
+[s4] running ...
+  [s4] OPEN
+[gate] audit_integrity_gate.run_all_checks() ...
+[AUDIT-GATE PASS] 核心源码只读封印 (SHA-256 + OS ReadOnly)、AST 反作弊扫描与报告账实核对 100% 通过。
+[write] workspace\experiment_log\v23_epsilon\report.md
+[write] workspace\experiment_log\v23_epsilon\report.json
+[s1] running ...
+  [s1] PASS
+[s2a] running ...
+  [s2a] OPEN
+[s2b] running ...
+Traceback (most recent call last):
+  File "F:\Penrose\probe_v23_epsilon.py", line 1529, in main
+    "",
+  File "F:\Penrose\probe_v23_epsilon.py", line 567, in run_s2b
+    field_back, diag_back = ledger.compile(refit_ridge=0.0)
+  File "F:\Penrose\penrose_v2\v23_atlas_ops.py", line 1195, in compile
+    pool, keys, new_atoms = self._sync_atom_registry(sources)
+  File "F:\Penrose\penrose_v2\v23_atlas_ops.py", line 791, in _sync_atom_registry
+    pool = build_layer_from_rows(
+  File "F:\Penrose\penrose_v2\v23_atlas_ops.py", line 148, in build_layer_from_rows
+    layer.omega_mask = (layer.omega.abs() > 0.0).to(torch.float64)
+RuntimeError: [enforce fail at alloc_cpu.cpp:121] data. DefaultCPUAllocator: not enough memory: you tried to allocate 12681216 bytes.
+  [s2b] OPEN
+[s2c] running ...
+  [s2c] PASS
+[s3] running ...
+  [s3] OPEN
+[s4] running ...
+  [s4] OPEN
+[gate] audit_integrity_gate.run_all_checks() ...
+[AUDIT-GATE PASS] 核心源码只读封印 (SHA-256 + OS ReadOnly)、AST 反作弊扫描与报告账实核对 100% 通过。
+[write] workspace\experiment_log\v23_epsilon\report.md
+[write] workspace\experiment_log\v23_epsilon\report.json
+[s1] running ...
+  [s1] PASS
+[s2a] running ...
+  [s2a] OPEN
+[s2b] running ...
+  [s2b] OPEN
+[s2c] running ...
+  [s2c] PASS
+[s3] running ...
+  [s3] OPEN
+[s4] running ...
+  [s4] OPEN
+[gate] audit_integrity_gate.run_all_checks() ...
+[AUDIT-GATE PASS] 核心源码只读封印 (SHA-256 + OS ReadOnly)、AST 反作弊扫描与报告账实核对 100% 通过。
+Traceback (most recent call last):
+  File "F:\Penrose\probe_v23_epsilon.py", line 1723, in <module>
+    sys.exit(main())
+  File "F:\Penrose\probe_v23_epsilon.py", line 1716, in main
+    _render_markdown(report, os.path.join(out_dir, "report.md"))
+  File "F:\Penrose\probe_v23_epsilon.py", line 1447, in _render_markdown
+    _fmt(rows[-1]["G"]),
+NameError: name 'rows' is not defined. Did you mean: 'row'?

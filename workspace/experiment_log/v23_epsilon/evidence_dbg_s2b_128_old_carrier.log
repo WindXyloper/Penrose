@@ -1,0 +1,6 @@
+gs=(128,) wall=342.68s inc_ratio=1.000
+  G=128 facts=4096 atoms=6144 base=26.252 mount=1.189 unmount=0.938 recomp=8 hits=1024 solve=0.0492 reg=0.7659 incid=0.1847 scatter=0.1755 fin=0.0073 mount_vs_full=0.0 unmount_vs_base=0.0 commute=0.0
+   s2b_incremental_touches_const_components True
+   s2b_incremental_o1_latency True
+   s2b_solve_time_constant True
+   s2b_incremental_bitwise_exact_and_semilattice True
