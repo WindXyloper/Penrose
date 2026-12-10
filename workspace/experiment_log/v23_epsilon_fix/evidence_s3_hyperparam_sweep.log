@@ -1,0 +1,8 @@
+kappa_min=20.4561 kappa_hi=21.4789 r(hi)=31.1882 mean_active=24.375
+nb= 8 ls=16 md=3  cand=38.188 ratio=0.2983 over=1.567 zeroFN=True exact=False
+nb= 8 ls= 8 md=4  cand=38.188 ratio=0.2983 over=1.567 zeroFN=True exact=False
+nb=16 ls= 8 md=4  cand=38.188 ratio=0.2983 over=1.567 zeroFN=True exact=False
+nb=32 ls= 8 md=4  cand=38.188 ratio=0.2983 over=1.567 zeroFN=True exact=False
+nb=32 ls= 4 md=5  cand=38.188 ratio=0.2983 over=1.567 zeroFN=True exact=False
+nb=64 ls= 4 md=6  cand=38.188 ratio=0.2983 over=1.567 zeroFN=True exact=False
+nb=64 ls= 2 md=6  cand=36.000 ratio=0.2812 over=1.477 zeroFN=True exact=False

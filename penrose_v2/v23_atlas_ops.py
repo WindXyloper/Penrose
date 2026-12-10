@@ -258,9 +258,9 @@ class TorusWavepacketAtlas:
     def __init__(
         self,
         layer: TorusWavepacketLayer,
-        num_bins: int = 16,
+        num_bins: int = 8,
         leaf_size: int = 16,
-        max_depth: int = 4,
+        max_depth: int = 3,
         eta: Optional[float] = None,
         device: Optional[str] = None,
     ) -> None:
@@ -312,15 +312,24 @@ class TorusWavepacketAtlas:
                 # 没有任何可裁剪维（例如 κ ≡ 0 的全局载波）⇒ 永远参与计算，绝不漏算
                 self.global_indices.append(i)
                 continue
-            self.anchors[i] = sorted(
-                row.keys(),
-                key=lambda d, i=i: (
-                    round(row[d], 4),
-                    -torus_abs(float(self.centers_cpu[i, d])),
-                    -d,
-                ),
-            )
+            self.anchors[i] = self._anchor_order(row, self.centers_cpu[i])
             self.local_indices.append(i)
+
+    @staticmethod
+    def _anchor_order(row: Dict[int, float], center_row: torch.Tensor) -> List[int]:
+        r"""**选择性轴优先**的锚轴序（构造与增量插入共用的唯一口径）。
+
+        严格性：若某轴 $d$ 满足 $|c_d| > r_d$（该轴把 `0` 严格排除在外），那么任意 `h_d == 0`
+        的查询都会在该轴的解析判据上被精确剪掉 ⇒ 无需再下钻到「覆盖 0」的低效轴上做无谓复制。
+        因此只要存在这样的轴，就**只用它们**做锚轴（仍严格零假阴性）；只有当一颗波包的全部
+        可裁剪轴都覆盖 `0` 时，才退回全部轴（此时任何轴都无法把 `h_d = 0` 剪掉）。
+        """
+        selective = [d for d in row if torus_abs(float(center_row[d])) > float(row[d])]
+        axes = selective if selective else list(row.keys())
+        return sorted(
+            axes,
+            key=lambda d: (round(float(row[d]), 4), -torus_abs(float(center_row[d])), -int(d)),
+        )
 
     def _covered_bins(self, center: float, radius: float) -> List[int]:
         r"""与 `[c - r, c + r]`（模 256）有交集的桶下标集合（精确判定）。"""
@@ -337,6 +346,49 @@ class TorusWavepacketAtlas:
                 out.append(b)
         return out
 
+    def _bucket_rows(
+        self, indices: List[int], depth: int
+    ) -> Tuple[Dict[Tuple[int, int], List[int]], List[int], set, List[int]]:
+        r"""把一批下标按本层锚轴分桶（构造、增量插入**共用同一口径**）。
+
+        返回 `(buckets, by_axis, zero_axes, residual)`。`residual` 是锚轴已用尽的行（永远参与计算）。
+        """
+        buckets: Dict[Tuple[int, int], List[int]] = {}
+        axes: Dict[int, None] = {}
+        zero_axes: set = set()
+        residual: List[int] = []
+        for i in indices:
+            anchors = self.anchors[i]
+            if depth >= len(anchors):
+                residual.append(i)
+                continue
+            d = int(anchors[depth])
+            r = float(self.radii[i][d])
+            c = float(self.centers_cpu[i, d])
+            axes[d] = None
+            if torus_abs(c) <= r:
+                zero_axes.add(d)
+            for b in self._covered_bins(c, r):
+                buckets.setdefault((d, b), []).append(i)
+        return buckets, sorted(axes.keys()), zero_axes, residual
+
+    @staticmethod
+    def _degenerate(buckets: Dict[Tuple[int, int], List[int]], n_rows: int) -> bool:
+        r"""**确定性止裂守卫**：本层分桶若完全没缩小问题，或复制后仍然一边倒，就停止分裂。
+
+        判据只依赖集合基数（`len`），因此与插入顺序无关、零随机：
+        `max_child >= n`（纯复制）或 `total_rep > 4n 且 max_child > 0.75n`。
+        停止分裂 ⇔ 这批下标整体留在叶子里 —— 仍然是严格超集，**零假阴性**。
+        """
+        if not buckets or n_rows <= 0:
+            return False
+        sizes = [len(v) for v in buckets.values()]
+        max_child = max(sizes)
+        total_rep = sum(sizes)
+        return bool(
+            max_child >= n_rows or (total_rep > 4 * n_rows and max_child > 0.75 * n_rows)
+        )
+
     def _build_node(self, indices: List[int], depth: int) -> _AtlasNode:
         node = _AtlasNode(depth)
         if not indices:
@@ -344,26 +396,13 @@ class TorusWavepacketAtlas:
         if len(indices) <= self.leaf_size or depth >= self.max_depth:
             node.leaf_indices = list(indices)
             return node
-        node.by_axis = []
-        buckets: Dict[Tuple[int, int], List[int]] = {}
-        axes: Dict[int, None] = {}
-        for i in indices:
-            anchors = self.anchors[i]
-            if depth >= len(anchors):
-                node.residual_indices.append(i)
-                continue
-            d = int(anchors[depth])
-            r = float(self.radii[i][d])
-            c = float(self.centers_cpu[i, d])
-            axes[d] = None
-            if torus_abs(c) <= r:
-                node.zero_axes.add(d)
-            for b in self._covered_bins(c, r):
-                buckets.setdefault((d, b), []).append(i)
-        node.by_axis = sorted(axes.keys())
-        if not buckets:
+        buckets, by_axis, zero_axes, residual = self._bucket_rows(indices, depth)
+        if not buckets or self._degenerate(buckets, len(indices)):
             node.leaf_indices = list(indices)
             return node
+        node.by_axis = by_axis
+        node.zero_axes = zero_axes
+        node.residual_indices = residual
         for key in sorted(buckets.keys()):
             node.children[key] = self._build_node(buckets[key], depth + 1)
         return node
@@ -485,14 +524,7 @@ class TorusWavepacketAtlas:
                 self.global_indices.append(gid)
                 self.num_packets = gid + 1
                 continue
-            anchors = sorted(
-                row.keys(),
-                key=lambda d, r=r: (
-                    round(row[d], 4),
-                    -torus_abs(float(cen[r, d])),
-                    -d,
-                ),
-            )
+            anchors = self._anchor_order(row, cen[r])
             self.anchors.append(anchors)
             self.local_indices.append(gid)
             self.num_packets = gid + 1
@@ -511,11 +543,19 @@ class TorusWavepacketAtlas:
                 node.leaf_indices.append(gid)
                 self._maybe_register_zero_axis(node, gid, depth)
                 return
-            # 触发分裂：把当前叶子的全部下标按本层锚轴与桶重新分配
-            pending = list(node.leaf_indices) + [gid]
+            # 触发分裂：把当前叶子 + 新行按本层锚轴重新分桶（与建树逐字同一口径）
+            pending = sorted(set(node.leaf_indices) | {gid})
+            buckets, by_axis, zero_axes, residual = self._bucket_rows(pending, depth)
+            if not buckets or self._degenerate(buckets, len(pending)):
+                # 止裂守卫：留在叶子里（严格超集，零假阴性）
+                node.leaf_indices = pending
+                return
             node.leaf_indices = []
-            for idx in pending:
-                self._place(idx, node)
+            node.by_axis = by_axis
+            node.zero_axes = zero_axes
+            node.residual_indices = residual
+            for key in sorted(buckets.keys()):
+                node.children[key] = self._build_node(buckets[key], depth + 1)
             return
         d = int(anchors[depth])
         r = float(self.radii[gid][d])
@@ -543,27 +583,6 @@ class TorusWavepacketAtlas:
                 node.zero_axes.add(d)
             if d not in node.by_axis:
                 node.by_axis = sorted(set(node.by_axis) | {d})
-
-    def _place(self, idx: int, node: _AtlasNode) -> None:
-        r"""把下标按本层锚轴重新放入子桶（分裂时使用；与建树规则逐字一致）。"""
-        depth = int(node.depth)
-        anchors = self.anchors[idx]
-        if depth >= len(anchors):
-            node.residual_indices.append(idx)
-            return
-        d = int(anchors[depth])
-        r = float(self.radii[idx][d])
-        c = float(self.centers_cpu[idx, d])
-        if torus_abs(c) <= r:
-            node.zero_axes.add(d)
-        if d not in node.by_axis:
-            node.by_axis = sorted(set(node.by_axis) | {d})
-        for b in self._covered_bins(c, r):
-            child = node.children.get((d, b))
-            if child is None:
-                child = _AtlasNode(depth + 1)
-                node.children[(d, b)] = child
-            self._insert_row(idx, child)
 
     def candidate_stats(self, probes: Sequence[torch.Tensor]) -> Dict[str, float]:
         r"""候选规模统计（`mean_candidates` / `candidate_ratio` / `max_candidates`）。"""
@@ -689,9 +708,9 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
         *args: object,
         dense_cutoff: int = 128,
         force_sparse_solver: bool = False,
-        num_bins: int = 16,
+        num_bins: int = 8,
         leaf_size: int = 16,
-        max_depth: int = 4,
+        max_depth: int = 3,
         max_cg_iters: int = 400,
         cg_tol: float = 1e-11,
         self_contained: bool = False,
@@ -710,8 +729,9 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
         #   self_contained=True ⇒ 每个分量是**自治世界**（ρ, λ 绝对）⇒ 与其它分量无关，
         #   这是「插入模块后未触及分量的解严格不变」的唯一可能口径（见报告 §理论）。
         self.self_contained = bool(self_contained)
-        # comp_key -> 该分量的闭式载荷 [2*m_c, D]（cos 在前、sin 在后）
-        self._component_cache: Dict[str, torch.Tensor] = {}
+        # comp_key -> (闭式载荷 [2*m_c, D], resid_sq, target_sq, 该分量 rel_err)
+        # 缓存里带着残差分子/分母 ⇒ 缓存命中时也能精确累加**全局**相对残差
+        self._component_cache: Dict[str, Tuple[torch.Tensor, float, float, float]] = {}
         # 稳定原子注册表（只追加 ⇒ 图册可增量插入、缓存键跨轮可比）
         self._atom_registry: Dict[Tuple[bytes, ...], int] = {}
         self._atom_keys: List[Tuple[bytes, ...]] = []
@@ -978,6 +998,10 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
             resid = phi_c @ weights - v_c
             rel_err = float(resid.norm().item()) / max(1e-12, float(v_c.norm().item()))
             alive = self._alive_mask(weights, int(m_c))
+        # 全局相对残差所需的**精确**分子/分母（缓存命中时也要能累加，见 `compile`）
+        final_resid = phi_c @ weights - v_c
+        resid_sq = float((final_resid * final_resid).sum().item())
+        target_sq = float((v_c * v_c).sum().item())
         return weights.detach(), {
             "path": "dense",
             "num_constraints": int(n_c),
@@ -985,6 +1009,8 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
             "num_alive": int(alive.sum().item()),
             "iters": float(solver["iters"]),
             "rel_err": float(rel_err),
+            "resid_sq": float(resid_sq),
+            "target_sq": float(target_sq),
             "fista_rel_err": float(solver["rel_err"]),
         }
 
@@ -1094,6 +1120,8 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
             "iters": float(iters),
             "cg_iters": float(cg_iters),
             "rel_err": float(rel_err),
+            "resid_sq": float((resid * resid).sum().item()),
+            "target_sq": float((v_c * v_c).sum().item()),
             "nnz": int(rows_t.shape[0]),
         }
 
@@ -1272,8 +1300,12 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
         r"""分治稀疏编译：返回 `(compiled_layer, diag)`。
 
         `diag` 记录 `num_components` / `max_component_atoms` / `cache_hits` /
-        `recompiled_components` / `sparse_nnz` / `density` / `rel_err`（分量最大相对残差）/
-        `wall_seconds`，以及逐分量求解路径（`dense` / `sparse` / `cache`）与迭代数。
+        `recompiled_components` / `sparse_nnz` / `density` /
+        `rel_err`（**全局**相对残差 $\\sqrt{\\sum_c\\text{resid\\_sq}_c}/\\sqrt{\\sum_c\\text{target\\_sq}_c}$，
+        与 `TwoLevelKnowledgeLedger.compile()` 严格同式）/ `max_component_rel_err`（最差单分量，诊断用）/
+        `seconds_registry` / `seconds_atlas` / `seconds_incidence` / `seconds_solve` /
+        `seconds_scatter` / `seconds_finalize` / `wall_seconds`，以及逐分量求解路径
+        （`dense` / `sparse` / `cache`）与迭代数。
         """
         t_start = time.perf_counter()
         u_act, v_act = self.active_constraints()
@@ -1297,6 +1329,9 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
                     pool.weights.zero_()
                 self._atom_owner = [None] * num_atoms
             self.compiled_layer = pool
+            _target_sq = (
+                float((v_act * v_act).sum().item()) if num_cons > 0 else 0.0
+            )
             diag.update(
                 {
                     "num_components": 0,
@@ -1305,7 +1340,16 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
                     "recompiled_components": 0,
                     "sparse_nnz": 0,
                     "density": 0.0,
-                    "rel_err": 0.0,
+                    # 有约束但没有任何原子 ⇒ 预测场恒为 0 ⇒ 相对残差精确为 1.0
+                    "rel_err": float(
+                        math.sqrt(_target_sq) / max(1e-12, math.sqrt(_target_sq))
+                    )
+                    if _target_sq > 0.0
+                    else 0.0,
+                    "max_component_rel_err": 0.0,
+                    "resid_sq": float(_target_sq),
+                    "target_sq": float(_target_sq),
+                    "seconds_atlas": 0.0,
                     "atom_norms_exact": [],
                     "alive": [],
                     "apoptosed": [],
@@ -1316,6 +1360,7 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
             return pool, diag
 
         # 图册：首轮整建，之后只做**增量插入**（行序由 registry 保证只追加 ⇒ 旧行几何不动）
+        t_atlas0 = time.perf_counter()
         if self._atlas is None:
             self._atlas = TorusWavepacketAtlas(
                 pool,
@@ -1334,6 +1379,7 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
                 )
             self._atlas_built_atoms = num_atoms
         atlas = self._atlas
+        t_atlas = time.perf_counter()
 
         # 关联图：逐行缓存（挂载一个模块只需算它的新行 + 被新原子几何覆盖的旧行）
         rows_all, cols_all, cos_all, sin_all = self._row_incidence(u_act, atlas)
@@ -1374,6 +1420,11 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
         rel_sum = 0.0
         rel_n = 0
         max_comp_atoms = 0
+        # 全局相对残差（与 `TwoLevelKnowledgeLedger.compile()` 严格同式）：
+        # rel_err = sqrt(Σ resid_sq) / max(1e-12, sqrt(Σ target_sq))
+        resid_sq_total = 0.0
+        target_sq_total = 0.0
+        covered_rows: set = set()
 
         for root in sorted(comps.keys()):
             rows_c, atoms_c = comps[root]
@@ -1398,20 +1449,28 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
             cached = self._component_cache.get(comp_key)
             if cached is not None:
                 cache_hits += 1
+                cached_w, cached_resid, cached_target, cached_rel = cached
                 # 缓冲区里若仍是该分量的解（`_atom_owner` 全等）⇒ 零散射；否则从缓存写回
                 if any(self._atom_owner[a] != comp_key for a in atoms_c):
-                    weights[atoms_t] = cached[: len(atoms_c)]
-                    weights[num_atoms + atoms_t] = cached[len(atoms_c) :]
+                    weights[atoms_t] = cached_w[: len(atoms_c)]
+                    weights[num_atoms + atoms_t] = cached_w[len(atoms_c) :]
                     for a in atoms_c:
                         self._atom_owner[a] = comp_key
                 for a in atoms_c:
                     wrote[a] = True
+                for r in rows_c:
+                    covered_rows.add(int(r))
+                resid_sq_total += float(cached_resid)
+                target_sq_total += float(cached_target)
+                max_rel = max(max_rel, float(cached_rel))
+                rel_sum += float(cached_rel)
+                rel_n += 1
                 comp_log.append(
                     {
                         "atoms": len(atoms_c),
                         "constraints": len(rows_c),
                         "path": "cache",
-                        "rel_err": 0.0,
+                        "rel_err": float(cached_rel),
                     }
                 )
                 continue
@@ -1445,7 +1504,12 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
                 )
             recompiled += 1
             solve_seconds += time.perf_counter() - t_solve_one
-            self._component_cache[comp_key] = w_c.detach().clone()
+            self._component_cache[comp_key] = (
+                w_c.detach().clone(),
+                float(sub.get("resid_sq", 0.0)),
+                float(sub.get("target_sq", 0.0)),
+                float(sub.get("rel_err", 0.0)),
+            )
             weights[atoms_t] = w_c[: len(atoms_c)]
             weights[num_atoms + atoms_t] = w_c[len(atoms_c) :]
             for a in atoms_c:
@@ -1455,9 +1519,23 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
             max_rel = max(max_rel, rel_c)
             rel_sum += rel_c
             rel_n += 1
+            for r in rows_c:
+                covered_rows.add(int(r))
+            resid_sq_total += float(sub.get("resid_sq", 0.0))
+            target_sq_total += float(sub.get("target_sq", 0.0))
             entry = dict(sub)
             entry.update({"atoms": len(atoms_c), "constraints": len(rows_c)})
             comp_log.append(entry)
+
+        # 无原子覆盖的约束行：预测场恒为 0 ⇒ `resid_sq == target_sq`（必须进全局分子与分母，
+        # 否则「孤立约束」会被从相对残差里悄悄抹掉）
+        orphan_rows = sorted(int(r) for r in comp_of_row.keys() if int(r) not in covered_rows)
+        uncovered_rows = [r for r in range(num_cons) if r not in comp_of_row]
+        for r in orphan_rows + uncovered_rows:
+            vt = v_act[int(r)]
+            sq = float((vt * vt).sum().item())
+            resid_sq_total += sq
+            target_sq_total += sq
 
         t_solve = time.perf_counter()
         # 卸载后遗留的「上一轮写过、本轮没有分量覆盖」的原子必须精确归零
@@ -1493,11 +1571,18 @@ class AtlasBlockLedger(TwoLevelKnowledgeLedger):
                 "mean_candidates": float(inc["mean_candidates"]),  # type: ignore[arg-type]
                 "rows_recomputed": int(inc["rows_recomputed"]),  # type: ignore[arg-type]
                 "seconds_registry": float(t_registry - t_start),
-                "seconds_incidence": float(t_incidence - t_registry),
+                "seconds_atlas": float(t_atlas - t_atlas0),
+                "seconds_incidence": float(t_incidence - t_atlas),
                 "seconds_solve": float(solve_seconds),
                 "seconds_scatter": float(max(0.0, (t_solve - t_incidence) - solve_seconds)),
                 "seconds_finalize": float(t_finalize - t_solve),
-                "rel_err": float(max_rel),
+                "rel_err": float(
+                    math.sqrt(max(0.0, resid_sq_total))
+                    / max(1e-12, math.sqrt(max(0.0, target_sq_total)))
+                ),
+                "max_component_rel_err": float(max_rel),
+                "resid_sq": float(resid_sq_total),
+                "target_sq": float(target_sq_total),
                 "rel_err_mean": float(rel_sum / max(1, rel_n)),
                 "atom_norms_exact": [
                     float(x)
