@@ -688,6 +688,8 @@ class RealCorpusManifoldEngine(SelfOrganizingWorldManifold):
             "num_constraints": int(diag.get("num_constraints", 0)),
             "num_group_atoms": int(base_atoms),
             "num_key_coverage_atoms": int(key_atoms),
+            # F-2.3：逐分量 `{atoms, constraints, path, rel_err}` 透传（供 `report.json` 归因残差）
+            "components": list(diag.get("components") or []),
             "num_superposed_keys": int(u.shape[0]),
             "l1_group_nominal": float(self.l1_group_base),
             "l1_group_calibrated": float(self.l1_group_calibrated),

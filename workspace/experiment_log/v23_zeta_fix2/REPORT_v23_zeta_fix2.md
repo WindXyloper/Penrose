@@ -55,13 +55,33 @@
 > 完全相同 ⇒ 剩余瓶颈**不是起点选择**，而是观测签名与目标签名仍不同分布（原点阱与真作者阱的势能差
 > 只有 15%）。
 
-## 5. G6-4 状态与重跑
+## 5. G6-4 最终结果（单次干净完整运行，`7/15`、`gate_rc = 0`、零 Traceback）
 
-* 首次完整运行在 `g6_4` 的 `_drift_axis_attribution` 抛
-  `RuntimeError: Boolean value of Tensor with more than one value is ambiguous`（`if not deltas:` 对张量取布尔），
-  该阶段 0/3、整轮 **6/12**。
-* 已修：`if ... or deltas is None or len(deltas) == 0`；并把 `AtlasBlockLedger` 的逐分量
-  `{atoms, constraints, path, rel_err}` 透传进 `compile` 汇总（F-2.3 的可核验字段 —— 首次运行里
-  `component_rel_errs` 为空正是缺这条透传）。
-* 修复后**单次全新完整运行**已重启（`spawn_detached`，输出到本归档目录）；G6-4 的四类格式识别率、
-  `PLAIN` 严格真空率、总线正交与 XML 漂移轴归因以该次 `report.json` 为准。
+| 判据 | 结果 | 数字 |
+| :--- | :--- | :--- |
+| `g6_4_json_wrapper_content_invariance` | ✅ | `JSON_SIMPLE` 与 `PLAIN` 一致率 **0.9833**、准确率 `plain 0.5833` vs `json 0.60`（`accuracy_drop −0.017`）、`mean_field_rel_drift 0.1109` |
+| `g6_4_adversarial_json_header_immunity` | ❌ | `JSON_NESTED` 一致率 `0.9167`、被假作者名误导 **0/60**；`XML_LOG` 一致率 `0.85`、误导 **3/60**（`misled_ratio 0.05`）、`max_abs_diff 313.09`（vs NESTED 25.20） |
+| `g6_4_zero_filter_format_awareness` | ❌ | `format_accuracy 0.75`、逐类召回 `JSON_SIMPLE 1.0 / JSON_NESTED 1.0 / XML_LOG 1.0 / **PLAIN 0.0**`、**`vacuum_ratio_plain 0.0`**、总线严格正交 `True` |
+
+### 5.1 F-1 的规格假设**被直接证伪**（本轮最重要的负结果）
+
+* 规格 F-1 断言：`PLAIN` 真空率 `0.0` 的唯一原因是 `JSON_SIMPLE` 的单根 `shell` 轴配了
+  `kappa_loose = 5.5`（`Q = 1.698 < ln 20`），换成 `kappa_tight = 10.5` 后四类应同步 `~1.000`。
+* 实测（`shell_only` 已**只**用 `kappa_tight`）：逐类召回 `JSON_SIMPLE 1.0 / JSON_NESTED 1.0 /
+  XML_LOG 1.0` 全部满分，但 **`PLAIN` 仍是 `0.0`、`vacuum_ratio_plain` 仍是 `0.0`** —— 与上一轮
+  未改 κ 时的数字**逐位相同**。⇒ κ_loose 既不是充分原因，也不是必要原因。
+* 因此 `PLAIN` 的误激活来自**别处**（不是单轴 κ 失效）：下一轮的第一优先诊断是「在 `PLAIN` 的
+  `z` 上逐原子枚举包络，找出非真空的那一颗属于哪个 `scale`/`tag`」，而不是继续调 κ。
+* 同一次运行里 XML 漂移的**几何归因**（F-1.3，零剥壳）：`total_drift_mass 282.56`，
+  `zone_share = {meso 0.5500, macro 0.3305, micro 0.1195, bus 0.0}`，top-3 轴为
+  `micro#162 (33.75)`、`meso#1557 (33.75)`、`meso#1201 (33.75)` —— 外壳的影响集中在
+  **meso 句法边界**（`<log ...>` 里的引号/尖括号/冒号改变了句法边界统计），`bus` 份额恰为 **0.0**
+  证明查询总线没有被外壳污染。
+
+## 6. 逐分量残差归因（F-2.3，`component_rel_errs`）
+
+25 个分量全部 `path = dense`。残差呈**极端两极**：13 个分量 `rel_err ≤ 1.1e-7`（精确拟合），
+其余分量 `0.20 ~ 0.81`；最差分量 `atoms 15 / constraints 31`（原子数 < 约束数 ⇒ **欠定自由度**），
+`rel_err 0.810`。按发现 109，这些稠密残差分量正是「多个键共享同一 `u`」的合并行（目标不同 ⇒
+最小二乘必然留残差），与求解器无关（密集 `gelsd` 与稀疏 CG 给出同一数值）。
+
