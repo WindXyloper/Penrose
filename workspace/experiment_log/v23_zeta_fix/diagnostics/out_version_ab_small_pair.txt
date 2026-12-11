@@ -1,0 +1,2 @@
+domain_counts {'commonsense': 242, 'taxonomy_role': 82, 'fold_0': 119, 'fold_1': 429, 'fold_2': 143, 'geography_org': 464}
+pair=['taxonomy_role', 'fold_0'] stage1=1e-05 refit=0 untouched=0.000e+00 rollback=0.000e+00 reverse=0.000e+00 comps=2/4 wall=1.4s

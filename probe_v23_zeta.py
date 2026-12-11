@@ -245,7 +245,7 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
     ))
 
     # ---------------------------------------------------------------- 编译
-    engine = RealCorpusManifoldEngine(dim=256, intrinsic_dim=208, device=device, dense_cutoff=128)
+    engine = RealCorpusManifoldEngine(dim=256, intrinsic_dim=208, device=device, dense_cutoff=1024)
     print(f"[g6_1] 开始编译：训练事实 {len(train)} / 唯一键 {len({(s, r) for (s, r, _o) in train})}"
           f" / 实体 {len({s for (s, _r, _o) in train})}", flush=True)
     t0 = time.perf_counter()

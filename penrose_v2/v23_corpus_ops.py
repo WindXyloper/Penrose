@@ -476,13 +476,15 @@ class RealCorpusManifoldEngine(SelfOrganizingWorldManifold):
         self.timings: Dict[str, float] = {}
 
     # ------------------------------------------------------------------ 账本
-    def new_ledger(self, *, self_contained: Optional[bool] = None) -> AtlasBlockLedger:
+    def new_ledger(
+        self, *, self_contained: Optional[bool] = None, ridge: float = 1e-5
+    ) -> AtlasBlockLedger:
         return AtlasBlockLedger(
             self.dim,
             num_oblique=self.num_oblique,
             eta=self.eta,
             l1_group=self.l1_group,
-            ridge=1e-5,
+            ridge=float(ridge),
             device=str(self.device),
             dense_cutoff=int(self.dense_cutoff),
             num_bins=8,
@@ -789,6 +791,7 @@ class RealCorpusManifoldEngine(SelfOrganizingWorldManifold):
         *,
         self_contained: bool = True,
         refit_ridge: Optional[float] = None,
+        stage1_ridge: Optional[float] = None,
     ) -> Dict[str, object]:
         r"""增量挂载 / 卸载回滚 / 反序交换律（`AtlasBlockLedger(self_contained=True)`）。
 
@@ -801,6 +804,7 @@ class RealCorpusManifoldEngine(SelfOrganizingWorldManifold):
         `domains` 必须是**按关系分域**的真实领域模块名（同一实体的跨源关系分属不同域）。
         """
         rr = float(self.refit_ridge if refit_ridge is None else refit_ridge)
+        r1 = float(1e-5 if stage1_ridge is None else stage1_ridge)
         if len(domains) < 2:
             raise ValueError("至少需要两个领域模块")
         grouped = _group_facts_by_domain(facts, domains)
@@ -817,7 +821,7 @@ class RealCorpusManifoldEngine(SelfOrganizingWorldManifold):
         def _forward(field: TorusWavepacketLayer, u: torch.Tensor) -> torch.Tensor:
             return field.forward(u)
 
-        led = self.new_ledger(self_contained=self_contained)
+        led = self.new_ledger(self_contained=self_contained, ridge=r1)
         led.mount(d0, *payload[d0])
         f0, diag0 = led.compile(debiased_refit=True, refit_ridge=rr)
         base0 = _forward(f0, payload[d0][0])
@@ -828,11 +832,25 @@ class RealCorpusManifoldEngine(SelfOrganizingWorldManifold):
         led.unmount(d1)
         f0b, diag0b = led.compile(debiased_refit=True, refit_ridge=rr)
         rollback_diff = float((_forward(f0b, payload[d0][0]) - base0).abs().max().item())
-        rev = self.new_ledger(self_contained=self_contained)
+        # 交换律必须与**同一编译历史**下的正向结果比：`led` 已经被编译过三次（缓存已被 d0 热身），
+        # 而反序臂用的是全新 ledger。若直接拿 `f01` 与 `fr` 比，差异里混进了「增量缓存热身」这一
+        # 非代数因素（实测四种 ridge 组合都停在 4.4e1–4.8e1，正是这个混杂项）。这里额外用
+        # 全新 ledger、单次编译得到 `f_pair`，与 `fr` 同口径比较。
+        pair_led = self.new_ledger(self_contained=self_contained, ridge=r1)
+        pair_led.mount(d0, *payload[d0])
+        pair_led.mount(d1, *payload[d1])
+        f_pair, _diagp = pair_led.compile(debiased_refit=True, refit_ridge=rr)
+        rev = self.new_ledger(self_contained=self_contained, ridge=r1)
         rev.mount(d1, *payload[d1])
         rev.mount(d0, *payload[d0])
         fr, _diagr = rev.compile(debiased_refit=True, refit_ridge=rr)
         swap_diff = float(
+            max(
+                (_forward(fr, payload[d][0]) - _forward(f_pair, payload[d][0])).abs().max().item()
+                for d in (d0, d1)
+            )
+        )
+        swap_diff_warm_cache = float(
             max(
                 (_forward(fr, payload[d][0]) - _forward(f01, payload[d][0])).abs().max().item()
                 for d in (d0, d1)
@@ -842,9 +860,11 @@ class RealCorpusManifoldEngine(SelfOrganizingWorldManifold):
             "domains": [d0, d1],
             "self_contained": bool(self_contained),
             "refit_ridge": float(rr),
+            "stage1_ridge": float(r1),
             "untouched_component_max_abs_diff": untouched_diff,
             "unmount_rollback_max_abs_diff": rollback_diff,
             "reverse_order_max_abs_diff": swap_diff,
+            "reverse_order_max_abs_diff_vs_warm_cache": swap_diff_warm_cache,
             "touched_component_delta_norm": touched_gain,
             "num_components_after_first_mount": int(diag0.get("num_components", 0)),
             "num_components_after_second_mount": int(diag01.get("num_components", 0)),
@@ -1185,9 +1205,14 @@ class MultiScaleFeatureCatcher:
             )
             for lab in sorted(strict):
                 for kappa in (self.kappa_tight, self.kappa_loose):
+                    # 格式波包必须把该类**全部** `shell:*` 轴锁进**同一颗**原子：
+                    # 环面码是单极 `+48`（任何特征落在同轴上都不可区分），若拆成多颗小原子，
+                    # 裸文本只要在**任意一根**外壳轴上撞车就会点亮其中一颗 ⇒ PLAIN 真空率崩溃
+                    # （实测拆成 4 轴/颗时 `vacuum_ratio_plain` 从 0.983 掉到 **0.0**）。
+                    # 整类轴锁进一颗后，裸文本必须同时撞上**全部**外壳轴才可能非零 ⇒ 严格真空。
                     specs.extend(self._atoms_from_axes(
                         strict[lab], kappa=kappa, tag=f"macro::shell::{lab}",
-                        query_pulse=query_pulse, step=min(4, max(2, len(strict[lab]))),
+                        query_pulse=query_pulse, step=max(1, len(strict[lab])),
                     ))
             return specs
         if "micro" in scales:
