@@ -1,0 +1,14 @@
+train facts=1685
+entities=720 distinct_z=566 zero_z=0
+unique_keys=1470 distinct_u=1162
+duplicate_groups=92 keys_in_dups=400
+  group size=31 ents=31 rels=1 distinct_z=1 zero_z_ents=0 sample=[('Arthur Dupont', 'T-REx/languages spoken, written or signed'), ('Bernard Musson', 'T-REx/languages spoken, written or signed'), ('Bertrand Tavernier', 'T-REx/languages spoken, written or signed')]
+  group size=31 ents=31 rels=1 distinct_z=1 zero_z_ents=0 sample=[('Arthur Dupont', 'T-REx/native language'), ('Bernard Musson', 'T-REx/native language'), ('Bertrand Tavernier', 'T-REx/native language')]
+  group size=23 ents=23 rels=1 distinct_z=1 zero_z_ents=0 sample=[('Anthony Braxton', 'T-REx/genre'), ('Anton Schwartz', 'T-REx/genre'), ('Arnett Cobb', 'T-REx/genre')]
+  group size=23 ents=23 rels=1 distinct_z=1 zero_z_ents=0 sample=[('Anthony Braxton', 'T-REx/instrument'), ('Anton Schwartz', 'T-REx/instrument'), ('Arnett Cobb', 'T-REx/instrument')]
+  group size=12 ents=12 rels=1 distinct_z=1 zero_z_ents=0 sample=[('Al Hirt', 'T-REx/genre'), ('Bert Joris', 'T-REx/genre'), ('Doc Severinsen', 'T-REx/genre')]
+  group size=12 ents=12 rels=1 distinct_z=1 zero_z_ents=0 sample=[('Al Hirt', 'T-REx/instrument'), ('Bert Joris', 'T-REx/instrument'), ('Doc Severinsen', 'T-REx/instrument')]
+  group size=11 ents=11 rels=1 distinct_z=1 zero_z_ents=0 sample=[('浠€鍒囧竷鐔辩敵', 'http://www.wikidata.org/prop/direct/P17'), ('浠€鍒囬潚', 'http://www.wikidata.org/prop/direct/P17'), ('鍗庢矙', 'http://www.wikidata.org/prop/direct/P17')]
+  group size=11 ents=11 rels=1 distinct_z=1 zero_z_ents=0 sample=[('浠€鍒囧竷鐔辩敵', 'http://www.wikidata.org/prop/direct/P30'), ('浠€鍒囬潚', 'http://www.wikidata.org/prop/direct/P30'), ('鍗庢矙', 'http://www.wikidata.org/prop/direct/P30')]
+[summary] groups_with_single_relation=8 single_entity=0 identical_z=8
+dup_keys_by_relation_top [('T-REx/genre', 65), ('T-REx/instrument', 60), ('T-REx/native language', 57), ('T-REx/languages spoken, written or signed', 46), ('T-REx/place of death', 33), ('T-REx/work location', 32), ('http://www.wikidata.org/prop/direct/P30', 31), ('http://www.wikidata.org/prop/direct/P17', 29)]

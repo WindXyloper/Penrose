@@ -1,0 +1,18 @@
+format_atoms=4
+tags: ['macro::shell::JSON_NESTED|10.5', 'macro::shell::JSON_SIMPLE|10.5', 'macro::shell::XML_LOG|10.5']
+plain_docs=60 firing_atoms=2
+
+[atom 3] tag=macro::shell::XML_LOG|10.5 fired_on=60/60 min_q=0.0000 (闇€ > ln(1/畏)=2.9957 鎵嶇湡绌? env_max=0.9500
+    axis=1789 螖=   +0.0 魏=10.5 contrib= 0.000 feat=shell:cdata
+    axis=2014 螖=   +0.0 魏=6.5 contrib= 0.000 feat=<non-shell>
+    axis=2017 螖=   +0.0 魏=6.5 contrib= 0.000 feat=<non-shell>
+    axis=2045 螖=   +0.0 魏=6.5 contrib= 0.000 feat=<non-shell>
+
+[atom 1] tag=macro::shell::JSON_SIMPLE|10.5 fired_on=2/60 min_q=0.0000 (闇€ > ln(1/畏)=2.9957 鎵嶇湡绌? env_max=0.9500
+    axis=1884 螖=   +0.0 魏=10.5 contrib= 0.000 feat=shell:brace_depth_1
+    axis=2014 螖=   +0.0 魏=6.5 contrib= 0.000 feat=<non-shell>
+    axis=2017 螖=   +0.0 魏=6.5 contrib= 0.000 feat=<non-shell>
+    axis=2045 螖=   +0.0 魏=6.5 contrib= 0.000 feat=<non-shell>
+
+plain_docs_with_ascii_alnum=8/60
+sample_plain_prefix: 浠栧拷鑰岃寰楋紝濂归偅鍙剾鐨勫ぉ鐪熺殑鑷夛紝姝ｅ儚浜斿勾鍓嶇殑濂圭殑姣嶈Κ锛岄€氱磪鐨勫槾鍞囧挨鍏跺儚锛屼笉閬庣府灏忎簡杓粨銆傞偅鏅備篃鏄櫞鏈楃殑鍐ぉ锛屽ス鑱藉緱浠栬姹?
