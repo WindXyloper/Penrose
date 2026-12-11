@@ -1204,15 +1204,16 @@ class MultiScaleFeatureCatcher:
                 merged, labels, min_docs=min_docs, strict=True, allowed=allowed
             )
             for lab in sorted(strict):
-                for kappa in (self.kappa_tight, self.kappa_loose):
-                    # 格式波包必须把该类**全部** `shell:*` 轴锁进**同一颗**原子：
-                    # 环面码是单极 `+48`（任何特征落在同轴上都不可区分），若拆成多颗小原子，
-                    # 裸文本只要在**任意一根**外壳轴上撞车就会点亮其中一颗 ⇒ PLAIN 真空率崩溃
-                    # （实测拆成 4 轴/颗时 `vacuum_ratio_plain` 从 0.983 掉到 **0.0**）。
-                    # 整类轴锁进一颗后，裸文本必须同时撞上**全部**外壳轴才可能非零 ⇒ 严格真空。
+                # F-1（TO_ACT v2.3-zeta-fix2）：格式波包**只允许 `kappa_tight`**。
+                # 依据发现 89 的单轴真空下界 `9.7057`：`JSON_SIMPLE` 的专属 `shell` 轴只有 1 根，
+                # 若给它配 `kappa_loose = 5.5`，则裸文本（该轴严格为 0，Δ=48）上
+                # `Q = 5.5·sin^2(π·48/256) = 1.698 < ln 20 = 2.996` ⇒ 这颗原子**永远不可能真空**，
+                # 于是每条 PLAIN 文本都被误激活（实测把 `vacuum_ratio_plain` 从 0.983 打成 **0.0**）。
+                # `kappa_tight = 10.5 > 9.7057` ⇒ 单轴缺席即可严格真空。
+                for kappa in (self.kappa_tight,):
                     specs.extend(self._atoms_from_axes(
                         strict[lab], kappa=kappa, tag=f"macro::shell::{lab}",
-                        query_pulse=query_pulse, step=max(1, len(strict[lab])),
+                        query_pulse=query_pulse, step=min(4, max(2, len(strict[lab]))),
                     ))
             return specs
         if "micro" in scales:
@@ -1564,6 +1565,8 @@ class GravitationalKeyInverter:
         self.style_targets: Dict[str, torch.Tensor] = {}
         self.style_targets_stable: Dict[str, torch.Tensor] = {}
         self.background: set = set()
+        self.discriminative_feats: set = set()
+        self.discriminative_stats: Dict[str, object] = {}
         self.field: Optional[TorusWavepacketLayer] = None
         self.ledger: Optional[AtlasBlockLedger] = None
         self.diag: Dict[str, object] = {}
@@ -1614,12 +1617,81 @@ class GravitationalKeyInverter:
         n = float(max(1, len(texts)))
         return {k for (k, v) in df.items() if float(v) / n >= float(threshold)}
 
+    def discriminative_feature_whitelist(
+        self,
+        train_texts: Dict[str, Sequence[str]],
+        *,
+        margin: float = 0.08,
+        ratio: float = 1.4,
+        min_docs: int = 2,
+    ) -> Dict[str, object]:
+        r"""**正向文风签名提纯**（TO_ACT F-3）：只用 `train_texts`，零测试泄露、零词频加权。
+
+        对每条 `meso/macro` 布尔特征 $f$ 统计它在各作者训练选段上的**覆盖率**
+        $p_a(f)$（`含 f 的选段数 / 该作者选段数`，纯存在性谓词），保留满足
+
+            `max_a p_a(f) - second_max_a p_a(f) >= margin` 且 `max_a >= ratio * second_max_a`
+            且跨作者出现段数 `>= min_docs`
+
+        的白名单特征。这与 `MultiScaleFeatureCatcher._margin_axes` 完全同一套**布尔存在性**
+        集合谓词（两处共享同一判据，只是作用在特征串而非维度轴上），幅度仍恒为 `±48`。
+        """
+        counts: Dict[str, Dict[str, int]] = {}
+        totals: Dict[str, int] = {}
+        for author, texts in train_texts.items():
+            totals[str(author)] = max(1, len(texts))
+            for text in texts:
+                feats = self.style_codec.extract_multiscale_features(str(text))
+                for scale in ("meso", "macro"):
+                    for feat in set(feats[scale]):
+                        key = f"{scale}::{feat}"
+                        row = counts.setdefault(key, {})
+                        row[str(author)] = int(row.get(str(author), 0)) + 1
+        keep: set = set()
+        margins: List[float] = []
+        for key, row in counts.items():
+            hits = int(sum(int(v) for v in row.values()))
+            if hits < int(min_docs):
+                continue
+            cover = sorted(
+                ((float(v) / float(totals[a]), a) for (a, v) in row.items()), reverse=True
+            )
+            top = float(cover[0][0])
+            second = float(cover[1][0]) if len(cover) > 1 else 0.0
+            gap = top - second
+            if top > 0.0 and gap >= float(margin) and top >= float(ratio) * max(second, 1e-9):
+                keep.add(key)
+                margins.append(gap)
+        per_author: Dict[str, int] = {}
+        for key in keep:
+            row = counts[key]
+            best = max(sorted(row), key=lambda a: (row[a], a))
+            per_author[best] = per_author.get(best, 0) + 1
+        self.discriminative_feats = keep
+        self.discriminative_stats = {
+            "num_candidate_feats": int(len(counts)),
+            "num_discriminative_feats": int(len(keep)),
+            "per_author": dict(sorted(per_author.items())),
+            "mean_margin": (sum(margins) / len(margins)) if margins else 0.0,
+            "min_margin": min(margins) if margins else 0.0,
+            "margin_threshold": float(margin),
+            "ratio_threshold": float(ratio),
+        }
+        return dict(self.discriminative_stats)
+
     def _filtered(
-        self, features: Dict[str, List[str]], background: Optional[set] = None
+        self,
+        features: Dict[str, List[str]],
+        background: Optional[set] = None,
+        keep: Optional[set] = None,
     ) -> Dict[str, List[str]]:
         bg = self.background if background is None else background
+        allow = self.discriminative_feats if keep is None else keep
         return {
-            scale: [f for f in features.get(scale, []) if f"{scale}::{f}" not in bg]
+            scale: [
+                f for f in features.get(scale, [])
+                if f"{scale}::{f}" not in bg and (not allow or f"{scale}::{f}" in allow)
+            ]
             for scale in ("meso", "macro")
         }
 
@@ -1689,6 +1761,8 @@ class GravitationalKeyInverter:
         self.style_targets = {}
         all_texts = [str(t) for a in self.authors for t in train_texts[a]]
         self.background = self.background_features(all_texts)
+        # F-3：先用**纯训练集布尔覆盖率**提纯出区分性特征白名单，再编目标/观测签名
+        self.discriminative_stats = self.discriminative_feature_whitelist(train_texts)
         specs: List[Dict[str, object]] = []
         for index, author in enumerate(self.authors):
             z = self.author_coord(index)
@@ -1741,6 +1815,8 @@ class GravitationalKeyInverter:
             "max_component_rel_err": float(diag.get("max_component_rel_err", 0.0)),
             "num_components": int(diag.get("num_components", 0)),
             "background_features_filtered": int(len(self.background)),
+            "num_discriminative_feats": int(len(self.discriminative_feats)),
+            "discriminative": dict(self.discriminative_stats),
             "signature_diagnostics": self.signature_diagnostics(),
             "input_breakdown": self.input_breakdown(),
         }
@@ -1859,18 +1935,13 @@ class GravitationalKeyInverter:
         }
 
     # ------------------------------------------------------------------ 引力反演
-    def invert(
-        self, obs: torch.Tensor, *, anneal: bool = True, z_init: Optional[torch.Tensor] = None
+    def _invert_from(
+        self, obs: torch.Tensor, z0: torch.Tensor, *, anneal: bool
     ) -> Dict[str, object]:
-        r"""`min_z ||Phi_fwd(z + q_style) - v_obs||^2`（冻结场退火下降）→ `Phi_fwd(z* + q_name)` 读出姓名。"""
+        r"""单起点：冻结正向场退火下降 `min_z ||Phi_fwd(z+q_style) - v_obs||^2`。"""
         layer = self.field
         if layer is None:
             raise RuntimeError("正向场尚未编译")
-        z0 = (
-            torch.zeros(self.dim, dtype=torch.float64, device=self.device)
-            if z_init is None
-            else z_init.to(torch.float64).to(self.device).reshape(self.dim)
-        )
         pulse_style = self.codec.query_pulse("style").reshape(1, self.dim)
         target = obs.to(torch.float64).to(self.device).reshape(1, self.dim)
         res = self.relaxer.relax_entity(
@@ -1901,7 +1972,49 @@ class GravitationalKeyInverter:
             "coord_distances": diffs,
             "nearest_coord_author": min(sorted(diffs), key=lambda a: diffs[a]) if diffs else "",
             "z_star": [int(x) for x in z_star.reshape(-1).tolist()],
+            "z_init": [int(x) for x in z0.reshape(-1).tolist()],
         }
+
+    def invert(
+        self,
+        obs: torch.Tensor,
+        *,
+        anneal: bool = True,
+        z_init: Optional[torch.Tensor] = None,
+        multi_start: bool = True,
+        start_values: Sequence[float] = (-96.0, -32.0, 32.0, 96.0),
+    ) -> Dict[str, object]:
+        r"""**确定性对称多起点**反演（TO_ACT F-3）：纯按冻结场最终势能取全局最低解。
+
+        起点只有「中立原点 `0`」加上沿 `dim0` 均匀铺开的 4 个固定点
+        `[-96, -32, +32, +96]`（`coord_spacing=64` 的半格），**完全不看任何作者坐标位置**，
+        零随机源；单起点口径由 `multi_start=False` 复现，供 A/B 对照。
+        """
+        if z_init is not None:
+            starts = [z_init.to(torch.float64).to(self.device).reshape(self.dim)]
+        else:
+            starts = [torch.zeros(self.dim, dtype=torch.float64, device=self.device)]
+            if multi_start:
+                for value in start_values:
+                    start = torch.zeros(self.dim, dtype=torch.float64, device=self.device)
+                    start[0] = float(value)
+                    starts.append(start)
+        single = self._invert_from(obs, starts[0], anneal=anneal)
+        runs = [single] if len(starts) == 1 else [
+            self._invert_from(obs, start, anneal=anneal) for start in starts
+        ]
+        best = min(range(len(runs)), key=lambda i: (float(runs[i]["energy_final"]), i))
+        out = dict(runs[best])
+        out["multi_start"] = {
+            "num_starts": int(len(runs)),
+            "energies_final": [float(r["energy_final"]) for r in runs],
+            "decoded_per_start": [str(r["decoded"]) for r in runs],
+            "start_dim0": [float(start[0].item()) for start in starts],
+            "best_index": int(best),
+            "single_start_decoded": str(single["decoded"]),
+            "single_start_energy_final": float(single["energy_final"]),
+        }
+        return out
 
 
 

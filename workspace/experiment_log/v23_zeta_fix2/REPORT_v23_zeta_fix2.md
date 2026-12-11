@@ -1,0 +1,39 @@
+# v2.3-zeta-fix2 — 缺口 6 最终收口（4 项精准清理）实证报告
+
+> 归档：`workspace/experiment_log/v23_zeta_fix2/`　·　驱动：`probe_v23_zeta.py --device cpu`
+> 语料：`workspace/datasets/gap6_real_json/`（真实 LAMA/T-REx + ConceptNet + Wikidata zh + zh.wikisource，零合成）
+> 快照：`snapshots/{v23_corpus_ops.py, probe_v23_zeta.py, fetch_gap6_corpora.py, corpus_manifest.json}`
+
+## 1. 本轮四项修复（TO_ACT F-1…F-4）
+
+| 修复 | 落点 | 内容 |
+| :--- | :--- | :--- |
+| **F-1** | `v23_corpus_ops.py::_build_candidate_pool(shell_only=True)` | 格式外壳波包**只允许 `kappa_tight = 10.5`**，移除 `kappa_loose = 5.5`。依据发现 89 的单轴真空下界 `9.7057`：`JSON_SIMPLE` 只有 1 根 `shell` 轴，配 5.5 时裸文本失配能 `Q = 5.5·sin²(π·48/256) = 1.698 < ln 20 = 2.996` ⇒ 该原子**永远不可能真空**，这正是 `PLAIN` 真空率从 0.983 掉到 0.000 的唯一原因（`v23_zeta_fix/report.json` 的真实值）。 |
+| **F-1.3** | `probe_v23_zeta.py::_drift_axis_attribution` | 对外壳造成的观测漂移做**纯几何归因**：逐轴 `|Δ|` 均值 → top-3 轴 + 所属尺度区（`micro/meso/macro/bus`）+ 各区漂移质量份额。**不做任何 json/xml/re 解析或标签剥离**。 |
+| **F-2.1** | `fetch_gap6_corpora.py` | ① 新增 `_relation_degree_within`：**先跨选中关系汇总**再统计 `deg_rel(e)`，`_cap_pairs` 按「`deg_rel≥3` → 跨关系复用 → 长尾」三档切片（不再每关系盲截把多属性实体切碎）；② 留出键**严格只从 `deg_rel≥3` 实体抽**；③ `_split_facts`/`slice_kg` 双重硬断言训练集 `deg_rel.min ≥ 2`。 |
+| **F-2.2** | `probe_v23_zeta.py` | `g6_1_atlas_compile_exact_and_fast.detail` 补写 `target_mode / num_superposed_keys / l1_group_nominal / l1_group_calibrated / num_key_coverage_atoms / num_group_atoms`，并新增 `collapsed_u_count = num_superposed_keys − num_constraints` 与 `component_rel_errs`（逐分量 `atoms/constraints/path/rel_err`）；`report.md` 的 4 处 `None` 随之消失。 |
+| **F-3.1** | `v23_corpus_ops.py::GravitationalKeyInverter` | 新增 `discriminative_feature_whitelist`：只用训练集算每条 meso/macro 特征的**布尔覆盖率** `p_a(f)`，保留 `max_a p_a − second_max ≥ 0.08`、`max_a ≥ 1.4·second`、`hits ≥ 2` 的特征白名单；`style_target_majority` / `observe` 只在该白名单上做 64D SimHash（幅度仍恒 `±48`，零词频）。`invert` 改为**确定性对称多起点**（`z0 = 0` + `dim0 ∈ {−96, −32, +32, +96}`，不看任何作者坐标），按冻结场最终势能取全局最低解，并保留单起点口径做 A/B。 |
+| **F-3.2** | `fetch_gap6_corpora.py::exclusive_bigrams` | `min_ratio = 0.25` → **`min_docs = 3`（不足 8 词退 2）**：布尔存在性谓词，不再要求 25% 选段覆盖；陷阱从「每位测试作者前 10 段」改为**全部 20 段**，两位捐赠作者交替 ⇒ 6 个双向方向各 10 条。 |
+| **F-4** | `.gitignore` / `copy_snapshots` | 放行 `!workspace/experiment_log/v23_zeta_fix2/`；快照新增 `corpus_manifest.json`，保证四账（`report.json` / `report.md` / `HANDOFF.md` / `学术发现.md`）可逐位核对。 |
+
+## 2. 语料（`manifest.json`，真实、零合成）
+
+| 项 | 数值 |
+| :--- | :--- |
+| KG 原始三元组 | **2995** 条 / 27 关系（T-REx 1320 + ConceptNet 800 + Wikidata zh 875） |
+| 度过滤 | 2941 → 2122（丢 769 个 `deg_rel=1` 实体，760 实体） |
+| 切片 | 训练 **1685** / 留出 212 行（**122 键**，多值 37）/ 冷启动 40 / 关系 25 / 实体 720 |
+| 实体度 | `min 2 / median 2 / p95 4 / max 20`；**关系度 `min 2`**（F-2 断言成立） |
+| 中文作者 | 鲁迅（30 页）/ 朱自清（40 页，37 单元）/ 郁达夫（29 页，23 训练作品 + 8 测试作品）；训练 180 / 测试 60 / **陷阱 60** / 名字出现 **0** |
+
+## 3. G6-1 编译与泛化
+
+| 量 | 数值 |
+| :--- | :--- |
+| 原子 / 存活 / 约束 / 唯一键 | 2480 / 2205 / **1162** / **1470** |
+| `collapsed_u_count` | **308**（详见发现 109：不是切片 bug，是「内容寻址坐标」重复） |
+| 分量 / 分量路径 | 25 / 全部 `dense`（`dense_cutoff = 1024`） |
+| `rel_err` | **0.275698** |
+| 编译耗时 | 48.5 s |
+| 留出 Top-1(any-gold) / Top-3 | **0.1311** / 0.2213（122 键） |
+| 版本半格（大模块 / 小模块） | 反序 **0.000e+00** / 未触及 **0.000e+00** / 回滚 **0.000e+00**（两组全 0） |

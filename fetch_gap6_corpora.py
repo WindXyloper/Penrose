@@ -424,20 +424,33 @@ def bigram_document_frequencies(segments: Sequence[str]) -> Dict[str, int]:
 
 def exclusive_bigrams(
     own: Sequence[str], others: Sequence[str], stop_chars: Sequence[str],
-    min_ratio: float = 0.25, limit: int = 120,
+    min_docs: int = 3, fallback_docs: int = 2, limit: int = 120,
 ) -> List[str]:
-    """该作者**专属**的 2-gram 物象候选（在别人训练集里出现次数严格 0，且不含虚词代理字）。"""
+    r"""该作者**专属**的 2-gram 物象候选（在别人训练集里出现次数严格 0，且不含虚词代理字）。
+
+    F-3 修正：旧口径 `min_ratio = 0.25`（要在 25% 选段出现）在 60 段/作者的语料上等价于
+    `need = 15` 段，实测把朱自清/郁达夫压到 **0 个词**、鲁迅只剩 1 个（`先前`），导致
+    「陷阱」全部只贴同一个词且全为单向。新口径改为**布尔存在性**：在本人 `>= min_docs`
+    个选段出现、在另外两位作者的训练集里严格 0 次（零词频加权，`min_docs` 只是存在性谓词）；
+    若不足 8 个再退到 `fallback_docs`。
+    """
     own_df = bigram_document_frequencies(own)
     other_df = bigram_document_frequencies(others)
     stop = set(stop_chars)
-    need = max(2, int(round(min_ratio * max(1, len(own)))))
-    picks = [
-        bg for (bg, n) in own_df.items()
-        if n >= need and other_df.get(bg, 0) == 0
-        and not any(ch in stop for ch in bg)
-        and len(set(bg)) == len(bg)
-    ]
-    return sorted(picks, key=lambda bg: (-own_df[bg], b2hex(bg)))[: int(limit)]
+
+    def _pick(need: int) -> List[str]:
+        picks = [
+            bg for (bg, n) in own_df.items()
+            if n >= int(need) and other_df.get(bg, 0) == 0
+            and not any(ch in stop for ch in bg)
+            and len(set(bg)) == len(bg)
+        ]
+        return sorted(picks, key=lambda bg: (-own_df[bg], b2hex(bg)))[: int(limit)]
+
+    picked = _pick(int(min_docs))
+    if len(picked) < 8:
+        picked = _pick(int(fallback_docs))
+    return picked
 
 
 def _content_positions(text: str, stop_chars: Sequence[str]) -> List[int]:
@@ -737,7 +750,7 @@ def _finish_authors(
         donor_authors = [b for b in sorted(test_texts) if b != target and exclusive.get(b)]
         if not donor_authors:
             continue
-        for idx, seg in enumerate(test_texts[target][:10]):
+        for idx, seg in enumerate(test_texts[target]):
             donor = donor_authors[idx % len(donor_authors)]
             trap = make_object_trap(seg, exclusive[donor], donor, seed=f"{target}|{idx}",
                                     stop_chars=stop_chars, n_inject=3)
@@ -885,14 +898,42 @@ def _select_relations_by_entity_reuse(
         for other in chosen[idx + 1:]:
             shared |= ent_sets[rel] & ent_sets[other]
     return chosen, shared
+def _relation_degree_within(
+    groups: Dict[str, Sequence[Tuple[str, str]]], chosen: Sequence[str]
+) -> Dict[str, int]:
+    """**跨选中关系**统计每个主语的 `deg_rel(e)`（TO_ACT F-2：先汇总再切片，绝不盲截）。"""
+    rel_of: Dict[str, set] = {}
+    for rel in chosen:
+        for (sub, _obj) in groups.get(rel, []):
+            rel_of.setdefault(str(sub), set()).add(str(rel))
+    return {e: len(rs) for (e, rs) in rel_of.items()}
+
+
 def _cap_pairs(
-    pairs: Sequence[Tuple[str, str]], cap: int, shared_subjects: set
+    pairs: Sequence[Tuple[str, str]],
+    cap: int,
+    shared_subjects: set,
+    degree: Optional[Dict[str, int]] = None,
+    prefer_deg: int = 3,
 ) -> List[Tuple[str, str]]:
-    """按关系截断：**优先保留跨关系复用实体**（长尾图册的可学习骨架），其余 `b2hex` 定序补齐。"""
+    r"""按关系截断，**分三档**（同一档内 `b2hex` 定序，零随机）：
+
+    1. 档 0：`deg_rel(e) >= prefer_deg` 的真实多属性实体（F-2 的核心：这样抽走 1 个留出键后，
+       该实体在训练集里仍有 `>= 2` 种关系，`unique_u` 才不会坍缩成 `0 + q_pulse`）；
+    2. 档 1：出现在 `>= 2` 条选中关系里的复用实体；
+    3. 档 2：其余长尾实体。
+    """
     uniq = sorted(set(pairs), key=lambda so: b2hex(f"{so[0]}|{so[1]}"))
-    keep = [so for so in uniq if str(so[0]) in shared_subjects]
-    rest = [so for so in uniq if str(so[0]) not in shared_subjects]
-    return (keep + rest)[: int(cap)]
+    deg = degree or {}
+
+    def tier(so: Tuple[str, str]) -> int:
+        sub = str(so[0])
+        if int(deg.get(sub, 0)) >= int(prefer_deg):
+            return 0
+        return 1 if sub in shared_subjects else 2
+
+    ordered = sorted(uniq, key=lambda so: (tier(so), b2hex(f"{so[0]}|{so[1]}")))
+    return ordered[: int(cap)]
 
 
 def fetch_lama_trex(
@@ -933,11 +974,12 @@ def fetch_lama_trex(
                         continue
                     bucket.append((sub, obj))
     chosen, shared = _select_relations_by_entity_reuse(groups, max_relations)
+    degree = _relation_degree_within(groups, chosen)
     facts: List[Dict[str, object]] = []
     per_rel: Dict[str, int] = {}
     for relation in sorted(chosen):
         pid = pid_of.get(relation, "")
-        picked = _cap_pairs(groups.get(relation, []), max_per_relation, shared)
+        picked = _cap_pairs(groups.get(relation, []), max_per_relation, shared, degree)
         per_rel[relation] = len(picked)
         domain = KG_DOMAIN_BY_PROPERTY.get(
             pid, "fold_" + str(int(b2hex(relation)[:4], 16) % 3)
@@ -949,6 +991,7 @@ def fetch_lama_trex(
         )
     meta = {"relations": per_rel, "num_candidate_relations": len(groups),
             "shared_subjects_selected": len(shared),
+            "subjects_with_deg_rel_ge3": int(sum(1 for v in degree.values() if int(v) >= 3)),
             "url": LAMA_ZIP_URL, "has_relation_labels": bool(rel_meta)}
     return facts, meta
 
@@ -981,18 +1024,21 @@ def fetch_lama_conceptnet(
                         continue
                     groups.setdefault(pred, []).append((sub, obj))
     chosen, shared = _select_relations_by_entity_reuse(groups, max_relations)
+    degree = _relation_degree_within(groups, chosen)
     facts: List[Dict[str, object]] = []
     per_rel: Dict[str, int] = {}
     for pred in sorted(chosen):
         relation = f"ConceptNet/{pred}"
-        picked = _cap_pairs(groups.get(pred, []), max_per_relation, shared)
+        picked = _cap_pairs(groups.get(pred, []), max_per_relation, shared, degree)
         per_rel[relation] = len(picked)
         facts.extend(
             {"subject": sub, "relation": relation, "object": obj,
              "domain": "commonsense", "lang": "en", "source": f"LAMA/ConceptNet/{pred}"}
             for (sub, obj) in picked
         )
-    meta = {"relations": per_rel, "num_candidate_relations": len(groups), "url": LAMA_ZIP_URL}
+    meta = {"relations": per_rel, "num_candidate_relations": len(groups),
+            "subjects_with_deg_rel_ge3": int(sum(1 for v in degree.values() if int(v) >= 3)),
+            "url": LAMA_ZIP_URL}
     return facts, meta
 
 
@@ -1138,9 +1184,11 @@ def _split_facts(
     multi = sorted((e for (e, rs) in ent_rels.items() if len(rs) >= 3), key=lambda e: b2hex(e))
     inductive = multi[: int(n_inductive)]
     ind_set = set(inductive)
-    # 留出键只要求 `deg_rel >= 2`（留下至少一条自己的键在训练集里 ⇒ 真实 transductive）
+    # F-2 硬要求：留出键**严格只从 `deg_rel >= 3` 的实体抽**——抽走 1 个 `(e,r)` 后，该实体在
+    # 训练集里仍有 `>= 2` 种不同关系，`unique_u` 才不会坍缩回 `0 + q_pulse` 的零向量
+    # （`v23_zeta_fix` 里 1245 个唯一键只剩 995 条约束，正是 250 条这样的坍缩）。
     trans_candidates = sorted(
-        (e for (e, rs) in ent_rels.items() if len(rs) >= 2 and e not in ind_set),
+        (e for (e, rs) in ent_rels.items() if len(rs) >= 3 and e not in ind_set),
         key=lambda e: b2hex(e),
     )
     trans_pool = trans_candidates[: int(holdout_entities)]
@@ -1192,9 +1240,14 @@ def _split_facts(
             "context_facts": [[entity, str(r["relation"]), str(r["object"])] for r in context],
             "query_facts": [[entity, str(r["relation"]), str(r["object"])] for r in hidden[:2]],
         })
+    train_rel_deg = _relation_degree(train_facts)
+    train_deg_min = int(min(train_rel_deg.values())) if train_rel_deg else 0
+    assert train_deg_min >= 2, (
+        f"F-2 断言失败：训练集里仍有实体的 `deg_rel = {train_deg_min} < 2`（会导致 `unique_u` 坍缩）"
+    )
     return {"multi": multi, "inductive": inductive_rows, "heldout": heldout,
             "held_keys": held_keys, "train": train_facts, "by_entity": by_entity,
-            "gold_by_key": gold_by_key}
+            "gold_by_key": gold_by_key, "train_rel_deg": train_rel_deg}
 
     train_all = [
         dict(rec, split="train") for rec in pool
@@ -1259,6 +1312,10 @@ def slice_kg(
         domains[str(rec["domain"])] = domains.get(str(rec["domain"]), 0) + 1
         langs[str(rec["lang"])] = langs.get(str(rec["lang"]), 0) + 1
     rel_deg = _relation_degree(train_facts)
+    rel_deg_min = int(min(rel_deg.values())) if rel_deg else 0
+    assert rel_deg_min >= 2, (
+        f"F-2 断言失败：训练集最小关系度 {rel_deg_min} < 2 ⇒ 存在 `unique_u` 坍缩行"
+    )
     held_subjects = {str(k[0]) for k in held_keys}
     subj_deg_clean = {e: n for (e, n) in subj_deg.items() if e not in held_subjects}
     multi_valued = sum(
@@ -1282,6 +1339,8 @@ def slice_kg(
         "entity_degree_note": "留出键所在实体在训练集里必然少一条键 ⇒ 全局 min 会 =1；"
                               "排除留出实体后才是真实多属性度分布",
         "entity_relation_degree": _percentiles(list(rel_deg.values())),
+        "entity_relation_degree_min": int(rel_deg_min),
+        "entity_relation_degree_note": "留出键已改从 `deg_rel>=3` 实体抽取（F-2）⇒ 训练集最小关系度只是 \( >= 2 \) 的观测证明",
         "answer_degree": _percentiles(list(ans_deg.values())),
         "degree_filter": degree_info,
         "domains_train": dict(sorted(domains.items())),

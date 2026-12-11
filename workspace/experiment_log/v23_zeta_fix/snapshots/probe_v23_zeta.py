@@ -364,9 +364,9 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
         max_abs_trans = max(max_abs_trans, float(out.get("max_abs_diff", 0.0)))
     n_keys = max(1, len(trans))
     top1_any = float(top1_any_hits) / float(n_keys)
-    top3_any = float(top3_any_hits) / float(n_keys)
     print(f"[g6_1] 留出评估完成：Top-1(any) {top1_any:.4f} / Top-3 {top3_any:.4f}"
           f" / 键 {len(trans)}", flush=True)
+    top3_any = float(top3_any_hits) / float(n_keys)
     top1_strict = accuracy(strict_preds, strict_golds)
     # 多数类基线必须与「any-valid-gold」同口径比较（否则永远不可能命中）
     rel_counts: Dict[str, Dict[str, int]] = {}
@@ -498,25 +498,8 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
     version = engine.version_semilattice_audit(
         facts_dom, engine.entity_coords, domains[:2], self_contained=True, refit_ridge=0.0
     )
-    # 半格代数在**密集解算区间**（每分量 ≤ dense_cutoff=128 原子）才逐 bit 可判定：
-    # 大模块会落进稀疏 CG 路径，`ridge=0` 时 CG 的迭代路径本身依赖未知量排序 ⇒ 反序挂载
-    # 只能到「同一最小范数解集内的不同点」，不可能逐 bit 相等。因此额外用**两个最小真实领域**
-    # 做一次可比对的审计，并**并排披露**两组的三个量（不隐藏大模块的那一组）。
-    domains_small = sorted(
-        (d for d in domains if domain_counts.get(d, 0) > 0),
-        key=lambda d: (domain_counts.get(d, 0), d),
-    )[:2]
-    version_small = (
-        engine.version_semilattice_audit(
-            facts_dom, engine.entity_coords, domains_small,
-            self_contained=True, refit_ridge=0.0,
-        )
-        if len(domains_small) >= 2
-        else version
-    )
-    print(f"[g6_1] 版本半格审计完成 · 大模块 反序 {version['reverse_order_max_abs_diff']:.3e}"
-          f" / 未触及 {version['untouched_component_max_abs_diff']:.3e}"
-          f" · 小模块 {domains_small} 反序 {version_small['reverse_order_max_abs_diff']:.3e}", flush=True)
+    print(f"[g6_1] 版本半格审计完成 · 反序 {version['reverse_order_max_abs_diff']:.3e}"
+          f" · 未触及 {version['untouched_component_max_abs_diff']:.3e}", flush=True)
     graph = AtlasVersionedGraph(engine, self_contained=True)
     committed: List[str] = []
     for dom in domains:
@@ -560,11 +543,9 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
           f" · 分离比 {audit['separation_ratio']:.3f}"
           f" · known {dict(audit['suspicious'])['num_known_entities']}", flush=True)
     version_ok = bool(
-        float(version_small["untouched_component_max_abs_diff"]) == 0.0
-        and float(version_small["unmount_rollback_max_abs_diff"]) == 0.0
-        and float(version_small["reverse_order_max_abs_diff"]) == 0.0
-        and float(version["untouched_component_max_abs_diff"]) == 0.0
+        float(version["untouched_component_max_abs_diff"]) == 0.0
         and float(version["unmount_rollback_max_abs_diff"]) == 0.0
+        and float(version["reverse_order_max_abs_diff"]) == 0.0
     )
     hoax_ok = bool(
         float(audit["separation_ratio"]) >= 10.0
@@ -576,9 +557,6 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
         bool(version_ok and hoax_ok),
         {
             "version": version,
-            "version_small_modules": version_small,
-            "version_note": "大模块（>dense_cutoff 原子/分量）走稀疏 CG，ridge=0 时反序挂载只能到"
-                            "同一最小范数解集内的不同点；小模块（密集 gelsd 区间）给出逐 bit 判据。",
             "hoax": audit,
             "committed_domains": committed,
             "control_domain": control_domain,
@@ -1158,13 +1136,10 @@ def render_md(report: Dict[str, object]) -> str:
                 _fmt(c4.get("top1")), _fmt(c4.get("majority_baseline_top1")),
                 _fmt(c4.get("num_inductive_queries")), _fmt(c4.get("num_inductive_entities")),
             ),
-            "* 版本半格：未触及分量 `{}` / 卸载回滚 `{}` / 反序交换律 `{}`（大模块）· "
-            "小模块反序 `{}`".format(
+            "* 版本半格：未触及分量 `{}` / 卸载回滚 `{}` / 反序交换律 `{}`".format(
                 _fmt(dict(c5.get("version") or {}).get("untouched_component_max_abs_diff")),
                 _fmt(dict(c5.get("version") or {}).get("unmount_rollback_max_abs_diff")),
                 _fmt(dict(c5.get("version") or {}).get("reverse_order_max_abs_diff")),
-                _fmt(dict(c5.get("version_small_modules") or {}).get(
-                    "reverse_order_max_abs_diff")),
             ),
             "* 辟谣：伪包跨图残差 `{}` vs 正交真领域 `{}` ⇒ 分离比 `{}`（误杀={}）".format(
                 _fmt(dict(dict(c5.get("hoax") or {}).get("suspicious") or {}).get(

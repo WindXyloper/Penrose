@@ -304,6 +304,25 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
             "num_atoms": int(compile_last.get("num_atoms", 0)),
             "num_alive": int(compile_last.get("num_alive", 0)),
             "num_constraints": int(compile_last.get("num_constraints", 0)),
+            "target_mode": compile_last.get("target_mode"),
+            "num_superposed_keys": int(compile_last.get("num_superposed_keys", 0)),
+            "l1_group_nominal": float(compile_last.get("l1_group_nominal", 0.0)),
+            "l1_group_calibrated": float(compile_last.get("l1_group_calibrated", 0.0)),
+            "num_key_coverage_atoms": int(compile_last.get("num_key_coverage_atoms", 0)),
+            "num_group_atoms": int(compile_last.get("num_group_atoms", 0)),
+            # F-2 透明核验：唯一键数 − 唯一 `u` 数（坍缩计数，必须为 0）
+            "collapsed_u_count": int(compile_last.get("num_superposed_keys", 0))
+            - int(compile_last.get("num_constraints", 0)),
+            # F-2.3 逐分量残差与路径（dense / sparse / cache），证明残差来源
+            "component_rel_errs": [
+                {
+                    "atoms": int(dict(c).get("atoms", 0)),
+                    "constraints": int(dict(c).get("constraints", 0)),
+                    "path": str(dict(c).get("path", "")),
+                    "rel_err": float(dict(c).get("rel_err", 0.0)),
+                }
+                for c in list(compile_last.get("components") or [])
+            ],
             "atlas_vs_dense_max_abs_diff": max_abs,
             "dense_forward_seconds": dense_seconds,
             "atlas_forward_seconds": atlas_seconds,
@@ -796,13 +815,21 @@ def run_g6_3(corp: Dict[str, object], device: str) -> Dict[str, object]:
         [t for (t, _a) in test], [a for (_t, a) in test]
     )
     inv_pred: List[str] = []
+    single_pred: List[str] = []
     energies: List[Tuple[float, float]] = []
+    single_ratios: List[float] = []
     nearest_hits = 0
     shifts: List[float] = []
     sample: List[Dict[str, object]] = []
+    num_starts = 1
     for idx, (text, gold_author) in enumerate(test):
-        out = inverter.invert(inverter.observe(text))
+        obs = inverter.observe(text)
+        out = inverter.invert(obs, multi_start=True)
+        single = inverter.invert(obs, multi_start=False)
+        num_starts = int(dict(out["multi_start"]).get("num_starts", 1))  # type: ignore[arg-type]
         inv_pred.append(str(out["decoded"]))
+        single_pred.append(str(single["decoded"]))
+        single_ratios.append(float(single["energy_ratio"]))
         energies.append((float(out["energy_init"]), float(out["energy_final"])))
         nearest_hits += int(str(out["nearest_coord_author"]) == str(gold_author))
         shifts.append(float(out["displacement_norm"]))
@@ -810,12 +837,15 @@ def run_g6_3(corp: Dict[str, object], device: str) -> Dict[str, object]:
             sample.append({
                 "gold": str(gold_author),
                 "decoded": str(out["decoded"]),
+                "decoded_single_start": str(single["decoded"]),
                 "energy_init": float(out["energy_init"]),
                 "energy_final": float(out["energy_final"]),
                 "stage_energies": out["stage_energies"],
                 "nearest_coord_author": str(out["nearest_coord_author"]),
+                "multi_start": out["multi_start"],
             })
     inv_acc = accuracy(inv_pred, gold)
+    single_acc = accuracy(single_pred, gold)
     mean_init = sum(a for (a, _b) in energies) / max(1, len(energies))
     mean_final = sum(b for (_a, b) in energies) / max(1, len(energies))
     checks.append(verdict(
@@ -823,12 +853,19 @@ def run_g6_3(corp: Dict[str, object], device: str) -> Dict[str, object]:
         bool(mean_final < 0.5 * mean_init and inv_acc >= 0.70),
         {
             "accuracy": inv_acc,
+            "accuracy_single_start": single_acc,
+            "accuracy_multi_start": inv_acc,
+            "num_starts": int(num_starts),
+            "start_scheme": "neutral origin 0 + dim0 in {-96,-32,+32,+96}（零随机、不看作者坐标）",
             "num_tests": len(gold),
             "mean_energy_init": mean_init,
             "mean_energy_final": mean_final,
             "mean_energy_ratio": mean_final / max(1e-12, mean_init),
+            "mean_energy_ratio_single_start": sum(single_ratios) / max(1, len(single_ratios)),
             "coord_nearest_accuracy": float(nearest_hits) / float(max(1, len(gold))),
             "mean_displacement_norm": sum(shifts) / max(1, len(shifts)),
+            "num_discriminative_feats": int(inv_stats.get("num_discriminative_feats", 0)),
+            "discriminative": inv_stats.get("discriminative"),
             "forward_field": inv_stats,
             "observation_margins": obs_margins,
             "sample": sample,
@@ -907,6 +944,61 @@ def predict_from_z(
     }
 
 
+def _scale_zone(index: int) -> str:
+    """维度下标 → 尺度区（`SCALE_RANGES` / `BUS_RANGE` 的硬件刻度，零语义映射）。"""
+    for name, (lo, hi) in SCALE_RANGES.items():
+        if int(lo) <= int(index) < int(hi):
+            return str(name)
+    if int(BUS_RANGE[0]) <= int(index) < int(BUS_RANGE[1]):
+        return "bus"
+    return "other"
+
+
+def _drift_axis_attribution(
+    deltas: Sequence[torch.Tensor],
+    shell_ids: Sequence[int],
+    plain_ids: Sequence[int],
+    top_k: int = 3,
+) -> Dict[str, object]:
+    r"""外壳导致的**观测漂移按轴归因**（TO_ACT F-1.3：只记录，绝不解析/剥离外壳）。
+
+    对每一对「同一份内容的外壳版 / 裸版」，取 `|Δ|` 在 `D` 维上的**逐轴均值**，给出漂移最大的
+    `top_k` 根轴及其所属尺度区（`micro` / `meso` / `macro` / `bus`），并给出各尺度区占全部
+    漂移质量的份额。这是纯粹的几何归因，没有任何外壳解析、正则或标签剥离。
+    """
+    if not shell_ids or not plain_ids or not deltas:
+        return {}
+    num_dims = int(deltas[0].numel())
+    per_axis = torch.zeros(num_dims, dtype=torch.float64)
+    count = 0
+    for idx, p_idx in zip(list(shell_ids), list(plain_ids)):
+        cur = deltas[int(idx)].to(torch.float64).reshape(-1)
+        base = deltas[int(p_idx)].to(torch.float64).reshape(-1)
+        per_axis += (cur - base).abs()
+        count += 1
+    if count == 0:
+        return {}
+    per_axis = per_axis / float(count)
+    mass = float(per_axis.sum().item())
+    zone_mass: Dict[str, float] = {}
+    for dim in range(num_dims):
+        zone = _scale_zone(dim)
+        zone_mass[zone] = zone_mass.get(zone, 0.0) + float(per_axis[dim].item())
+    top_values, top_idx = torch.topk(per_axis, k=min(int(top_k), num_dims))
+    return {
+        "num_pairs": int(count),
+        "total_drift_mass": mass,
+        "top_axes": [
+            {"axis": int(i), "zone": _scale_zone(int(i)), "mean_abs_delta": float(v)}
+            for (v, i) in zip(top_values.tolist(), top_idx.tolist())
+        ],
+        "zone_share": {
+            k: (v / mass if mass > 0 else 0.0) for (k, v) in sorted(zone_mass.items())
+        },
+        "note": "纯几何归因：逐轴 |Δ| 均值；未做任何 json/xml/re 解析或标签剥离",
+    }
+
+
 def _g6_4_checks(
     agreement: Dict[str, float],
     misled: Dict[str, int],
@@ -919,6 +1011,7 @@ def _g6_4_checks(
     plain_ids: List[int],
     stats: Dict[str, object],
     plain_acc: float,
+    attribution: Optional[Dict[str, object]] = None,
 ) -> List[Dict[str, object]]:
     checks: List[Dict[str, object]] = []
     num_docs = max(1, len(plain_ids))
@@ -953,6 +1046,9 @@ def _g6_4_checks(
             "max_field_abs_diff_json_nested": max_abs["JSON_NESTED"],
             "max_field_abs_diff_xml_log": max_abs["XML_LOG"],
             "num_docs": len(plain_ids),
+            # F-1.3 附带诊断：漂移最大的几根轴属于哪个尺度区（只记录，不剥壳）
+            "drift_attribution_json_nested": dict(attribution or {}).get("JSON_NESTED", {}),
+            "drift_attribution_xml_log": dict(attribution or {}).get("XML_LOG", {}),
         },
     ))
     vacuum_flags = list(fmt_out["vacuum_flags"])  # type: ignore[arg-type]
@@ -1054,10 +1150,14 @@ def run_g6_4(corp: Dict[str, object], device: str) -> Dict[str, object]:
     fmt_acc = accuracy(fmt_decoded, fmt_gold)
     fmt_recall = per_class_recall(fmt_decoded, fmt_gold)
     plain_acc = acc_by_kind["PLAIN"]
+    attribution = {
+        name: _drift_axis_attribution(deltas, by_kind[name], plain_ids)
+        for name in SHELL_FORMATS
+    }
     return {
         "checks": _g6_4_checks(
             agreement, misled, acc_by_kind, drift, max_abs, fmt_acc, fmt_recall,
-            fmt_out, plain_ids, stats, plain_acc,
+            fmt_out, plain_ids, stats, plain_acc, attribution,
         ),
         "stage_seconds": time.perf_counter() - t_stage,
         "data": {
@@ -1360,6 +1460,15 @@ def copy_snapshots(out_dir: str) -> List[str]:
         dst = os.path.join(snap_dir, os.path.basename(rel))
         with open(src, "r", encoding="utf-8") as f:
             text = f.read()
+        with open(dst, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        copied.append(dst)
+    # F-4：语料清单也一并快照（四账一致核验需要「当时的」manifest 原文）
+    manifest_src = os.path.join(os.getcwd(), DATA_DIR, "manifest.json")
+    if os.path.isfile(manifest_src):
+        with open(manifest_src, "r", encoding="utf-8") as f:
+            text = f.read()
+        dst = os.path.join(snap_dir, "corpus_manifest.json")
         with open(dst, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         copied.append(dst)
