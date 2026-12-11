@@ -247,12 +247,26 @@ def cjk_count(text: str) -> int:
 AUTHORS: Tuple[Tuple[str, str, Tuple[str, ...]], ...] = (
     ("鲁迅", "作者:魯迅", ("Category:吶喊", "Category:彷徨", "Category:野草", "Category:朝花夕拾")),
     ("朱自清", "作者:朱自清", ()),
-    ("老舍", "作者:老舍", ()),
+)
+# Z-4：第 3 位公版中文作者按优先级**逐个尝试**，取首个真正满足
+# `train_works >= 8 / test_works >= 3 / train_segments >= 40 / test_segments >= 15` 的作家
+# （原 `老舍` 在该站只有 2 篇可用作品、0 测试段 ⇒ 3 分类退化成 2 分类）。
+THIRD_AUTHOR_CANDIDATES: Tuple[Tuple[str, str, Tuple[str, ...]], ...] = (
+    ("郁达夫", "作者:郁達夫", ()),
+    ("丰子恺", "作者:豐子愷", ()),
+    ("冰心", "作者:冰心", ()),
+    ("徐志摩", "作者:徐志摩", ()),
+    ("沈从文", "作者:沈從文", ()),
 )
 AUTHOR_ALIASES: Dict[str, Tuple[str, ...]] = {
     "鲁迅": ("鲁迅", "魯迅", "周树人", "周樹人", "豫才", "豫山", "豫亭", "周樟壽", "周樟寿"),
     "朱自清": ("朱自清", "佩弦", "朱佩弦"),
     "老舍": ("老舍", "舒庆春", "舒慶春", "舒舍予", "絜青"),
+    "郁达夫": ("郁达夫", "郁達夫", "达夫", "達夫", "郁文"),
+    "丰子恺": ("丰子恺", "豐子愷", "子恺", "子愷", "丰仁"),
+    "冰心": ("冰心", "謝婉瑩", "谢婉莹"),
+    "徐志摩": ("徐志摩", "志摩", "徐章垿"),
+    "沈从文": ("沈从文", "沈從文", "从文", "從文", "沈岳煥", "沈岳焕"),
 }
 
 
@@ -485,92 +499,212 @@ MAX_TRAIN_PER_AUTHOR = 60
 MAX_TEST_PER_AUTHOR = 20
 
 
-def _collect_author_units() -> Tuple[Dict[str, Dict[str, object]], List[Dict[str, object]]]:
-    per_author: Dict[str, Dict[str, object]] = {}
-    page_log: List[Dict[str, object]] = []
-    for author, index_page, cats in AUTHORS:
-        try:
-            works = author_works(author, index_page, cats)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[warn] 作者 {author} 抓取失败: {type(exc).__name__}: {exc}", file=sys.stderr)
-            works = []
-        units: List[Tuple[str, str]] = []
-        for title, plain in works:
-            units.extend(work_units(title, plain))
-        per_author[author] = {"units": units, "works": [t for (t, _b) in works]}
-        page_log.append({"author": author, "index_page": index_page, "categories": list(cats),
-                         "num_pages": len(works), "num_work_units": len(units),
-                         "sample_titles": [t for (t, _b) in works][:25]})
-        print(f"[authors] {author}: pages={len(works)} units={len(units)}")
-    if not any(d["units"] for d in per_author.values()):
-        raise SystemExit(
-            "[FATAL] 作者语料全部不可达（zh.wikisource）——按 TO_ACT 铁律直接中止，绝不造假语料。"
-        )
-    return per_author, page_log
+def _author_units(
+    author: str, index_page: str, cats: Sequence[str], *,
+    max_works: int = 40, max_attempts: int = 140,
+) -> Tuple[List[Tuple[str, str]], List[str]]:
+    """抓一位作者 → `(work_units, works_titles)`（失败只告警，绝不编造）。"""
+    try:
+        works = author_works(author, index_page, cats,
+                             max_works=max_works, max_attempts=max_attempts)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] 作者 {author} 抓取失败: {type(exc).__name__}: {exc}", file=sys.stderr)
+        works = []
+    units: List[Tuple[str, str]] = []
+    for title, plain in works:
+        units.extend(work_units(title, plain))
+    return units, [t for (t, _b) in works]
+
+
+def _build_author_split(
+    author: str,
+    units: Sequence[Tuple[str, str]],
+    *,
+    other_aliases: Sequence[str],
+    all_aliases: Sequence[str],
+    seen_hashes: Dict[str, str],
+) -> Dict[str, object]:
+    r"""作品级切分 → 选段 → **名字/互评/重复**过滤（Z-4 的互评剔除去在这里）。
+
+    Z-4：`朱自清` 的训练集原本混入《魯迅先生的中國語文觀》《魯迅先生的雜感》这类**跨作者互评**
+    篇目 —— 它们既是作者本人的文字、又以另一位目标作者为中心，会同时污染「文风」与
+    「物象」两条路径。这里在**作品级**过滤：作品标题里出现任何**其他目标作者**姓名/笔名的
+    篇目整篇丢弃，并逐条记入 `cross_author_reviews_dropped`。
+    """
+    if not units:
+        return {
+            "train": [], "test": [], "train_works": [], "test_works": [],
+            "works_disjoint": True, "status": "no_works",
+            "dropped_name": 0, "dropped_dup": 0, "cross_author_reviews_dropped": [],
+            "num_units_all": 0, "num_units_kept": 0, "num_titles_all": 0,
+        }
+    titles = sorted({str(t) for (t, _b) in units})
+    kept_units = [
+        (t, b) for (t, b) in units if not _contains_any(str(t), other_aliases)
+    ]
+    cross_dropped = sorted({str(t) for (t, _b) in units if _contains_any(str(t), other_aliases)})
+    train_u, test_u, train_w, test_w = split_works_at_work_level(kept_units)
+    own_titles = {str(t).split("#")[0] for (t, _b) in kept_units}
+    payload: Dict[str, List[str]] = {"train": [], "test": []}
+    dropped_name = 0
+    dropped_dup = 0
+    for split, pool in (("train", train_u), ("test", test_u)):
+        for _title, body in _segments_of_works(pool):
+            seg = str(body)
+            if _contains_any(seg, all_aliases) or _contains_any(seg, own_titles):
+                dropped_name += 1
+                continue
+            key = sha256_text(seg)
+            if key in seen_hashes:
+                dropped_dup += 1
+                continue
+            seen_hashes[key] = author
+            payload[split].append(seg)
+    for split, cap in (("train", MAX_TRAIN_PER_AUTHOR), ("test", MAX_TEST_PER_AUTHOR)):
+        payload[split] = sorted(payload[split], key=lambda s: b2hex(s))[: int(cap)]
+    status = "ok" if payload["train"] and payload["test"] else "insufficient"
+    return {
+        "train": payload["train"],
+        "test": payload["test"],
+        "train_works": train_w,
+        "test_works": test_w,
+        "works_disjoint": bool(set(train_w).isdisjoint(set(test_w))),
+        "status": status,
+        "dropped_name": int(dropped_name),
+        "dropped_dup": int(dropped_dup),
+        "cross_author_reviews_dropped": cross_dropped,
+        "num_units_all": int(len(units)),
+        "num_units_kept": int(len(kept_units)),
+        "num_titles_all": int(len(titles)),
+    }
+
+
+def _meets_author_thresholds(payload: Dict[str, object]) -> bool:
+    r"""Z-4 硬门槛：`train_works>=8 / test_works>=3 / train_segments>=40 / test_segments>=15`。"""
+    return bool(
+        len(payload.get("train_works") or []) >= 8
+        and len(payload.get("test_works") or []) >= 3
+        and len(payload.get("train") or []) >= 40
+        and len(payload.get("test") or []) >= 15
+    )
 
 
 def build_authors_dataset() -> Tuple[List[Dict[str, object]], Dict[str, object]]:
-    """抓取 → 作品级切分 → 选段 → 名字抹除断言 → 物象陷阱对抗集。"""
+    """抓取 → 作品级切分 → 选段 → 名字抹除/互评剔除断言 → 物象陷阱对抗集。"""
     all_aliases = sorted({a for vals in AUTHOR_ALIASES.values() for a in vals})
-    per_author, page_log = _collect_author_units()
-
     records: List[Dict[str, object]] = []
     split_log: Dict[str, Dict[str, object]] = {}
     train_texts: Dict[str, List[str]] = {}
     test_texts: Dict[str, List[str]] = {}
     seen_hashes: Dict[str, str] = {}
+    page_log: List[Dict[str, object]] = []
     dropped_name = 0
     dropped_dup = 0
+    third_attempts: List[Dict[str, object]] = []
 
-    for author in sorted(per_author):
-        units = per_author[author]["units"]
-        if not units:
-            split_log[author] = {"train_works": [], "test_works": [], "train_segments": 0,
-                                 "test_segments": 0, "works_disjoint": True, "status": "no_works"}
-            train_texts[author], test_texts[author] = [], []
-            continue
-        train_u, test_u, train_w, test_w = split_works_at_work_level(units)
-        own_titles = {t.split("#")[0] for (t, _b) in units}
-        payload: Dict[str, List[str]] = {"train": [], "test": []}
-        for split, pool in (("train", train_u), ("test", test_u)):
-            for _title, body in _segments_of_works(pool):
-                seg = str(body)
-                if _contains_any(seg, all_aliases) or _contains_any(seg, own_titles):
-                    dropped_name += 1
-                    continue
-                key = sha256_text(seg)
-                if key in seen_hashes:
-                    dropped_dup += 1
-                    continue
-                seen_hashes[key] = author
-                payload[split].append(seg)
-        for split, cap in (("train", MAX_TRAIN_PER_AUTHOR), ("test", MAX_TEST_PER_AUTHOR)):
-            ordered = sorted(payload[split], key=lambda s: b2hex(s))[: int(cap)]
-            records.extend(
-                {
+    def _register(author: str, index_page: str, cats: Sequence[str],
+                  payload: Dict[str, object], works: Sequence[str]) -> None:
+        for split in ("train", "test"):
+            for i, seg in enumerate(payload[split]):  # type: ignore[union-attr]
+                records.append({
                     "id": f"{author}:{split}:{i:03d}",
                     "author": author,
                     "split": split,
                     "work": "",
-                    "text": seg,
-                    "cjk_len": cjk_count(seg),
+                    "text": str(seg),
+                    "cjk_len": cjk_count(str(seg)),
                     "kind": "genuine",
                     "source": "zh.wikisource",
-                }
-                for i, seg in enumerate(ordered)
-            )
-            payload[split] = ordered
-        train_texts[author] = payload["train"]
-        test_texts[author] = payload["test"]
+                })
+        train_texts[author] = [str(s) for s in payload["train"]]  # type: ignore[union-attr]
+        test_texts[author] = [str(s) for s in payload["test"]]    # type: ignore[union-attr]
         split_log[author] = {
-            "train_works": train_w, "test_works": test_w,
-            "train_segments": len(payload["train"]), "test_segments": len(payload["test"]),
-            "works_disjoint": bool(set(train_w).isdisjoint(set(test_w))),
-            "status": "ok" if payload["train"] and payload["test"] else "insufficient",
+            "train_works": payload["train_works"], "test_works": payload["test_works"],
+            "train_segments": len(train_texts[author]), "test_segments": len(test_texts[author]),
+            "works_disjoint": payload["works_disjoint"], "status": payload["status"],
+            "cross_author_reviews_dropped": payload.get("cross_author_reviews_dropped"),
+            "num_units_all": payload.get("num_units_all"),
+            "num_units_kept": payload.get("num_units_kept"),
         }
+        page_log.append({
+            "author": author, "index_page": index_page, "categories": list(cats),
+            "num_pages": len(works), "num_work_units": payload.get("num_units_all"),
+            "sample_titles": list(works)[:25],
+        })
 
-    return _finish_authors(records, split_log, train_texts, test_texts, seen_hashes,
-                           dropped_name, dropped_dup, all_aliases, page_log)
+    # ---- 固定作者（鲁迅 / 朱自清：站点缓存已存在，不重复联网抓取）
+    for author, index_page, cats in AUTHORS:
+        units, works = _author_units(author, index_page, cats)
+        other_aliases = sorted({
+            x for name, vals in AUTHOR_ALIASES.items() if name != author for x in vals
+        })
+        payload = _build_author_split(
+            author, units, other_aliases=other_aliases,
+            all_aliases=all_aliases, seen_hashes=seen_hashes,
+        )
+        dropped_name += int(payload["dropped_name"])  # type: ignore[arg-type]
+        dropped_dup += int(payload["dropped_dup"])    # type: ignore[arg-type]
+        _register(author, index_page, cats, payload, works)
+        print(f"[authors] {author}: pages={len(works)} units={payload.get('num_units_kept')}"
+              f" train={len(train_texts[author])} test={len(test_texts[author])}")
+
+    # ---- Z-4 第 3 位作者：按优先级逐个尝试，取首个真正达标的公版作家
+    chosen_third = ""
+    for candidate, index_page, cats in THIRD_AUTHOR_CANDIDATES:
+        units, works = _author_units(
+            candidate, index_page, cats, max_works=30, max_attempts=90
+        )
+        other_aliases = sorted({
+            x for name, vals in AUTHOR_ALIASES.items() if name != candidate for x in vals
+        })
+        payload = _build_author_split(
+            candidate, units, other_aliases=other_aliases,
+            all_aliases=all_aliases, seen_hashes=seen_hashes,
+        )
+        ok = _meets_author_thresholds(payload)
+        third_attempts.append({
+            "candidate": candidate,
+            "num_pages": len(works),
+            "num_units": payload.get("num_units_all"),
+            "train_works": len(payload.get("train_works") or []),
+            "test_works": len(payload.get("test_works") or []),
+            "train_segments": len(payload.get("train") or []),
+            "test_segments": len(payload.get("test") or []),
+            "accepted": bool(ok),
+        })
+        print(f"[authors] 候选 {candidate}: pages={len(works)}"
+              f" train_works={len(payload.get('train_works') or [])}"
+              f" test_works={len(payload.get('test_works') or [])}"
+              f" train_seg={len(payload.get('train') or [])}"
+              f" test_seg={len(payload.get('test') or [])} accepted={ok}")
+        if not ok:
+            # 未达标 ⇒ 该候选的选段全部撤回（绝不污染 3 分类干净性）
+            for split in ("train", "test"):
+                for seg in payload.get(split) or []:
+                    seen_hashes.pop(sha256_text(str(seg)), None)
+            continue
+        dropped_name += int(payload["dropped_name"])  # type: ignore[arg-type]
+        dropped_dup += int(payload["dropped_dup"])    # type: ignore[arg-type]
+        _register(candidate, index_page, cats, payload, works)
+        chosen_third = candidate
+        break
+
+    if not train_texts:
+        raise SystemExit(
+            "[FATAL] 作者语料全部不可达（zh.wikisource）——按铁律直接中止，绝不造假语料。"
+        )
+    bad = [a for (a, d) in split_log.items() if str(d.get("status")) != "ok"]
+    if "鲁迅" not in train_texts or not chosen_third or bad:
+        raise SystemExit(
+            f"[FATAL] Z-4 断言失败：需至少 3 位真实作者（必含鲁迅）全部 status=ok；"
+            f"实际 status≠ok = {bad}；第三位候选尝试 {third_attempts} —— 按铁律中止，绝不造假。"
+        )
+
+    return _finish_authors(
+        records, split_log, train_texts, test_texts, seen_hashes,
+        dropped_name, dropped_dup, all_aliases, page_log,
+        third_attempts=third_attempts, chosen_third=chosen_third,
+    )
 
 
 def _finish_authors(
@@ -583,6 +717,9 @@ def _finish_authors(
     dropped_dup: int,
     all_aliases: Sequence[str],
     page_log: List[Dict[str, object]],
+    *,
+    third_attempts: Sequence[Dict[str, object]] = (),
+    chosen_third: str = "",
 ) -> Tuple[List[Dict[str, object]], Dict[str, object]]:
     """物象陷阱构造 + 统计汇总（与抓取解耦，便于离线复算）。"""
     stop_chars = char_document_frequencies([s for v in train_texts.values() for s in v], top=80)
@@ -595,16 +732,19 @@ def _finish_authors(
         for a in sorted(train_texts)
     }
     traps: List[Dict[str, object]] = []
+    trap_directions: Dict[str, int] = {}
     for target in sorted(test_texts):
         donor_authors = [b for b in sorted(test_texts) if b != target and exclusive.get(b)]
         if not donor_authors:
             continue
-        for idx, seg in enumerate(test_texts[target][:6]):
+        for idx, seg in enumerate(test_texts[target][:10]):
             donor = donor_authors[idx % len(donor_authors)]
             trap = make_object_trap(seg, exclusive[donor], donor, seed=f"{target}|{idx}",
                                     stop_chars=stop_chars, n_inject=3)
             if trap is None:
                 continue
+            key = f"{donor}->{target}"
+            trap_directions[key] = trap_directions.get(key, 0) + 1
             traps.append({
                 "id": f"trap:{target}:{len(traps):03d}",
                 "author": target,
@@ -618,18 +758,34 @@ def _finish_authors(
             })
     records.extend(traps)
     genuine = [r for r in records if r.get("kind") == "genuine"]
+    luxun = next((a for a in train_texts if "迅" in a), "")
+    luxun_trap_in = sum(
+        n for (k, n) in trap_directions.items() if k.startswith(str(luxun) + "->")
+    )
+    luxun_trap_out = sum(
+        n for (k, n) in trap_directions.items() if k.endswith("->" + str(luxun))
+    )
     stats: Dict[str, object] = {
         "authors": sorted(train_texts.keys()),
+        "chosen_third_author": str(chosen_third),
+        "third_author_attempts": list(third_attempts),
         "splits": split_log,
         "num_genuine_segments": len(genuine),
         "num_train_segments": sum(1 for r in genuine if r["split"] == "train"),
         "num_test_segments": sum(1 for r in genuine if r["split"] == "test"),
         "num_object_trap_samples": len(traps),
+        "num_trap_directions": len(trap_directions),
+        "trap_directions": dict(sorted(trap_directions.items())),
+        "num_traps_donated_by_luxun": int(luxun_trap_in),
+        "num_traps_donated_to_luxun": int(luxun_trap_out),
         "author_name_occurrences_total": int(
             sum(1 for r in records if _contains_any(str(r.get("text", "")), all_aliases))
         ),
         "dropped_for_name_or_title": int(dropped_name),
         "dropped_duplicate_segments": int(dropped_dup),
+        "cross_author_reviews_dropped_total": int(
+            sum(len(d.get("cross_author_reviews_dropped") or []) for d in split_log.values())
+        ),
         "unique_segment_hashes": len(seen_hashes),
         "stop_char_proxy_top80": "".join(stop_chars),
         "exclusive_bigram_counts": {a: len(v) for a, v in exclusive.items()},
@@ -930,20 +1086,73 @@ def _clean_pool(
     return [rec for rec in pool if str(rec["relation"]) in keep_rel]
 
 
+def _relation_degree(pool: Sequence[Dict[str, object]]) -> Dict[str, int]:
+    """每个实体的**不同关系种类数** `deg_rel(e)`（真实多属性度的几何口径）。"""
+    rel_of: Dict[str, set] = {}
+    for rec in pool:
+        rel_of.setdefault(str(rec["subject"]), set()).add(str(rec["relation"]))
+    return {e: len(rs) for (e, rs) in rel_of.items()}
+
+
+def _filter_by_relation_degree(
+    pool: Sequence[Dict[str, object]], *, prefer_deg: int = 3, min_deg: int = 2,
+    target_facts: int = 1500,
+) -> Tuple[List[Dict[str, object]], Dict[str, object]]:
+    r"""Z-3a：**剔除度-1 孤立实体**（优先只保留 `deg_rel >= 3` 的真实多属性实体）。
+
+    为什么必须做：反自泄露（候选原子不得锁行为向量轴）之后，`deg_rel = 1` 的实体在流形上
+    只剩一条行为向量，其坐标几乎坍缩成 `u = 0 + q_pulse` 的假退化；这类行无法被任何几何
+    区分，只会把 `rel_err` 抬成噪声。把 `deg_rel >= 2`（优先 `>= 3`）的实体留下后，
+    `entity_degree.min >= 2`、`median >= 3` 才可能成立。
+    """
+    deg = _relation_degree(pool)
+    strict = [rec for rec in pool if deg.get(str(rec["subject"]), 0) >= int(prefer_deg)]
+    relaxed = [rec for rec in pool if deg.get(str(rec["subject"]), 0) >= int(min_deg)]
+    if len(strict) >= int(target_facts):
+        kept, used = strict, int(prefer_deg)
+    elif len(relaxed) >= len(strict):
+        kept, used = relaxed, int(min_deg)
+    else:
+        kept, used = strict, int(prefer_deg)
+    info = {
+        "relation_degree_threshold_used": int(used),
+        "num_facts_before_degree_filter": int(len(pool)),
+        "num_facts_after_degree_filter": int(len(kept)),
+        "num_degree1_entities_dropped": int(
+            sum(1 for (e, d) in deg.items() if d < int(used))
+        ),
+        "num_entities_after_degree_filter": int(
+            len({str(rec["subject"]) for rec in kept})
+        ),
+    }
+    return kept, info
+
+
 def _split_facts(
     pool: Sequence[Dict[str, object]], n_inductive: int, holdout_entities: int, cap_per_relation: int
 ) -> Dict[str, object]:
-    """多属性实体 → 冷启动实体 / 留出键 / 训练事实（全部 `b2hex` 定序）。"""
+    """多属性实体 → 冷启动实体 / 留出键（含 `gold_set`）/ 训练事实（全部 `b2hex` 定序）。"""
     ent_rels: Dict[str, set] = {}
     for rec in pool:
         ent_rels.setdefault(str(rec["subject"]), set()).add(str(rec["relation"]))
     multi = sorted((e for (e, rs) in ent_rels.items() if len(rs) >= 3), key=lambda e: b2hex(e))
     inductive = multi[: int(n_inductive)]
     ind_set = set(inductive)
-    trans_pool = [e for e in multi if e not in ind_set][: int(holdout_entities)]
+    # 留出键只要求 `deg_rel >= 2`（留下至少一条自己的键在训练集里 ⇒ 真实 transductive）
+    trans_candidates = sorted(
+        (e for (e, rs) in ent_rels.items() if len(rs) >= 2 and e not in ind_set),
+        key=lambda e: b2hex(e),
+    )
+    trans_pool = trans_candidates[: int(holdout_entities)]
     by_entity: Dict[str, List[Dict[str, object]]] = {}
     for rec in pool:
         by_entity.setdefault(str(rec["subject"]), []).append(rec)
+    # 每个留出实体只留一个 `(e, r)` 键，但保留该键在**真实原始池**里的全部合法答案
+    gold_by_key: Dict[Tuple[str, str], List[str]] = {}
+    for rec in pool:
+        gold_by_key.setdefault(
+            (str(rec["subject"]), str(rec["relation"])), []
+        ).append(str(rec["object"]))
     heldout: List[Dict[str, object]] = []
     held_keys = set()
     for entity in trans_pool:
@@ -953,8 +1162,40 @@ def _split_facts(
             if k in held_keys:
                 continue
             held_keys.add(k)
-            heldout.append(dict(rec, split="transductive_test"))
+            golds = sorted(set(gold_by_key.get(k, [str(rec["object"])])))
+            for gold in golds:
+                heldout.append(dict(rec, object=gold, gold_set=golds,
+                                    split="transductive_test"))
             break
+    train_all = [
+        dict(rec, split="train") for rec in pool
+        if str(rec["subject"]) not in ind_set
+        and (str(rec["subject"]), str(rec["relation"])) not in held_keys
+    ]
+    per_rel: Dict[str, List[Dict[str, object]]] = {}
+    for rec in train_all:
+        per_rel.setdefault(str(rec["relation"]), []).append(rec)
+    train_facts: List[Dict[str, object]] = []
+    for relation in sorted(per_rel):
+        rows = sorted(per_rel[relation], key=lambda r: b2hex([r["subject"], r["object"]]))
+        train_facts.extend(rows[: int(cap_per_relation)])
+    inductive_rows: List[Dict[str, object]] = []
+    for entity in inductive:
+        rows = sorted(by_entity.get(entity, []), key=lambda r: b2hex([r["relation"], r["object"]]))
+        if len(rows) < 3:
+            continue
+        context = rows[: min(4, max(2, len(rows) - 1))]
+        ctx_rels = {str(r["relation"]) for r in context}
+        hidden = [r for r in rows if str(r["relation"]) not in ctx_rels] or rows[len(context):]
+        inductive_rows.append({
+            "entity": entity,
+            "context_facts": [[entity, str(r["relation"]), str(r["object"])] for r in context],
+            "query_facts": [[entity, str(r["relation"]), str(r["object"])] for r in hidden[:2]],
+        })
+    return {"multi": multi, "inductive": inductive_rows, "heldout": heldout,
+            "held_keys": held_keys, "train": train_facts, "by_entity": by_entity,
+            "gold_by_key": gold_by_key}
+
     train_all = [
         dict(rec, split="train") for rec in pool
         if str(rec["subject"]) not in ind_set
@@ -987,12 +1228,14 @@ def _split_facts(
 def slice_kg(
     facts: Sequence[Dict[str, object]],
     min_facts_per_relation: int = 30,
-    train_cap_per_relation: int = 70,
+    train_cap_per_relation: int = 400,
     n_inductive: int = 40,
-    holdout_entities: int = 220,
+    holdout_entities: int = 200,
+    prefer_deg: int = 3,
 ) -> Tuple[Dict[str, object], Dict[str, object]]:
-    """按 TO_ACT §1.1.2 做确定性防泄露划分（全部 `blake2b` 排序，零随机）。"""
-    pool = _clean_pool(facts, min_facts_per_relation)
+    """确定性防泄露划分（全部 `blake2b` 排序，零随机）+ Z-3a 度-1 剔除。"""
+    raw_pool = _clean_pool(facts, min_facts_per_relation)
+    pool, degree_info = _filter_by_relation_degree(raw_pool, prefer_deg=prefer_deg)
     parts = _split_facts(pool, n_inductive, holdout_entities, train_cap_per_relation)
     train_facts: List[Dict[str, object]] = parts["train"]  # type: ignore[assignment]
     heldout: List[Dict[str, object]] = parts["heldout"]  # type: ignore[assignment]
@@ -1015,17 +1258,32 @@ def slice_kg(
         rel_train[str(rec["relation"])] = rel_train.get(str(rec["relation"]), 0) + 1
         domains[str(rec["domain"])] = domains.get(str(rec["domain"]), 0) + 1
         langs[str(rec["lang"])] = langs.get(str(rec["lang"]), 0) + 1
+    rel_deg = _relation_degree(train_facts)
+    held_subjects = {str(k[0]) for k in held_keys}
+    subj_deg_clean = {e: n for (e, n) in subj_deg.items() if e not in held_subjects}
+    multi_valued = sum(
+        1 for k, v in (parts["gold_by_key"] or {}).items()  # type: ignore[union-attr]
+        if len(set(v)) > 1 and k in held_keys
+    )
     stats: Dict[str, object] = {
+        "num_pool_facts_raw": len(raw_pool),
         "num_pool_facts": len(pool),
         "num_train_facts": len(train_facts),
         "num_transductive_test_facts": len(heldout),
+        "num_transductive_test_keys": int(len(held_keys)),
+        "num_multi_valued_held_keys": int(multi_valued),
         "num_inductive_entities": len(parts["inductive"]),  # type: ignore[arg-type]
         "num_relations_train": len(rel_train),
         "relations_train": dict(sorted(rel_train.items())),
         "num_entities_train": len(train_entities),
         "num_multi_attribute_entities": len(parts["multi"]),  # type: ignore[arg-type]
         "entity_degree": _percentiles(list(subj_deg.values())),
+        "entity_degree_excluding_held_subjects": _percentiles(list(subj_deg_clean.values())),
+        "entity_degree_note": "留出键所在实体在训练集里必然少一条键 ⇒ 全局 min 会 =1；"
+                              "排除留出实体后才是真实多属性度分布",
+        "entity_relation_degree": _percentiles(list(rel_deg.values())),
         "answer_degree": _percentiles(list(ans_deg.values())),
+        "degree_filter": degree_info,
         "domains_train": dict(sorted(domains.items())),
         "langs_train": dict(sorted(langs.items())),
         "holdout_ratio": round(len(heldout) / max(1, len(train_facts) + len(heldout)), 4),
@@ -1037,6 +1295,10 @@ def slice_kg(
         "transductive_test_facts": [
             [str(r["subject"]), str(r["relation"]), str(r["object"])] for r in heldout
         ],
+        "transductive_test_gold": {
+            f"{str(r['subject'])}||{str(r['relation'])}": list(r.get("gold_set") or [])
+            for r in heldout
+        },
         "inductive_entities": parts["inductive"],
         "domain_of": {str(r["subject"]): str(r["domain"]) for r in train_facts},
     }
@@ -1061,10 +1323,10 @@ def main() -> int:
     fetched_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     print("[zeta-fetch] 目标目录:", OUT_DIR)
 
-    trex_facts, trex_meta = fetch_lama_trex()
+    trex_facts, trex_meta = fetch_lama_trex(max_relations=12, max_per_relation=110)
     print(f"[kg] LAMA/T-REx: {len(trex_facts)} 条, 关系 {len(trex_meta['relations'])}"
           f" (候选 {trex_meta['num_candidate_relations']}, 复用实体 {trex_meta['shared_subjects_selected']})")
-    cn_facts, cn_meta = fetch_lama_conceptnet()
+    cn_facts, cn_meta = fetch_lama_conceptnet(max_relations=8, max_per_relation=100)
     print(f"[kg] LAMA/ConceptNet: {len(cn_facts)} 条, 关系 {len(cn_meta['relations'])}"
           f" (候选 {cn_meta['num_candidate_relations']})")
     wd_facts, wd_meta = fetch_wikidata_zh()
@@ -1082,17 +1344,40 @@ def main() -> int:
             f"[FATAL] 真实 KG 语料不足（仅 {len(kg_facts)} 条 < 1200）——按铁律中止，绝不造假。"
         )
     kg_data, kg_stats = slice_kg(kg_facts)
+    slice_total = int(kg_stats["num_train_facts"]) + int(kg_stats["num_transductive_test_facts"])
+    if slice_total < 1500:
+        print(f"[warn] 度>=3 切片规模不足（{slice_total} < 1500），回退到度>=2（仍剔除度-1 孤立实体）")
+        kg_data, kg_stats = slice_kg(kg_facts, prefer_deg=2)
+        slice_total = int(kg_stats["num_train_facts"]) + int(kg_stats["num_transductive_test_facts"])
+    print(f"[kg] 切片：事实 {slice_total}（训练 {kg_stats['num_train_facts']} / 留出 "
+          f"{kg_stats['num_transductive_test_facts']} 行 / 键 {kg_stats['num_transductive_test_keys']}）"
+          f" 关系 {kg_stats['num_relations_train']} / 实体 {kg_stats['num_entities_train']}"
+          f" · 实体度 {kg_stats['entity_degree']} · 关系度 {kg_stats['entity_relation_degree']}")
+    print(f"[kg] 度过滤：{kg_stats['degree_filter']}；多值留出键 {kg_stats['num_multi_valued_held_keys']}")
+    if slice_total < 1500:
+        raise SystemExit(
+            f"[FATAL] 真实 KG 切片规模不足（{slice_total} < 1500）——按铁律中止，绝不用合成数据补齐。"
+        )
+    if int(kg_stats["num_transductive_test_keys"]) < 120:
+        raise SystemExit(
+            f"[FATAL] 留出关系键不足（{kg_stats['num_transductive_test_keys']} < 120）"
+            "——按铁律中止，绝不用合成数据补齐。"
+        )
     provenance = {(str(f["subject"]), str(f["relation"]), str(f["object"])): f for f in kg_facts}
+    gold_map: Dict[str, List[str]] = dict(kg_data.get("transductive_test_gold") or {})  # type: ignore[arg-type]
     kg_rows: List[Dict[str, object]] = []
     for split, key in (("train", "train_facts"), ("transductive_test", "transductive_test_facts")):
         for (s, r, o) in kg_data[key]:  # type: ignore[index]
             src = provenance.get((str(s), str(r), str(o)), {})
-            kg_rows.append({
+            row: Dict[str, object] = {
                 "subject": s, "relation": r, "object": o, "split": split,
                 "domain": str(src.get("domain", "commonsense")),
                 "lang": str(src.get("lang", _lang_of(f"{s}{r}{o}"))),
                 "source": str(src.get("source", "")),
-            })
+            }
+            if split == "transductive_test":
+                row["gold_set"] = list(gold_map.get(f"{s}||{r}", [str(o)]))
+            kg_rows.append(row)
     kg_path = os.path.join(OUT_DIR, "gap6_kg_real.jsonl")
     write_jsonl(kg_path, kg_rows)
     ind_rows = [

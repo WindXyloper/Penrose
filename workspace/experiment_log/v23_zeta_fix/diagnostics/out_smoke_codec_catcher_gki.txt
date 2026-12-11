@@ -1,0 +1,10 @@
+TEXT_DIM 2048 SCALE_RANGES {'micro': (0, 768), 'meso': (768, 1664), 'macro': (1664, 1984)}
+[codec] A: counts={'micro': 38, 'meso': 19, 'macro': 16} occupancy={'micro': 0.0495, 'meso': 0.0212, 'macro': 0.05}
+[codec] B: counts={'micro': 33, 'meso': 20, 'macro': 9} occupancy={'micro': 0.043, 'meso': 0.0223, 'macro': 0.0281}
+[codec] C: counts={'micro': 37, 'meso': 19, 'macro': 5} occupancy={'micro': 0.0482, 'meso': 0.0212, 'macro': 0.0156}
+[catcher] atoms 13 alive 11 rel_err 0.0 tags [('meso+macro::B|10.5', (1, 1)), ('meso+macro::B|5.5', (1, 1)), ('meso+macro::C|10.5', (1, 0)), ('meso+macro::C|5.5', (1, 0)), ('meso::B|10.5', (1, 0)), ('meso::B|5.5', (1, 0))]
+[catcher] bus_orthogonality {'available': True, 'evaluated_on': 'candidate_pool_before_compile', 'num_author_atoms': 15, 'num_format_atoms': 0, 'author_atoms_max_env_under_format_pulse': 0.0, 'format_atoms_max_env_under_author_pulse': 0.0, 'strictly_orthogonal': True}
+[catcher] self-attribution 9/9 atlas_diff 8.595255377750233e-19
+[gki] rel_err 0.0 collapse_free True pairs [{'pair': ['A', 'B'], 'l2': 407.29350596345137, 'cosine': 0.31622776601683794, 'num_dims_differing': 36, 'max_abs_diff': 96.0}, {'pair': ['A', 'C'], 'l2': 352.72652296077763, 'cosine': 0.48666426339228763, 'num_dims_differing': 33, 'max_abs_diff': 96.0}, {'pair': ['B', 'C'], 'l2': 429.32505167995964, 'cosine': -0.02564945880212885, 'num_dims_differing': 41, 'max_abs_diff': 96.0}]
+[gki] margins {'mean_distance_to_true_author': 447.3524629309173, 'mean_distance_to_wrong_authors': 470.87904664007044, 'margin_wrong_minus_true': 23.526583709153158, 'num_observations': 9}
+[gki] inversion ['B', 'B', 'C', 'B', '<VACUUM>', 'C', 'C', 'C', 'B'] hit 3 /9

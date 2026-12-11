@@ -1,0 +1,5 @@
+entities 669 keys 1245
+coord_norm min/median/max 45.254833995939045 64.0 212.2639865827456
+num_zero_coords 0
+distinct u 995 distinct (u,v) 995
+u_rows_with_multiple_targets 0 extra_targets 0

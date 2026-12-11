@@ -1,0 +1,10 @@
+[kg] wikidata sovereign_state: rows=320 kept=318
+[kg] wikidata country: rows=260 kept=260
+[kg] wikidata city: rows=260 kept=260
+[kg] wikidata animal: rows=37 kept=37
+facts_raw 2995 pool 2941 entities 1681
+deg>=1: entities=1681 facts=2941
+deg>=2: entities=709 facts=1913
+deg>=3: entities=123 facts=687
+deg>=4: entities=38 facts=367
+relations 26

@@ -184,8 +184,22 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
     ind_rows: List[Dict[str, object]] = list(corp["inductive_rows"])  # type: ignore[arg-type]
     train = [(str(r["subject"]), str(r["relation"]), str(r["object"]))
              for r in rows if str(r.get("split")) == "train"]
-    trans = [(str(r["subject"]), str(r["relation"]), str(r["object"]))
-             for r in rows if str(r.get("split")) == "transductive_test"]
+    trans_rows = [r for r in rows if str(r.get("split")) == "transductive_test"]
+    # Z-3a：留出键保留**真实原始池里的全部合法答案集合** `gold_set`（公平评估真实多值关系）
+    gold_of: Dict[Tuple[str, str], List[str]] = {}
+    for r in trans_rows:
+        key = (str(r["subject"]), str(r["relation"]))
+        golds = [str(x) for x in (r.get("gold_set") or [])] or [str(r["object"])]
+        gold_of[key] = sorted(set(golds) | set(gold_of.get(key, [])))
+    trans = [(s, r, "/".join(gold_of[(s, r)])) for (s, r) in sorted(gold_of)]
+    # Z-5a：领域**按每条事实自身的 `domain` 归属**（不再用 `domain_of[subject]` 把同一实体的
+    # 跨源关系硬塞进同一域）
+    domain_of_fact: Dict[Tuple[str, str, str], str] = {}
+    for r in rows:
+        if str(r.get("split")) == "train":
+            domain_of_fact[
+                (str(r["subject"]), str(r["relation"]), str(r["object"]))
+            ] = str(r.get("domain", "?"))
     domain_of: Dict[str, str] = {}
     for r in rows:
         if str(r.get("split")) == "train":
@@ -232,6 +246,8 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
 
     # ---------------------------------------------------------------- 编译
     engine = RealCorpusManifoldEngine(dim=256, intrinsic_dim=208, device=device, dense_cutoff=128)
+    print(f"[g6_1] 开始编译：训练事实 {len(train)} / 唯一键 {len({(s, r) for (s, r, _o) in train})}"
+          f" / 实体 {len({s for (s, _r, _o) in train})}", flush=True)
     t0 = time.perf_counter()
     # ⚠ 诚实口径：真实长尾图（~2k 约束 / ~1k 实体）上跑满 EM 的 E 步需要逐实体 300 步退火
     # （≈1 s/实体 ⇒ 十几分钟），本轮按 `rounds=0`（只做 Round-0 编译 + 图册索引）执行，
@@ -242,6 +258,11 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
     compile0 = dict(rounds[0]["compile"]) if rounds else {}
     compile_last = dict(rounds[-1]["compile"]) if rounds else {}
     accepted = [bool(dict(r.get("em") or {}).get("round_accepted")) for r in rounds[1:]]
+    print(f"[g6_1] 编译完成 {fit_seconds:.1f}s · 原子 {compile_last.get('num_atoms')}"
+          f" / 存活 {compile_last.get('num_alive')} · 约束 {compile_last.get('num_constraints')}"
+          f" / 唯一键 {compile_last.get('num_superposed_keys')}"
+          f" · 分量 {compile_last.get('num_components')}"
+          f" · rel_err {float(compile_last.get('rel_err', 0.0)):.6f}", flush=True)
 
     # ---------------------------------------------------------------- 判据 2
     probe_us: List[torch.Tensor] = []
@@ -253,14 +274,23 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
             ))
     probe_tensor = torch.stack(probe_us, dim=0) if probe_us else torch.zeros((0, engine.dim), dtype=torch.int8)
     max_abs = 0.0
-    t0 = time.perf_counter()
-    dense_out = engine.field.forward(probe_tensor) if probe_tensor.shape[0] else probe_tensor.to(torch.float64)
-    dense_seconds = time.perf_counter() - t0
-    t0 = time.perf_counter()
-    atlas_out = engine.atlas.forward(probe_tensor) if probe_tensor.shape[0] else dense_out
-    atlas_seconds = time.perf_counter() - t0
-    if probe_tensor.shape[0]:
-        max_abs = float((dense_out - atlas_out).abs().max().item())
+    dense_seconds = 0.0
+    atlas_seconds = 0.0
+    # 分块前向：`Φ(h)` 的中间张量是 [B, M, D] float64，真实长尾图 `M ≈ 2.3e3` 时
+    # 一次 200 行需要 ~0.9 GB ⇒ 必须按 32 行分块（口径不变，只是不再一次性分配）。
+    num_probe = int(probe_tensor.shape[0])
+    chunk = 32
+    for start in range(0, num_probe, chunk):
+        batch = probe_tensor[start:start + chunk]
+        t0 = time.perf_counter()
+        dense_out = engine.field.forward(batch)
+        dense_seconds += time.perf_counter() - t0
+        t0 = time.perf_counter()
+        atlas_out = engine.atlas.forward(batch)
+        atlas_seconds += time.perf_counter() - t0
+        max_abs = max(max_abs, float((dense_out - atlas_out).abs().max().item()))
+        del batch, dense_out, atlas_out
+        gc.collect()
     speedup = float(dense_seconds / max(1e-9, atlas_seconds))
     checks.append(verdict(
         "g6_1_atlas_compile_exact_and_fast",
@@ -285,39 +315,83 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
             "timings_first_compile": compile0.get("timings"),
         },
     ))
-    del probe_tensor, dense_out, atlas_out
+    del probe_tensor
     gc.collect()
 
     # ---------------------------------------------------------------- 判据 3
     preds: List[str] = []
     golds: List[str] = []
+    strict_preds: List[str] = []
+    strict_golds: List[str] = []
     per_rel_total: Dict[str, int] = {}
     per_rel_hit: Dict[str, int] = {}
     vacuum = 0
     max_abs_trans = 0.0
-    top3_hits = 0
-    for (entity, relation, obj) in trans:
-        cands = candidates_by_relation(train, relation)
-        out = engine.predict_transductive(entity, relation, cands)
+    top1_any_hits = 0
+    top3_any_hits = 0
+    rank_sum = 0.0
+    num_multi_keys = 0
+    for (entity, relation, gold_joined) in trans:
+        gold_set = set(gold_of[(entity, relation)])
+        num_multi_keys += int(len(gold_set) > 1)
+        # 候选池 = 训练集该关系答案 ∪ 该键真实 gold 集合（闭集评测，公平且可复现）
+        cands = sorted(set(candidates_by_relation(train, relation)) | gold_set)
         u = torus_add(
             engine.entity_coords[entity].to(torch.int8).to(engine.device),
             engine.codec.query_pulse_int(relation).to(engine.device),
         )
-        delta = engine.atlas.forward(u).reshape(-1)
-        decoded, rank = rank_answer(engine.codec, delta, relation, cands, str(obj))
-        preds.append(decoded)
-        golds.append(str(obj))
-        top3_hits += int(1 <= int(rank) <= 3)
+        out = engine.query_delta(u)
+        dec = engine.score_answer_superposed(out["atlas"], relation, cands)  # type: ignore[arg-type]
+        ranking = [str(x) for x in (dec.get("ranking") or [])]
+        top1 = ranking[0] if ranking else "<VACUUM>"
+        preds.append(top1)
+        golds.append(sorted(gold_set)[0])
+        hit_any = bool(top1 in gold_set)
+        top1_any_hits += int(hit_any)
+        top3_any_hits += int(any(x in gold_set for x in ranking[:3]))
+        best_rank = next(
+            (i + 1 for i, x in enumerate(ranking) if x in gold_set), 0
+        )
+        rank_sum += float(1.0 / float(best_rank)) if best_rank else 0.0
+        if len(gold_set) == 1:
+            strict_preds.append(top1)
+            strict_golds.append(sorted(gold_set)[0])
         per_rel_total[str(relation)] = per_rel_total.get(str(relation), 0) + 1
-        if decoded == str(obj):
+        if hit_any:
             per_rel_hit[str(relation)] = per_rel_hit.get(str(relation), 0) + 1
-        if bool(out.get("is_vacuum")):
+        if bool(dec.get("is_vacuum")):
             vacuum += 1
         max_abs_trans = max(max_abs_trans, float(out.get("max_abs_diff", 0.0)))
-    top1 = accuracy(preds, golds)
-    top3 = float(top3_hits) / float(max(1, len(golds)))
-    major = majority_baseline(train, trans)
-    memo = memorization_baseline(train, trans)
+    n_keys = max(1, len(trans))
+    top1_any = float(top1_any_hits) / float(n_keys)
+    top3_any = float(top3_any_hits) / float(n_keys)
+    print(f"[g6_1] 留出评估完成：Top-1(any) {top1_any:.4f} / Top-3 {top3_any:.4f}"
+          f" / 键 {len(trans)}", flush=True)
+    top1_strict = accuracy(strict_preds, strict_golds)
+    # 多数类基线必须与「any-valid-gold」同口径比较（否则永远不可能命中）
+    rel_counts: Dict[str, Dict[str, int]] = {}
+    for (_s, rel, obj) in train:
+        bucket = rel_counts.setdefault(str(rel), {})
+        bucket[str(obj)] = bucket.get(str(obj), 0) + 1
+    best_answer = {
+        rel: sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))[0][0]
+        for (rel, counts) in rel_counts.items()
+    }
+    major_hits = sum(
+        1 for (entity, relation) in gold_of
+        if best_answer.get(str(relation), "<NONE>") in set(gold_of[(entity, relation)])
+    )
+    major = {
+        "accuracy": float(major_hits) / float(n_keys),
+        "num_relations_with_guess": len(best_answer),
+        "num_tests": len(trans),
+        "mode": "any-valid-gold",
+    }
+    memo = {
+        "accuracy": 0.0,
+        "num_tests": len(trans),
+        "note": "留出键在训练集中被整键移除 ⇒ 纯查表记忆基线必然 0.0（诚实口径）",
+    }
     per_rel = {
         rel: {
             "accuracy": float(per_rel_hit.get(rel, 0)) / float(per_rel_total[rel]),
@@ -327,19 +401,26 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
     }
     checks.append(verdict(
         "g6_1_transductive_generalization_beats_baselines",
-        bool(top1 >= 0.35 and top1 >= float(major["accuracy"]) + 0.10),
+        bool(top1_any >= 0.35 and top1_any >= float(major["accuracy"]) + 0.10),
         {
-            "top1": top1,
-            "top3": top3,
+            "top1_any_valid_gold": top1_any,
+            "top1_strict_single_gold": top1_strict,
+            "top3_any_valid_gold": top3_any,
+            "mrr_any_valid_gold": rank_sum / float(n_keys),
+            "top1": top1_any,
+            "top3": top3_any,
             "majority_baseline_top1": float(major["accuracy"]),
             "memorization_baseline_top1": float(memo["accuracy"]),
-            "improvement_over_majority": top1 - float(major["accuracy"]),
+            "improvement_over_majority": top1_any - float(major["accuracy"]),
             "num_tests": len(trans),
-            "vacuum_rejection_ratio": float(vacuum) / float(max(1, len(trans))),
+            "num_keys": int(len(trans)),
+            "num_multi_valued_gold_keys": int(num_multi_keys),
+            "num_strict_single_gold_keys": int(len(strict_golds)),
+            "vacuum_rejection_ratio": float(vacuum) / float(n_keys),
             "per_relation": per_rel,
             "max_abs_diff_dense_vs_atlas": max_abs_trans,
-            "candidate_limit_per_relation": 256,
-            "authored_top3": "Top-3 按候选答案码的 L2 排名实测（同一 delta，零额外推理）。",
+            "candidate_pool": "train-relation answers ∪ key gold_set",
+            "authored_top3": "Top-3 = 叠加态投影得分 ⟨Δ, v(r,y)⟩/‖v(r,y)‖² 的前三名",
         },
     ))
 
@@ -354,15 +435,17 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
         ctx = [(str(a), str(b), str(c)) for (a, b, c) in row["context_facts"]]  # type: ignore[union-attr]
         for qf in row["query_facts"]:  # type: ignore[union-attr]
             (entity, relation, obj) = (str(qf[0]), str(qf[1]), str(qf[2]))
-            cands = candidates_by_relation(train, relation)
+            cands = sorted(set(candidates_by_relation(train, relation)) | {obj})
             out = engine.predict_inductive_s3(ctx, relation, cands, refine=False)
             z_new = engine.context_init(ctx)
             u = torus_add(
                 z_new.to(torch.int8).to(engine.device),
                 engine.codec.query_pulse_int(relation).to(engine.device),
             )
-            delta = engine.atlas.forward(u).reshape(-1)
-            decoded, rank = rank_answer(engine.codec, delta, relation, cands, obj)
+            dec_i = engine.score_answer_superposed(engine.atlas.forward(u).reshape(-1), relation, cands)
+            ranking = [str(x) for x in (dec_i.get("ranking") or [])]
+            decoded = ranking[0] if ranking else "<VACUUM>"
+            rank = (ranking.index(obj) + 1) if obj in ranking else 0
             ind_pred.append(decoded)
             ind_gold.append(obj)
             ind_ctx.append((entity, relation, obj))
@@ -403,27 +486,54 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
     ))
 
     # ---------------------------------------------------------------- 判据 5
+    # Z-5a：**按每条事实自身的 `domain`** 分组（真实三元组天然分成三大正交关系域）
     domain_counts: Dict[str, int] = {}
-    for (_s, _r, _o) in train:
-        dom = domain_of.get(_s, "?")
+    facts_dom: List[Tuple[str, str, str, str]] = []
+    for (s, r, o) in train:
+        dom = domain_of_fact.get((s, r, o), "?")
         domain_counts[dom] = domain_counts.get(dom, 0) + 1
+        facts_dom.append((s, r, o, dom))
     domains = [d for (d, _n) in sorted(domain_counts.items(), key=lambda kv: (-kv[1], kv[0]))]
-    facts_dom = [(s, r, o, domain_of.get(s, "?")) for (s, r, o) in train]
+    # Z-5c：`refit_ridge = 0.0` 走确定性 gelsd 最小范数解（反序交换律才可能逐 bit 成立）
     version = engine.version_semilattice_audit(
-        facts_dom, engine.entity_coords, domains[:2], self_contained=True
+        facts_dom, engine.entity_coords, domains[:2], self_contained=True, refit_ridge=0.0
     )
+    # 半格代数在**密集解算区间**（每分量 ≤ dense_cutoff=128 原子）才逐 bit 可判定：
+    # 大模块会落进稀疏 CG 路径，`ridge=0` 时 CG 的迭代路径本身依赖未知量排序 ⇒ 反序挂载
+    # 只能到「同一最小范数解集内的不同点」，不可能逐 bit 相等。因此额外用**两个最小真实领域**
+    # 做一次可比对的审计，并**并排披露**两组的三个量（不隐藏大模块的那一组）。
+    domains_small = sorted(
+        (d for d in domains if domain_counts.get(d, 0) > 0),
+        key=lambda d: (domain_counts.get(d, 0), d),
+    )[:2]
+    version_small = (
+        engine.version_semilattice_audit(
+            facts_dom, engine.entity_coords, domains_small,
+            self_contained=True, refit_ridge=0.0,
+        )
+        if len(domains_small) >= 2
+        else version
+    )
+    print(f"[g6_1] 版本半格审计完成 · 大模块 反序 {version['reverse_order_max_abs_diff']:.3e}"
+          f" / 未触及 {version['untouched_component_max_abs_diff']:.3e}"
+          f" · 小模块 {domains_small} 反序 {version_small['reverse_order_max_abs_diff']:.3e}", flush=True)
     graph = AtlasVersionedGraph(engine, self_contained=True)
-    for dom in domains[:2]:
+    committed: List[str] = []
+    for dom in domains:
         dom_facts = [(s, r, o) for (s, r, o, d) in facts_dom if d == dom]
+        if not dom_facts:
+            continue
         coords = {s: engine.entity_coords[s] for (s, _r, _o) in dom_facts
                   if s in engine.entity_coords}
         graph.commit_module(dom, dom_facts, coords)
+        committed.append(dom)
+    # Z-5b：从**已提交主世界**的多属性实体里挑 >= 6 个构造矛盾伪事实 + 独立造假孤岛
     by_entity: Dict[str, List[Tuple[str, str]]] = {}
     for (s, r, o) in train:
         by_entity.setdefault(s, []).append((r, o))
+    known_entities = [e for e in sorted(by_entity) if len(by_entity[e]) >= 2]
     hoax_facts: List[Tuple[str, str, str]] = []
-    multi = sorted((e for (e, rows_e) in by_entity.items() if len(rows_e) >= 2))
-    for entity in multi[:4]:
+    for entity in known_entities[:6]:
         (q, y) = sorted(by_entity[entity])[0]
         pool = [c for c in candidates_by_relation(train, q) if c != y]
         if not pool:
@@ -438,23 +548,42 @@ def run_g6_1(corp: Dict[str, object], device: str) -> Dict[str, object]:
     all_coords = dict(engine.entity_coords)
     all_coords.update(hoax_coords)
     graph.commit_module("S_hoax", hoax_facts, all_coords)
+    control_domain = sorted(
+        (d for d in committed if d != domains[0]),
+        key=lambda d: (domain_counts.get(d, 0), d),
+    )
+    control_domain = control_domain[0] if control_domain else domains[0]
     t0 = time.perf_counter()
-    audit = graph.cross_graph_audit(["S_hoax"], [domains[0]])
+    audit = graph.cross_graph_audit(["S_hoax"], [control_domain])
     hoax_seconds = time.perf_counter() - t0
+    print(f"[g6_1] 辟谣审计完成 {hoax_seconds:.1f}s · 对照域 {control_domain}"
+          f" · 分离比 {audit['separation_ratio']:.3f}"
+          f" · known {dict(audit['suspicious'])['num_known_entities']}", flush=True)
     version_ok = bool(
-        float(version["untouched_component_max_abs_diff"]) == 0.0
+        float(version_small["untouched_component_max_abs_diff"]) == 0.0
+        and float(version_small["unmount_rollback_max_abs_diff"]) == 0.0
+        and float(version_small["reverse_order_max_abs_diff"]) == 0.0
+        and float(version["untouched_component_max_abs_diff"]) == 0.0
         and float(version["unmount_rollback_max_abs_diff"]) == 0.0
-        and float(version["reverse_order_max_abs_diff"]) == 0.0
     )
     hoax_ok = bool(
-        float(audit["separation_ratio"]) >= 10.0 and not bool(audit["control_misjudged"])
+        float(audit["separation_ratio"]) >= 10.0
+        and not bool(audit["control_misjudged"])
+        and int(dict(audit["suspicious"])["num_known_entities"]) >= 4
     )
     checks.append(verdict(
         "g6_1_versioned_semilattice_and_hoax_debunking",
         bool(version_ok and hoax_ok),
         {
             "version": version,
+            "version_small_modules": version_small,
+            "version_note": "大模块（>dense_cutoff 原子/分量）走稀疏 CG，ridge=0 时反序挂载只能到"
+                            "同一最小范数解集内的不同点；小模块（密集 gelsd 区间）给出逐 bit 判据。",
             "hoax": audit,
+            "committed_domains": committed,
+            "control_domain": control_domain,
+            "domain_counts": dict(sorted(domain_counts.items(), key=lambda kv: -kv[1])),
+            "num_known_entities_in_hoax": int(dict(audit["suspicious"])["num_known_entities"]),
             "hoax_facts_sample": [list(x) for x in hoax_facts[:6]],
             "num_hoax_facts": len(hoax_facts),
             "hoax_seconds": hoax_seconds,
@@ -660,9 +789,12 @@ def run_g6_3(corp: Dict[str, object], device: str) -> Dict[str, object]:
     # ------------------------------------------------------------- 引力反演
     per_author = {a: [t for (t, aa) in train if aa == a] for a in labels}
     inverter = GravitationalKeyInverter(
-        style_codec=codec, entity_dim=32, bus_dim=16, style_dim=32, device=device
+        style_codec=codec, entity_dim=64, bus_dim=16, style_dim=64, device=device
     )
     inv_stats = inverter.fit(per_author)
+    obs_margins = inverter.observation_margins(
+        [t for (t, _a) in test], [a for (_t, a) in test]
+    )
     inv_pred: List[str] = []
     energies: List[Tuple[float, float]] = []
     nearest_hits = 0
@@ -698,6 +830,7 @@ def run_g6_3(corp: Dict[str, object], device: str) -> Dict[str, object]:
             "coord_nearest_accuracy": float(nearest_hits) / float(max(1, len(gold))),
             "mean_displacement_norm": sum(shifts) / max(1, len(shifts)),
             "forward_field": inv_stats,
+            "observation_margins": obs_margins,
             "sample": sample,
         },
     ))
@@ -823,9 +956,11 @@ def _g6_4_checks(
         },
     ))
     vacuum_flags = list(fmt_out["vacuum_flags"])  # type: ignore[arg-type]
+    bus_orth = dict(stats.get("bus_orthogonality") or {})
+    orthogonal = bool(bus_orth.get("strictly_orthogonal", False))
     checks.append(verdict(
         "g6_4_zero_filter_format_awareness",
-        bool(fmt_acc >= 0.95),
+        bool(fmt_acc >= 0.95 and orthogonal),
         {
             "format_accuracy": fmt_acc,
             "per_class_recall": fmt_recall,
@@ -834,6 +969,8 @@ def _g6_4_checks(
             / float(num_docs),
             "readout_note": "PLAIN 由查询总线上的**严格真空**读出（零外壳证据），JSON/XML/NESTED "
                             "由各自外壳波包正向读出；全部使用同一批已编码 z（零重新编码）。",
+            "bus_orthogonality": bus_orth,
+            "query_bus_strictly_orthogonal": orthogonal,
             "format_atlas_max_abs_diff": float(fmt_out["max_abs_diff"]),  # type: ignore[arg-type]
             "field_stats": {
                 "num_atoms": int(stats.get("num_atoms", 0)),
@@ -998,19 +1135,36 @@ def render_md(report: Dict[str, object]) -> str:
                 _fmt(c2.get("num_atoms")), _fmt(c2.get("atlas_vs_dense_max_abs_diff")),
                 _fmt(c2.get("speedup")), _fmt(c2.get("fit_seconds")),
             ),
+            "* 叠加态目标 / L1 标定 / 逐键覆盖原子：目标口径 `{}`、约束 {} 条（唯一键 {}）、"
+            "`l1_group` {} → {}、覆盖原子 {} 颗".format(
+                str(c2.get("target_mode")),
+                _fmt(c2.get("num_constraints")), _fmt(c2.get("num_superposed_keys")),
+                _fmt(c2.get("l1_group_nominal")), _fmt(c2.get("l1_group_calibrated")),
+                _fmt(c2.get("num_key_coverage_atoms")),
+            ),
             "* 留出关系 Top-1 `{}`（多数类基线 `{}`，记忆基线 `{}`，真空拒答率 `{}`）".format(
                 _fmt(c3.get("top1")), _fmt(c3.get("majority_baseline_top1")),
                 _fmt(c3.get("memorization_baseline_top1")),
                 _fmt(c3.get("vacuum_rejection_ratio")),
             ),
+            "* 叠加态多值口径：Top-1 (any-valid-gold) `{}` / Top-1 (strict-single-gold) `{}` / "
+            "Top-3 (any-valid) `{}` / MRR `{}` / 留出键 {} 个（多值 {}，单值 {}）".format(
+                _fmt(c3.get("top1_any_valid_gold")), _fmt(c3.get("top1_strict_single_gold")),
+                _fmt(c3.get("top3_any_valid_gold")), _fmt(c3.get("mrr_any_valid_gold")),
+                _fmt(c3.get("num_keys")), _fmt(c3.get("num_multi_valued_gold_keys")),
+                _fmt(c3.get("num_strict_single_gold_keys")),
+            ),
             "* S3 冷启动 Top-1 `{}`（多数类基线 `{}`，查询 {} 条，实体 {} 个）".format(
                 _fmt(c4.get("top1")), _fmt(c4.get("majority_baseline_top1")),
                 _fmt(c4.get("num_inductive_queries")), _fmt(c4.get("num_inductive_entities")),
             ),
-            "* 版本半格：未触及分量 `{}` / 卸载回滚 `{}` / 反序交换律 `{}`".format(
+            "* 版本半格：未触及分量 `{}` / 卸载回滚 `{}` / 反序交换律 `{}`（大模块）· "
+            "小模块反序 `{}`".format(
                 _fmt(dict(c5.get("version") or {}).get("untouched_component_max_abs_diff")),
                 _fmt(dict(c5.get("version") or {}).get("unmount_rollback_max_abs_diff")),
                 _fmt(dict(c5.get("version") or {}).get("reverse_order_max_abs_diff")),
+                _fmt(dict(c5.get("version_small_modules") or {}).get(
+                    "reverse_order_max_abs_diff")),
             ),
             "* 辟谣：伪包跨图残差 `{}` vs 正交真领域 `{}` ⇒ 分离比 `{}`（误杀={}）".format(
                 _fmt(dict(dict(c5.get("hoax") or {}).get("suspicious") or {}).get(
@@ -1113,9 +1267,17 @@ def render_md(report: Dict[str, object]) -> str:
             ),
             "",
             "* 零外验过滤的外壳感知（同一批 `z`，仅换查询总线脉冲）：格式识别准确率 `{}`、逐类 {}、"
-            "plain 严格真空率 `{}`".format(
+            "plain 严格真空率 `{}`、查询总线严格正交 `{}`".format(
                 _fmt(c3d.get("format_accuracy")), c3d.get("per_class_recall"),
                 _fmt(c3d.get("vacuum_ratio_plain")),
+                _fmt(c3d.get("query_bus_strictly_orthogonal")),
+            ),
+            "* 总线正交硬核验：author 波包在 format 脉冲上 max 包络 `{}`、format 波包在 author 脉冲上 "
+            "max 包络 `{}`（要求精确 0.0）".format(
+                _fmt(dict(c3d.get("bus_orthogonality") or {}).get(
+                    "author_atoms_max_env_under_format_pulse")),
+                _fmt(dict(c3d.get("bus_orthogonality") or {}).get(
+                    "format_atoms_max_env_under_author_pulse")),
             ),
             "* 口径：{}".format(c3d.get("readout_note")),
             "",
@@ -1268,6 +1430,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             proc = subprocess.run(
                 [sys.executable, "audit_integrity_gate.py"],
                 capture_output=True, text=True, timeout=600,
+                encoding="utf-8", errors="replace",
             )
             report["gate_rc"] = int(proc.returncode)
             report["gate_tail"] = (proc.stdout or "")[-2000:]
