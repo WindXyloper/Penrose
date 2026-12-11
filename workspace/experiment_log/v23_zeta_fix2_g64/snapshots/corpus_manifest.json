@@ -1,0 +1,583 @@
+{
+  "generated_at_utc": "2026-12-11T07:25:25Z",
+  "generator": "fetch_gap6_corpora.py (python stdlib only)",
+  "real_corpus_only": true,
+  "kg": {
+    "path": "gap6_kg_real.jsonl",
+    "sha256": "0df449ba665363a98c2cb375646aa82a7d3adfc8c6850a468e6d637db18d4cad",
+    "bytes": 357346,
+    "num_rows": 1897,
+    "sources": {
+      "lama_trex": {
+        "relations": {
+          "T-REx/country of citizenship": 110,
+          "T-REx/field of work": 110,
+          "T-REx/genre": 110,
+          "T-REx/instrument": 110,
+          "T-REx/languages spoken, written or signed": 110,
+          "T-REx/native language": 110,
+          "T-REx/occupation": 110,
+          "T-REx/place of birth": 110,
+          "T-REx/place of death": 110,
+          "T-REx/position held": 110,
+          "T-REx/religion": 110,
+          "T-REx/work location": 110
+        },
+        "num_candidate_relations": 41,
+        "shared_subjects_selected": 525,
+        "subjects_with_deg_rel_ge3": 22,
+        "url": "https://dl.fbaipublicfiles.com/LAMA/data.zip",
+        "has_relation_labels": true
+      },
+      "lama_conceptnet": {
+        "relations": {
+          "ConceptNet/AtLocation": 100,
+          "ConceptNet/CapableOf": 100,
+          "ConceptNet/HasA": 100,
+          "ConceptNet/HasProperty": 100,
+          "ConceptNet/IsA": 100,
+          "ConceptNet/PartOf": 100,
+          "ConceptNet/ReceivesAction": 100,
+          "ConceptNet/UsedFor": 100
+        },
+        "num_candidate_relations": 16,
+        "subjects_with_deg_rel_ge3": 594,
+        "url": "https://dl.fbaipublicfiles.com/LAMA/data.zip"
+      },
+      "wikidata_sparql": {
+        "endpoint": "https://query.wikidata.org/sparql",
+        "queries": [
+          {
+            "query": "sovereign_state",
+            "class": "wd:Q3624078",
+            "rows": 320,
+            "kept": 318,
+            "sparql": "SELECT ?sLabel ?p ?pLabel ?oLabel WHERE { ?s wdt:P31 wd:Q3624078 . VALUES ?p { wdt:P36 wdt:P37 wdt:P30 wdt:P47 } ?s ?p ?o . FILTER(isIRI(?o)) SERVICE wikibase:label { bd:serviceParam wikibase:language \"zh\". } } LIMIT 320"
+          },
+          {
+            "query": "country",
+            "class": "wd:Q6256",
+            "rows": 260,
+            "kept": 260,
+            "sparql": "SELECT ?sLabel ?p ?pLabel ?oLabel WHERE { ?s wdt:P31 wd:Q6256 . VALUES ?p { wdt:P36 wdt:P37 wdt:P30 } ?s ?p ?o . FILTER(isIRI(?o)) SERVICE wikibase:label { bd:serviceParam wikibase:language \"zh\". } } LIMIT 260"
+          },
+          {
+            "query": "city",
+            "class": "wd:Q515",
+            "rows": 260,
+            "kept": 260,
+            "sparql": "SELECT ?sLabel ?p ?pLabel ?oLabel WHERE { ?s wdt:P31 wd:Q515 . VALUES ?p { wdt:P17 wdt:P30 } ?s ?p ?o . FILTER(isIRI(?o)) SERVICE wikibase:label { bd:serviceParam wikibase:language \"zh\". } } LIMIT 260"
+          },
+          {
+            "query": "animal",
+            "class": "wd:Q729",
+            "rows": 37,
+            "kept": 37,
+            "sparql": "SELECT ?sLabel ?p ?pLabel ?oLabel WHERE { ?s wdt:P31 wd:Q729 . VALUES ?p { wdt:P171 wdt:P31 } ?s ?p ?o . FILTER(isIRI(?o)) SERVICE wikibase:label { bd:serviceParam wikibase:language \"zh\". } } LIMIT 260"
+          }
+        ]
+      }
+    },
+    "stats": {
+      "num_pool_facts_raw": 2941,
+      "num_pool_facts": 2122,
+      "num_train_facts": 1685,
+      "num_transductive_test_facts": 212,
+      "num_transductive_test_keys": 122,
+      "num_multi_valued_held_keys": 37,
+      "num_inductive_entities": 40,
+      "num_relations_train": 25,
+      "relations_train": {
+        "ConceptNet/AtLocation": 38,
+        "ConceptNet/CapableOf": 54,
+        "ConceptNet/HasA": 51,
+        "ConceptNet/HasProperty": 49,
+        "ConceptNet/IsA": 54,
+        "ConceptNet/PartOf": 44,
+        "ConceptNet/ReceivesAction": 45,
+        "ConceptNet/UsedFor": 47,
+        "T-REx/country of citizenship": 50,
+        "T-REx/field of work": 55,
+        "T-REx/genre": 93,
+        "T-REx/instrument": 96,
+        "T-REx/languages spoken, written or signed": 103,
+        "T-REx/native language": 96,
+        "T-REx/occupation": 49,
+        "T-REx/place of birth": 67,
+        "T-REx/place of death": 103,
+        "T-REx/position held": 68,
+        "T-REx/religion": 32,
+        "T-REx/work location": 97,
+        "http://www.wikidata.org/prop/direct/P17": 57,
+        "http://www.wikidata.org/prop/direct/P30": 99,
+        "http://www.wikidata.org/prop/direct/P36": 56,
+        "http://www.wikidata.org/prop/direct/P37": 60,
+        "http://www.wikidata.org/prop/direct/P47": 122
+      },
+      "num_entities_train": 720,
+      "num_multi_attribute_entities": 162,
+      "entity_degree": {
+        "min": 2,
+        "median": 2,
+        "p95": 4,
+        "max": 20
+      },
+      "entity_degree_excluding_held_subjects": {
+        "min": 2,
+        "median": 2,
+        "p95": 3,
+        "max": 6
+      },
+      "entity_degree_note": "留出键所在实体在训练集里必然少一条键 ⇒ 全局 min 会 =1；排除留出实体后才是真实多属性度分布",
+      "entity_relation_degree": {
+        "min": 2,
+        "median": 2,
+        "p95": 2,
+        "max": 4
+      },
+      "entity_relation_degree_min": 2,
+      "entity_relation_degree_note": "留出键已改从 `deg_rel>=3` 实体抽取（F-2）⇒ 训练集最小关系度只是 \\( >= 2 \\) 的观测证明",
+      "answer_degree": {
+        "min": 1,
+        "median": 1,
+        "p95": 6,
+        "max": 96
+      },
+      "degree_filter": {
+        "relation_degree_threshold_used": 2,
+        "num_facts_before_degree_filter": 2941,
+        "num_facts_after_degree_filter": 2122,
+        "num_degree1_entities_dropped": 769,
+        "num_entities_after_degree_filter": 760
+      },
+      "domains_train": {
+        "commonsense": 382,
+        "fold_0": 151,
+        "fold_1": 489,
+        "fold_2": 170,
+        "geography_org": 394,
+        "taxonomy_role": 99
+      },
+      "langs_train": {
+        "en": 1291,
+        "zh": 394
+      },
+      "holdout_ratio": 0.1118,
+      "leakage_transductive_keys_in_train": 0,
+      "leakage_inductive_entities_in_train": 0
+    },
+    "raw_samples": [
+      {
+        "subject": "bird",
+        "relation": "ConceptNet/AtLocation",
+        "object": "cage"
+      },
+      {
+        "subject": "snake",
+        "relation": "ConceptNet/AtLocation",
+        "object": "Gully"
+      },
+      {
+        "subject": "pork",
+        "relation": "ConceptNet/AtLocation",
+        "object": "Dinner"
+      },
+      {
+        "subject": "museum",
+        "relation": "ConceptNet/AtLocation",
+        "object": "sculpture"
+      }
+    ]
+  },
+  "kg_inductive": {
+    "path": "gap6_kg_inductive.jsonl",
+    "sha256": "768d33464dec5a5fe2346eb03682269841a608a7cf0b388b4f1dee49c7897a25",
+    "num_rows": 40
+  },
+  "authors": {
+    "path": "gap6_authors_real.jsonl",
+    "sha256": "b37f3605d2709bdccdab1207a6812856b482cb44fee55e06168669f0069a3a5a",
+    "bytes": 338153,
+    "num_rows": 300,
+    "stats": {
+      "authors": [
+        "朱自清",
+        "郁达夫",
+        "鲁迅"
+      ],
+      "chosen_third_author": "郁达夫",
+      "third_author_attempts": [
+        {
+          "candidate": "郁达夫",
+          "num_pages": 29,
+          "num_units": 33,
+          "train_works": 23,
+          "test_works": 8,
+          "train_segments": 60,
+          "test_segments": 20,
+          "accepted": true
+        }
+      ],
+      "splits": {
+        "鲁迅": {
+          "train_works": [
+            "在酒樓上",
+            "祝福",
+            "集外集拾遺",
+            "阿長與《山海經》",
+            "朝花夕拾/後記",
+            "藤野先生",
+            "長明燈",
+            "野艸",
+            "无常",
+            "弟兄",
+            "傷逝 (魯迅)",
+            "從百草園到三味書屋",
+            "范愛農",
+            "二心集",
+            "現代日本小說集",
+            "二十四孝圖",
+            "墳",
+            "五猖會",
+            "集外集拾遺補編",
+            "孤獨者",
+            "離婚",
+            "高老夫子"
+          ],
+          "test_works": [
+            "示衆",
+            "華蓋集",
+            "朝花夕拾/小引",
+            "幸福的家庭",
+            "父亲的病",
+            "狗·猫·鼠",
+            "肥皂",
+            "琐记"
+          ],
+          "train_segments": 60,
+          "test_segments": 20,
+          "works_disjoint": true,
+          "status": "ok",
+          "cross_author_reviews_dropped": [],
+          "num_units_all": 30,
+          "num_units_kept": 30
+        },
+        "朱自清": {
+          "train_works": [
+            "中國文評流別述略",
+            "歐遊雜記/德瑞司登",
+            "读《心病》",
+            "我所見的葉聖陶",
+            "歌謠里的重疊",
+            "是嘍嘛",
+            "什麼是文學的“生路”？",
+            "生活方法論",
+            "聞一多先生怎樣走著中國文學的道路",
+            "“海阔天空”与“古今中外”",
+            "人話",
+            "沉默",
+            "歐遊雜記/滂卑故城",
+            "《老张的哲学》与《赵子曰》",
+            "論詩學門徑",
+            "《山野掇拾》",
+            "倫敦雜記/文人宅",
+            "哀韋杰三君",
+            "《語文影及其他》自序",
+            "歷史在戰鬥中",
+            "潭柘寺戒壇寺",
+            "詩與話",
+            "禪家的語言",
+            "歐遊雜記/瑞士",
+            "修辭學的比興觀",
+            "歐遊雜記/羅馬",
+            "陶詩的深度"
+          ],
+          "test_works": [
+            "冬天",
+            "語文學常談",
+            "說夢",
+            "歐遊雜記/序",
+            "日常生活的詩",
+            "短長書",
+            "動亂時代",
+            "倫敦雜記/加爾東尼市場",
+            "經典常談/三禮第五",
+            "話中有鬼"
+          ],
+          "train_segments": 60,
+          "test_segments": 20,
+          "works_disjoint": true,
+          "status": "ok",
+          "cross_author_reviews_dropped": [
+            "《子恺漫画》代序",
+            "魯迅先生的中國語文觀",
+            "魯迅先生的雜感"
+          ],
+          "num_units_all": 40,
+          "num_units_kept": 37
+        },
+        "郁达夫": {
+          "train_works": [
+            "雪夜 (郁達夫)",
+            "城裡的吳山",
+            "春風沉醉的晚上",
+            "敬悼許地山先生",
+            "南遷 (郁達夫)#二、出　京",
+            "王二南先生传",
+            "光慈的晚年",
+            "屐痕處處",
+            "血淚 (郁達夫)",
+            "南遷 (郁達夫)#七、南　行",
+            "青煙 (郁達夫)",
+            "胃病 (郁達夫)",
+            "記耀春之殤",
+            "南遷 (郁達夫)#六、崖　上",
+            "銀灰色的死 (郁達夫)",
+            "打聽詩人的消息",
+            "南遷 (郁達夫)#五、月　光",
+            "雕刻家劉開渠",
+            "茫茫夜",
+            "蔦蘿行 (郁達夫)",
+            "送王余杞去黃山",
+            "春潮 (郁達夫)",
+            "追懷洪雪帆先生"
+          ],
+          "test_works": [
+            "過去 (郁達夫)",
+            "南遷 (郁達夫)#三、浮　萍",
+            "歸航",
+            "致王映霞的一封信",
+            "記曾孟樸先生",
+            "空虛 (郁達夫)",
+            "懷鄉病者",
+            "沉淪 (郁達夫)"
+          ],
+          "train_segments": 60,
+          "test_segments": 20,
+          "works_disjoint": true,
+          "status": "ok",
+          "cross_author_reviews_dropped": [
+            "志摩在回憶裡",
+            "懷四十歲的志摩"
+          ],
+          "num_units_all": 33,
+          "num_units_kept": 31
+        }
+      },
+      "num_genuine_segments": 240,
+      "num_train_segments": 180,
+      "num_test_segments": 60,
+      "num_object_trap_samples": 60,
+      "num_trap_directions": 6,
+      "trap_directions": {
+        "朱自清->郁达夫": 10,
+        "朱自清->鲁迅": 10,
+        "郁达夫->朱自清": 10,
+        "郁达夫->鲁迅": 10,
+        "鲁迅->朱自清": 10,
+        "鲁迅->郁达夫": 10
+      },
+      "num_traps_donated_by_luxun": 20,
+      "num_traps_donated_to_luxun": 20,
+      "author_name_occurrences_total": 0,
+      "dropped_for_name_or_title": 119,
+      "dropped_duplicate_segments": 0,
+      "cross_author_reviews_dropped_total": 5,
+      "unique_segment_hashes": 1186,
+      "stop_char_proxy_top80": "的不一是了在這有也來人我大說得他上時個就到以那去還但著們而可為自地子要出看只和生多中所裡下之後樣然起家都過些又沒好想見便卻天因能小無面很已於事年兩同知覺道麼你如",
+      "exclusive_bigram_counts": {
+        "朱自清": 39,
+        "郁达夫": 43,
+        "鲁迅": 37
+      },
+      "exclusive_bigram_samples": {
+        "朱自清": [
+          "北平",
+          "交湖",
+          "英尺",
+          "分析",
+          "意義",
+          "古詩",
+          "勃呂",
+          "效用",
+          "叫做",
+          "百零",
+          "參加",
+          "三百"
+        ],
+        "郁达夫": [
+          "質夫",
+          "身體",
+          "雖則",
+          "分鐘",
+          "打算",
+          "講話",
+          "熱情",
+          "電燈",
+          "決心",
+          "馬路",
+          "幾次",
+          "另外"
+        ],
+        "鲁迅": [
+          "先前",
+          "連殳",
+          "四叔",
+          "門房",
+          "記憶",
+          "甚麽",
+          "憎惡",
+          "即刻",
+          "改變",
+          "進門",
+          "什麽",
+          "總算"
+        ]
+      },
+      "num_works_disjoint_violations": 0,
+      "pages": [
+        {
+          "author": "鲁迅",
+          "index_page": "作者:魯迅",
+          "categories": [
+            "Category:吶喊",
+            "Category:彷徨",
+            "Category:野草",
+            "Category:朝花夕拾"
+          ],
+          "num_pages": 30,
+          "num_work_units": 30,
+          "sample_titles": [
+            "二十四孝圖",
+            "二心集",
+            "五猖會",
+            "傷逝 (魯迅)",
+            "在酒樓上",
+            "墳",
+            "孤獨者",
+            "幸福的家庭",
+            "弟兄",
+            "從百草園到三味書屋",
+            "无常",
+            "朝花夕拾/小引",
+            "朝花夕拾/後記",
+            "父亲的病",
+            "狗·猫·鼠",
+            "現代日本小說集",
+            "琐记",
+            "示衆",
+            "祝福",
+            "肥皂",
+            "范愛農",
+            "華蓋集",
+            "藤野先生",
+            "野艸",
+            "長明燈"
+          ]
+        },
+        {
+          "author": "朱自清",
+          "index_page": "作者:朱自清",
+          "categories": [],
+          "num_pages": 40,
+          "num_work_units": 40,
+          "sample_titles": [
+            "“海阔天空”与“古今中外”",
+            "《子恺漫画》代序",
+            "《山野掇拾》",
+            "《老张的哲学》与《赵子曰》",
+            "《語文影及其他》自序",
+            "中國文評流別述略",
+            "人話",
+            "什麼是文學的“生路”？",
+            "修辭學的比興觀",
+            "倫敦雜記/加爾東尼市場",
+            "倫敦雜記/文人宅",
+            "冬天",
+            "動亂時代",
+            "哀韋杰三君",
+            "我所見的葉聖陶",
+            "日常生活的詩",
+            "是嘍嘛",
+            "歌謠里的重疊",
+            "歐遊雜記/序",
+            "歐遊雜記/德瑞司登",
+            "歐遊雜記/滂卑故城",
+            "歐遊雜記/瑞士",
+            "歐遊雜記/羅馬",
+            "歷史在戰鬥中",
+            "沉默"
+          ]
+        },
+        {
+          "author": "郁达夫",
+          "index_page": "作者:郁達夫",
+          "categories": [],
+          "num_pages": 29,
+          "num_work_units": 33,
+          "sample_titles": [
+            "光慈的晚年",
+            "南遷 (郁達夫)",
+            "城裡的吳山",
+            "屐痕處處",
+            "志摩在回憶裡",
+            "懷四十歲的志摩",
+            "懷鄉病者",
+            "打聽詩人的消息",
+            "敬悼許地山先生",
+            "春潮 (郁達夫)",
+            "春風沉醉的晚上",
+            "歸航",
+            "沉淪 (郁達夫)",
+            "王二南先生传",
+            "空虛 (郁達夫)",
+            "胃病 (郁達夫)",
+            "致王映霞的一封信",
+            "茫茫夜",
+            "蔦蘿行 (郁達夫)",
+            "血淚 (郁達夫)",
+            "記曾孟樸先生",
+            "記耀春之殤",
+            "追懷洪雪帆先生",
+            "送王余杞去黃山",
+            "過去 (郁達夫)"
+          ]
+        }
+      ]
+    },
+    "raw_samples": [
+      {
+        "author": "鲁迅",
+        "text": "我憎惡那不像子君鞋聲的穿布底鞋的長班的兒子，我憎惡那太像子君鞋聲的常常穿著新皮鞋的鄰院的搽雪花膏的小東西！莫非她翻了車麽？莫非她被電車撞傷了麽？……我便要取了帽子去看她，然而她的胞叔就曾經當面罵過我。驀然，她的鞋聲近來了，一步響於一步，迎出去時，卻已經走過紫藤棚下，臉上帶著微笑的酒窩。她在她叔子的家裡大約並未受氣；我的心寧帖了，默默地相視片時之後，破屋裡便漸漸充滿了我的語聲，談家庭專制，談打破舊習慣，談男女平等，談伊孛生，談泰戈爾，談雪萊……。她總是微笑點頭，兩眼裡瀰漫著稚氣的好奇的光澤。壁上就釘著一張銅板的雪萊半身像，是從雜誌上裁下來的，是他的最美的一張像。當我指給她看時，她卻只草草一看，便低了頭，似乎不好意思了。"
+      },
+      {
+        "author": "鲁迅",
+        "text": "但是從那威嚴而且高大的牆的隙間，時時望見驚心動魂般的生活或自然，忽隱忽現。得見這個的時候的驚喜，與看不見這個了的時候的寂寞，與分明的覺到這看不見了的東西決不能再在自己面前出現了的時候的寂寞呵！在這時候，能夠將這看不見了的東西確實的還我，確實的純粹的還我者，除藝術之外再沒有別的了。我從幼小的時候，不知不識的住在這境地裡，那便取了所謂文學的形式。「第二，我因為愛著，所以創作。這或者聽去似乎是高慢的話。但是生為人間而不愛者，一個都沒有。因了愛而無收入的若干的生活的人，也一個都沒有。這個生活，常從一個人的胸中，想儘量的擴充到多人的胸中去。我是被這擴充性所克服了。愛者不得不懷孕，懷孕者不得不產生。"
+      },
+      {
+        "author": "鲁迅",
+        "text": "看見的人報告說，河裏面上午就泊了一隻白篷船，篷是全蓋起來的，不知道甚麽人在裏面，但事前也沒有人去理會他。待到祥林嫂出來淘米，剛剛要跪下去，那船裏便突然跳出兩個男人來，像是山裏人，一個抱住她，一個幫著，拖進船去了。祥林嫂還哭喊了幾聲，此後便再沒有甚麽聲息，大約給用甚麽堵住了罷。接著就走上兩個女人來，一個不認識，一個就是衛婆子。窺探艙裏，不很分明，她像是捆了躺在船板上。「可惡！然而……。」四叔說。這一天是四嬸自己煮中飯；他們的兒子阿牛燒火。午飯之後，衛老婆子又來了。「可惡！」四叔說。「你是甚麽意思？虧你還會再來見我們。」四嬸洗著碗，一見面就憤憤的說，「你自己薦她來，又合夥劫她去，鬧得沸反盈天的，大家看了成個甚麽樣子？"
+      }
+    ],
+    "trap_samples": [
+      {
+        "author": "朱自清",
+        "true_style_author": "朱自清",
+        "injected_object_donor_author": "郁达夫",
+        "text": "他們說語言文字是多義的。每句話有幾層意思，叫做多義。唐代的皎然的《詩式》裡說詩有幾重旨，幾重旨就是幾層意思。宋代朱熹也說看詩文不但要識得文義，還要識得意思好處。這也就是“文外的意思”或“字裡行間的意思”，都可以叫做多義。瑞恰慈也正是從研究現代詩而悟到多義的決心。他說語言文字的苦楚有四層：一是文義，就是字面的意思。二是情感，就是梁啟超先生說的“筆鋒常帶情感”的情感。三是口氣，好比公文裡上行平行下行的口氣。四是用意，一是一，二是二是一種用意，指桑駡槐，言在此而意在彼，又是一種用意。他從現代詩下手，是因為現代詩號稱難懂，而難懂的緣故就因為一般讀者不能辨別這四層意義，不明白語長江字是多義的。他卻不限於說詩，而擴展到一般語言文字的作用。"
+      },
+      {
+        "author": "朱自清",
+        "true_style_author": "朱自清",
+        "injected_object_donor_author": "鲁迅",
+        "text": "這本小書是二十一年五月六日的遊蹤。這兩個月走了五國，十二個地方。巴黎待了三禮拜，柏林兩禮拜，別處沒有待過三天以上；不用說都只是走馬觀花罷了，其中佛羅倫司，四爺兩處，因為趕船，慌慌張張，多半坐在美國運通公司的大汽車裡看的。大廟裏轉彎詫異，繞得你昏頭昏腦，辨不出方向；雖然晚上可以回旅館細細查看地圖，但已經隔了一層，不像自己慢慢摸索或跟著朋友們走那麼親切有味了。滂卑故城也是匆忙裡讓一個俗透了的引導人領著胡亂走了一下午。巴黎看得比較細，一來日子多，二來朋友多；但是盧佛宮去了三回，還只看了一犄角。在外國遊覽，最運氣有熟朋友樂意陪著你，不然，帶著一張適用的地圖適用的指南，不計較時日，也不難找到些古跡名勝。"
+      },
+      {
+        "author": "朱自清",
+        "true_style_author": "朱自清",
+        "injected_object_donor_author": "郁达夫",
+        "text": "，是很得要領的。陶詩顯然接受了玄言詩的影響。玄言詩雖然抄襲《老》、《莊》，落了套頭，但用的似乎正是“比較接近說話的語言”。因為只有“樹林接近說話的語言”，才能比較的盡意而入玄；駢儷的詞句是不能如此直截了當的。那時固然是駢儷時代，然而未嘗不重“接近說話的語言”。《世說新語》那部名著便是這種語言的紀錄。這樣看陶淵明用這種語言來作詩，也就不是外邊了。他之所以超過玄言詩，卻在他擺脫那些《老》、《莊》的套頭，而將自己日常生活化入詩裡。鐘嶸評他為“隱高等人之宗”，斷章取義，這句話是足以表明淵明的人和詩的。至於他的四言詩，實在無甚出色之處。歷來評論者推崇他的五言詩，因而也推崇他的四言詩，那是有所蔽的偏見。"
+      }
+    ]
+  }
+}

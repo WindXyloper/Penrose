@@ -1205,18 +1205,28 @@ class MultiScaleFeatureCatcher:
             strict = self._margin_axes(
                 merged, labels, min_docs=min_docs, strict=True, allowed=allowed
             )
-            for lab in sorted(strict):
-                # F-1（TO_ACT v2.3-zeta-fix2）：格式波包**只允许 `kappa_tight`**。
-                # 依据发现 89 的单轴真空下界 `9.7057`：`JSON_SIMPLE` 的专属 `shell` 轴只有 1 根，
-                # 若给它配 `kappa_loose = 5.5`，则裸文本（该轴严格为 0，Δ=48）上
-                # `Q = 5.5·sin^2(π·48/256) = 1.698 < ln 20 = 2.996` ⇒ 这颗原子**永远不可能真空**，
-                # 于是每条 PLAIN 文本都被误激活（实测把 `vacuum_ratio_plain` 从 0.983 打成 **0.0**）。
-                # `kappa_tight = 10.5 > 9.7057` ⇒ 单轴缺席即可严格真空。
-                for kappa in (self.kappa_tight,):
-                    specs.extend(self._atoms_from_axes(
-                        strict[lab], kappa=kappa, tag=f"macro::shell::{lab}",
-                        query_pulse=query_pulse, step=min(4, max(2, len(strict[lab]))),
-                    ))
+            # P-1（TO_ACT v2.3-zeta-fix2b）：每类改用**全部 `p_c(a) == 1.0` 的 `shell:*` 轴**的
+            # 合取波包（含共有外壳轴 `brace_pair/quote_colon/outer_brace` 与本类专属轴），
+            # `step = len(axes)` ⇒ **一颗原子锁全部外壳轴，绝不切片产生 1 轴尾片**。
+            # 依据（发现 110）：环面码单极 `+48`，单轴原子会被普通文本的哈希碰撞填满 ⇒ `Δ=0, Q=0`
+            # ⇒ 真空失效（实测 `XML_LOG` 的 `shell:cdata` 尾片点亮 60/60 条 `PLAIN`）。合取后碰撞
+            # 只消掉 1 根，其余 `k-1` 根仍给 `Δ=48 ⇒ Q = 10.5·sin²(π·48/256) = 3.243 > ln 20 = 2.996`。
+            label_list, _idx_of, cov = self._class_coverage(merged, labels)
+            for lab in sorted(label_list):
+                axes = [
+                    int(axis) for (axis, p_c) in cov[lab].items()
+                    if int(axis) in allowed and float(p_c) >= 1.0 - 1e-12
+                ]
+                if len(axes) < 2:
+                    axes = sorted(set(axes) | set(strict.get(lab, [])))
+                assert len(axes) >= 2, (
+                    f"P-1 断言失败：格式类 {lab} 的 `p_c==1.0` 外壳轴不足 2 根"
+                    "（单轴会被哈希碰撞击穿真空）"
+                )
+                specs.extend(self._atoms_from_axes(
+                    sorted(axes), kappa=self.kappa_tight, tag=f"macro::shell::{lab}",
+                    query_pulse=query_pulse, step=len(axes),
+                ))
             return specs
         if "micro" in scales:
             seen: set = set()
@@ -1314,6 +1324,8 @@ class MultiScaleFeatureCatcher:
             v_rows.extend(self.codec.label_vector(f"FMT::{lab}") for lab in f_labels)
         self.atom_scale_label = [str(s["tag"]) for s in specs]
         self.atom_tags = list(self.atom_scale_label)
+        # P-2 归因需要逐原子几何（centers/kappas）与权重范数（`diag["atom_norms_exact"]`）
+        self.pool_specs: List[Dict[str, object]] = list(specs)
         self.query_tags = {"author": str(query), "format": str(format_query)}
         u = torch.stack(u_rows, dim=0)
         v = torch.stack(v_rows, dim=0)

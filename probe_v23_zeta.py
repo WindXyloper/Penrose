@@ -954,48 +954,117 @@ def _scale_zone(index: int) -> str:
     return "other"
 
 
-def _drift_axis_attribution(
-    deltas: Sequence[torch.Tensor],
+def _atom_scale(tag: str) -> str:
+    """原子标签 → 尺度（`shell` 优先，其次 `meso+macro` 组合，其余按前缀）。"""
+    tag = str(tag)
+    if "shell::" in tag:
+        return "shell"
+    if "meso+macro" in tag:
+        return "meso+macro"
+    for name in ("micro", "meso", "macro"):
+        if tag.startswith(name):
+            return name
+    return "other"
+
+
+def _drift_attribution(
+    z: torch.Tensor,
+    catcher: object,
     shell_ids: Sequence[int],
     plain_ids: Sequence[int],
+    *,
+    author_pulse: torch.Tensor,
     top_k: int = 3,
 ) -> Dict[str, object]:
-    r"""外壳导致的**观测漂移按轴归因**（TO_ACT F-1.3：只记录，绝不解析/剥离外壳）。
+    r"""P-2：把外壳造成的漂移做**两项严格合法的几何归因**（零解析、零剥壳、零阈值）。
 
-    对每一对「同一份内容的外壳版 / 裸版」，取 `|Δ|` 在 `D` 维上的**逐轴均值**，给出漂移最大的
-    `top_k` 根轴及其所属尺度区（`micro` / `meso` / `macro` / `bus`），并给出各尺度区占全部
-    漂移质量的份额。这是纯粹的几何归因，没有任何外壳解析、正则或标签剥离。
+    1. `input_z_drift`：`|z_shell − z_plain|` 在**真实输入尺度区**（`micro/meso/macro/bus`）上的
+       变动份额与平均变动轴数 —— 回答「外壳改动了输入的哪一块」。
+    2. `wavepacket_activation_drift`：按 `|env_m(u_shell) − env_m(u_plain)| · ‖W_m‖` 逐原子算激活漂移，
+       再按**每颗原子自身的尺度标签**（`micro/meso/macro/meso+macro/shell`）汇总 —— 回答
+       「是哪种尺度的波包把外壳的影响放大成了输出漂移」。`env_m(u) = clamp(e^{−q} − η, 0)`、
+       `q = Σ_d κ_d·sin²(π·Δ_d/256)` 是场自身的定义式（不是新指标）。
     """
-    if not shell_ids or not plain_ids or deltas is None or len(deltas) == 0:
+    if not shell_ids or not plain_ids or len(shell_ids) != len(plain_ids):
         return {}
-    num_dims = int(deltas[0].numel())
-    per_axis = torch.zeros(num_dims, dtype=torch.float64)
-    count = 0
+    codec = catcher.codec  # type: ignore[attr-defined]
+    zz = z.to(torch.float64)
+    num_dims = int(zz.shape[1])
+
+    # ---- 1) 输入特征空间漂移（按尺度区） ----
+    zone_share: Dict[str, float] = {}
+    zone_axes: Dict[str, List[float]] = {}
     for idx, p_idx in zip(list(shell_ids), list(plain_ids)):
-        cur = deltas[int(idx)].to(torch.float64).reshape(-1)
-        base = deltas[int(p_idx)].to(torch.float64).reshape(-1)
-        per_axis += (cur - base).abs()
-        count += 1
-    if count == 0:
-        return {}
-    per_axis = per_axis / float(count)
-    mass = float(per_axis.sum().item())
-    zone_mass: Dict[str, float] = {}
-    for dim in range(num_dims):
-        zone = _scale_zone(dim)
-        zone_mass[zone] = zone_mass.get(zone, 0.0) + float(per_axis[dim].item())
-    top_values, top_idx = torch.topk(per_axis, k=min(int(top_k), num_dims))
+        diff = (zz[int(idx)] - zz[int(p_idx)]).abs()
+        for dim in range(num_dims):
+            zone = _scale_zone(dim)
+            mass = float(diff[dim].item())
+            if mass > 0.0:
+                zone_share[zone] = zone_share.get(zone, 0.0) + mass
+                zone_axes.setdefault(zone, []).append(1.0)
+            else:
+                zone_axes.setdefault(zone, [])
+    total_in = float(sum(zone_share.values()))
+    input_drift = {
+        "total_mass": total_in,
+        "zone_share": {k: (v / total_in if total_in > 0 else 0.0)
+                       for (k, v) in sorted(zone_share.items())},
+        "mean_changed_axes": {k: (sum(v) / float(max(1, len(v))))
+                              for (k, v) in sorted(zone_axes.items())},
+    }
+
+    # ---- 2) 波包激活漂移（按原子自身的尺度标签） ----
+    specs = list(getattr(catcher, "pool_specs", []) or [])
+    tags = list(getattr(catcher, "atom_scale_label", []) or [])
+    norms = list(dict(getattr(catcher, "diag", {}) or {}).get("atom_norms_exact") or [])
+    if not specs:
+        return {"input_z_drift": input_drift, "wavepacket_activation_drift": {}}
+    dim = int(catcher.dim)  # type: ignore[attr-defined]
+    centers = torch.zeros((len(specs), dim), dtype=torch.float64)
+    kappas = torch.zeros((len(specs), dim), dtype=torch.float64)
+    for i, spec in enumerate(specs):
+        for axis, value in dict(spec["centers"]).items():  # type: ignore[arg-type]
+            centers[i, int(axis)] = float(value)
+        for axis, value in dict(spec["kappas"]).items():  # type: ignore[arg-type]
+            kappas[i, int(axis)] = float(value)
+    weight = torch.ones(len(specs), dtype=torch.float64)
+    for i in range(min(len(specs), len(norms))):
+        weight[i] = float(norms[i])
+    u = torus_add(z.to(torch.int8), author_pulse.to(torch.int32))
+
+    def _env(rows: Sequence[int]) -> torch.Tensor:
+        out: List[torch.Tensor] = []
+        for start in range(0, len(rows), 8):
+            batch = u[[int(r) for r in rows[start:start + 8]]].to(torch.float64)
+            delta = ((batch.unsqueeze(1) - centers.unsqueeze(0) + 128.0) % 256.0) - 128.0
+            q = (kappas.unsqueeze(0) * torch.sin(torch.pi * delta / 256.0) ** 2).sum(dim=-1)
+            out.append(torch.clamp(torch.exp(-q) - 0.05, min=0.0))
+        return torch.cat(out, dim=0) if out else torch.zeros((0, len(specs)))
+
+    env_shell = _env(list(shell_ids))
+    env_plain = _env(list(plain_ids))
+    drift = ((env_shell - env_plain).abs() * weight.unsqueeze(0)).mean(dim=0)
+    by_scale: Dict[str, float] = {}
+    per_atom: List[Tuple[float, str]] = []
+    for i in range(len(specs)):
+        value = float(drift[i].item())
+        if value <= 0.0:
+            continue
+        scale = _atom_scale(tags[i] if i < len(tags) else "")
+        by_scale[scale] = by_scale.get(scale, 0.0) + value
+        per_atom.append((value, str(tags[i]) if i < len(tags) else ""))
+    total_w = float(sum(by_scale.values()))
+    per_atom.sort(key=lambda kv: -kv[0])
     return {
-        "num_pairs": int(count),
-        "total_drift_mass": mass,
-        "top_axes": [
-            {"axis": int(i), "zone": _scale_zone(int(i)), "mean_abs_delta": float(v)}
-            for (v, i) in zip(top_values.tolist(), top_idx.tolist())
-        ],
-        "zone_share": {
-            k: (v / mass if mass > 0 else 0.0) for (k, v) in sorted(zone_mass.items())
+        "input_z_drift": input_drift,
+        "wavepacket_activation_drift": {
+            "total_mass": total_w,
+            "scale_share": {k: (v / total_w if total_w > 0 else 0.0)
+                            for (k, v) in sorted(by_scale.items())},
+            "top_atoms": [{"tag": t, "scale": _atom_scale(t), "drift": v}
+                          for (v, t) in per_atom[: int(top_k)]],
+            "note": "|env(u_shell)-env(u_plain)|·‖W_m‖，按原子自身尺度标签汇总；零解析零剥壳",
         },
-        "note": "纯几何归因：逐轴 |Δ| 均值；未做任何 json/xml/re 解析或标签剥离",
     }
 
 
@@ -1150,8 +1219,11 @@ def run_g6_4(corp: Dict[str, object], device: str) -> Dict[str, object]:
     fmt_acc = accuracy(fmt_decoded, fmt_gold)
     fmt_recall = per_class_recall(fmt_decoded, fmt_gold)
     plain_acc = acc_by_kind["PLAIN"]
+    author_pulse = codec.bus_pulse("author").to(torch.int32)
     attribution = {
-        name: _drift_axis_attribution(deltas, by_kind[name], plain_ids)
+        name: _drift_attribution(
+            z, catcher, by_kind[name], plain_ids, author_pulse=author_pulse
+        )
         for name in SHELL_FORMATS
     }
     return {

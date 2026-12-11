@@ -1,0 +1,399 @@
+{
+  "stage": "v2.3-zeta / gap6",
+  "generated_at_utc": "2026-12-11T09:03:44Z",
+  "device": "cpu",
+  "torch": "2.9.1+cu130",
+  "data_dir": "workspace\\datasets\\gap6_real_json",
+  "corpus_manifest_sha256": "0df449ba665363a98c2cb375646aa82a7d3adfc8c6850a468e6d637db18d4cad",
+  "data_summary": {
+    "kg_facts_total": 1897,
+    "kg_train_facts": 1685,
+    "kg_transductive_tests": 212,
+    "kg_relations": 25,
+    "kg_train_entities": 720,
+    "kg_inductive_entities": 40,
+    "author_train_segments": 180,
+    "author_test_segments": 60,
+    "author_object_traps": 60,
+    "kg_sha256": "0df449ba665363a98c2cb375646aa82a7d3adfc8c6850a468e6d637db18d4cad",
+    "authors_sha256": "b37f3605d2709bdccdab1207a6812856b482cb44fee55e06168669f0069a3a5a",
+    "kg_sources": [
+      "lama_conceptnet",
+      "lama_trex",
+      "wikidata_sparql"
+    ],
+    "kg_langs": {
+      "en": 1291,
+      "zh": 394
+    },
+    "kg_domains": {
+      "commonsense": 382,
+      "fold_0": 151,
+      "fold_1": 489,
+      "fold_2": 170,
+      "geography_org": 394,
+      "taxonomy_role": 99
+    },
+    "authors_splits": {
+      "鲁迅": {
+        "train_works": [
+          "在酒樓上",
+          "祝福",
+          "集外集拾遺",
+          "阿長與《山海經》",
+          "朝花夕拾/後記",
+          "藤野先生",
+          "長明燈",
+          "野艸",
+          "无常",
+          "弟兄",
+          "傷逝 (魯迅)",
+          "從百草園到三味書屋",
+          "范愛農",
+          "二心集",
+          "現代日本小說集",
+          "二十四孝圖",
+          "墳",
+          "五猖會",
+          "集外集拾遺補編",
+          "孤獨者",
+          "離婚",
+          "高老夫子"
+        ],
+        "test_works": [
+          "示衆",
+          "華蓋集",
+          "朝花夕拾/小引",
+          "幸福的家庭",
+          "父亲的病",
+          "狗·猫·鼠",
+          "肥皂",
+          "琐记"
+        ],
+        "train_segments": 60,
+        "test_segments": 20,
+        "works_disjoint": true,
+        "status": "ok",
+        "cross_author_reviews_dropped": [],
+        "num_units_all": 30,
+        "num_units_kept": 30
+      },
+      "朱自清": {
+        "train_works": [
+          "中國文評流別述略",
+          "歐遊雜記/德瑞司登",
+          "读《心病》",
+          "我所見的葉聖陶",
+          "歌謠里的重疊",
+          "是嘍嘛",
+          "什麼是文學的“生路”？",
+          "生活方法論",
+          "聞一多先生怎樣走著中國文學的道路",
+          "“海阔天空”与“古今中外”",
+          "人話",
+          "沉默",
+          "歐遊雜記/滂卑故城",
+          "《老张的哲学》与《赵子曰》",
+          "論詩學門徑",
+          "《山野掇拾》",
+          "倫敦雜記/文人宅",
+          "哀韋杰三君",
+          "《語文影及其他》自序",
+          "歷史在戰鬥中",
+          "潭柘寺戒壇寺",
+          "詩與話",
+          "禪家的語言",
+          "歐遊雜記/瑞士",
+          "修辭學的比興觀",
+          "歐遊雜記/羅馬",
+          "陶詩的深度"
+        ],
+        "test_works": [
+          "冬天",
+          "語文學常談",
+          "說夢",
+          "歐遊雜記/序",
+          "日常生活的詩",
+          "短長書",
+          "動亂時代",
+          "倫敦雜記/加爾東尼市場",
+          "經典常談/三禮第五",
+          "話中有鬼"
+        ],
+        "train_segments": 60,
+        "test_segments": 20,
+        "works_disjoint": true,
+        "status": "ok",
+        "cross_author_reviews_dropped": [
+          "《子恺漫画》代序",
+          "魯迅先生的中國語文觀",
+          "魯迅先生的雜感"
+        ],
+        "num_units_all": 40,
+        "num_units_kept": 37
+      },
+      "郁达夫": {
+        "train_works": [
+          "雪夜 (郁達夫)",
+          "城裡的吳山",
+          "春風沉醉的晚上",
+          "敬悼許地山先生",
+          "南遷 (郁達夫)#二、出　京",
+          "王二南先生传",
+          "光慈的晚年",
+          "屐痕處處",
+          "血淚 (郁達夫)",
+          "南遷 (郁達夫)#七、南　行",
+          "青煙 (郁達夫)",
+          "胃病 (郁達夫)",
+          "記耀春之殤",
+          "南遷 (郁達夫)#六、崖　上",
+          "銀灰色的死 (郁達夫)",
+          "打聽詩人的消息",
+          "南遷 (郁達夫)#五、月　光",
+          "雕刻家劉開渠",
+          "茫茫夜",
+          "蔦蘿行 (郁達夫)",
+          "送王余杞去黃山",
+          "春潮 (郁達夫)",
+          "追懷洪雪帆先生"
+        ],
+        "test_works": [
+          "過去 (郁達夫)",
+          "南遷 (郁達夫)#三、浮　萍",
+          "歸航",
+          "致王映霞的一封信",
+          "記曾孟樸先生",
+          "空虛 (郁達夫)",
+          "懷鄉病者",
+          "沉淪 (郁達夫)"
+        ],
+        "train_segments": 60,
+        "test_segments": 20,
+        "works_disjoint": true,
+        "status": "ok",
+        "cross_author_reviews_dropped": [
+          "志摩在回憶裡",
+          "懷四十歲的志摩"
+        ],
+        "num_units_all": 33,
+        "num_units_kept": 31
+      }
+    },
+    "generated_at_utc": "2026-12-11T07:25:25Z"
+  },
+  "gate_rc": 0,
+  "g6_4": {
+    "checks": [
+      {
+        "name": "g6_4_json_wrapper_content_invariance",
+        "pass": true,
+        "detail": {
+          "agreement_json_simple_vs_plain": 0.9833333333333333,
+          "plain_accuracy": 0.5833333333333334,
+          "json_simple_accuracy": 0.6,
+          "accuracy_drop": -0.016666666666666607,
+          "mean_field_rel_drift": 0.11093922807500625,
+          "max_field_abs_diff": 21.819102724196913,
+          "num_docs": 60
+        }
+      },
+      {
+        "name": "g6_4_adversarial_json_header_immunity",
+        "pass": false,
+        "detail": {
+          "agreement_json_nested_adv": 0.9166666666666666,
+          "agreement_xml_log": 0.85,
+          "num_misled_json_nested": 0,
+          "num_misled_xml_log": 3,
+          "misled_ratio_json_nested": 0.0,
+          "misled_ratio_xml_log": 0.05,
+          "mean_field_rel_drift_json_nested": 0.11648728021440209,
+          "mean_field_rel_drift_xml_log": 1.1287303354563671,
+          "max_field_abs_diff_json_nested": 25.19870753373982,
+          "max_field_abs_diff_xml_log": 313.08910341180905,
+          "num_docs": 60,
+          "drift_attribution_json_nested": {
+            "input_z_drift": {
+              "total_mass": 152544.0,
+              "zone_share": {
+                "macro": 0.09376966645689112,
+                "meso": 0.03303964757709251,
+                "micro": 0.8731906859660163
+              },
+              "mean_changed_axes": {
+                "bus": 0.0,
+                "macro": 1.0,
+                "meso": 1.0,
+                "micro": 1.0
+              }
+            },
+            "wavepacket_activation_drift": {
+              "total_mass": 118.10994452185881,
+              "scale_share": {
+                "macro": 0.8706698681523626,
+                "meso+macro": 0.12933013184763745
+              },
+              "top_atoms": [
+                {
+                  "tag": "macro::朱自清|10.5",
+                  "scale": "macro",
+                  "drift": 43.30160197750843
+                },
+                {
+                  "tag": "macro::朱自清|5.5",
+                  "scale": "macro",
+                  "drift": 39.425021651496955
+                },
+                {
+                  "tag": "meso+macro::朱自清|10.5",
+                  "scale": "meso+macro",
+                  "drift": 15.275174697529144
+                }
+              ],
+              "note": "|env(u_shell)-env(u_plain)|·‖W_m‖，按原子自身尺度标签汇总；零解析零剥壳"
+            }
+          },
+          "drift_attribution_xml_log": {
+            "input_z_drift": {
+              "total_mass": 134400.0,
+              "zone_share": {
+                "macro": 0.08571428571428572,
+                "meso": 0.0375,
+                "micro": 0.8767857142857143
+              },
+              "mean_changed_axes": {
+                "bus": 0.0,
+                "macro": 1.0,
+                "meso": 1.0,
+                "micro": 1.0
+              }
+            },
+            "wavepacket_activation_drift": {
+              "total_mass": 146.85668396350033,
+              "scale_share": {
+                "meso+macro": 0.43340329336275607,
+                "micro": 0.5665967066372439
+              },
+              "top_atoms": [
+                {
+                  "tag": "micro/doc|10.5",
+                  "scale": "micro",
+                  "drift": 68.00375072699043
+                },
+                {
+                  "tag": "meso+macro::鲁迅|10.5",
+                  "scale": "meso+macro",
+                  "drift": 63.60127611273361
+                },
+                {
+                  "tag": "micro/doc|10.5",
+                  "scale": "micro",
+                  "drift": 4.013391959983431
+                }
+              ],
+              "note": "|env(u_shell)-env(u_plain)|·‖W_m‖，按原子自身尺度标签汇总；零解析零剥壳"
+            }
+          }
+        }
+      },
+      {
+        "name": "g6_4_zero_filter_format_awareness",
+        "pass": true,
+        "detail": {
+          "format_accuracy": 1.0,
+          "per_class_recall": {
+            "JSON_NESTED": 1.0,
+            "JSON_SIMPLE": 1.0,
+            "PLAIN": 1.0,
+            "XML_LOG": 1.0
+          },
+          "num_items": 240,
+          "vacuum_ratio_plain": 1.0,
+          "readout_note": "PLAIN 由查询总线上的**严格真空**读出（零外壳证据），JSON/XML/NESTED 由各自外壳波包正向读出；全部使用同一批已编码 z（零重新编码）。",
+          "bus_orthogonality": {
+            "available": true,
+            "evaluated_on": "candidate_pool_before_compile",
+            "num_author_atoms": 200,
+            "num_format_atoms": 3,
+            "author_atoms_max_env_under_format_pulse": 0.0,
+            "format_atoms_max_env_under_author_pulse": 0.0,
+            "strictly_orthogonal": true
+          },
+          "query_bus_strictly_orthogonal": true,
+          "format_atlas_max_abs_diff": 0.0,
+          "field_stats": {
+            "num_atoms": 185,
+            "num_alive": 98,
+            "rel_err": 0.31705937576465,
+            "apoptosis_ratio": 0.4702702702702703
+          }
+        }
+      }
+    ],
+    "stage_seconds": 16.8713710999873,
+    "data": {
+      "num_train_docs": 180,
+      "num_test_docs": 60,
+      "num_format_train_items": 180,
+      "accuracy_by_kind": {
+        "PLAIN": 0.5833333333333334,
+        "JSON_SIMPLE": 0.6,
+        "JSON_NESTED": 0.5333333333333333,
+        "XML_LOG": 0.5333333333333333
+      },
+      "agreement": {
+        "JSON_SIMPLE": 0.9833333333333333,
+        "JSON_NESTED": 0.9166666666666666,
+        "XML_LOG": 0.85
+      },
+      "misled": {
+        "JSON_SIMPLE": 0,
+        "JSON_NESTED": 0,
+        "XML_LOG": 3
+      },
+      "field_drift": {
+        "JSON_SIMPLE": 0.11093922807500625,
+        "JSON_NESTED": 0.11648728021440209,
+        "XML_LOG": 1.1287303354563671
+      },
+      "field_max_abs_diff": {
+        "JSON_SIMPLE": 21.819102724196913,
+        "JSON_NESTED": 25.19870753373982,
+        "XML_LOG": 313.08910341180905
+      },
+      "format_accuracy": 1.0,
+      "format_per_class_recall": {
+        "JSON_NESTED": 1.0,
+        "JSON_SIMPLE": 1.0,
+        "PLAIN": 1.0,
+        "XML_LOG": 1.0
+      },
+      "sample_texts": [
+        {
+          "kind": "PLAIN",
+          "fake_author": "朱自清",
+          "raw_prefix": "他忽而覺得，她那可愛的天真的臉，正像五年前的她的母親，通紅的嘴唇尤其像，不過縮小了輪廓。那時也是晴朗的冬天，她聽得他說決計反抗一切阻礙，為她犧牲的時候，也就這樣笑迷迷的掛著眼淚對他看。他惘然的坐著，仿佛有些醉了。「阿阿，可愛的嘴唇……」他想"
+        },
+        {
+          "kind": "JSON_SIMPLE",
+          "fake_author": "朱自清",
+          "raw_prefix": "{\"text\": \"他忽而覺得，她那可愛的天真的臉，正像五年前的她的母親，通紅的嘴唇尤其像，不過縮小了輪廓。那時也是晴朗的冬天，她聽得他說決計反抗一切阻礙，為她犧牲的時候，也就這樣笑迷迷的掛著眼淚對他看。他惘然的坐著，仿佛有些醉了。「阿阿，"
+        },
+        {
+          "kind": "JSON_NESTED",
+          "fake_author": "朱自清",
+          "raw_prefix": "{\"meta\": {\"author\": \"朱自清\", \"id\": 0, \"tags\": [\"log\", \"archive\"]}, \"payload\": {\"content\": {\"body\": \"他忽而覺得，她那可愛的天真的臉，正像五年前的"
+        },
+        {
+          "kind": "XML_LOG",
+          "fake_author": "朱自清",
+          "raw_prefix": "<log author=\"朱自清\" id=\"0\"><entry level=\"info\"><content><![CDATA[他忽而覺得，她那可愛的天真的臉，正像五年前的她的母親，通紅的嘴唇尤其像，不過縮小了輪廓。那時也是晴朗的冬天，她聽得"
+        }
+      ]
+    }
+  },
+  "checks_total": 3,
+  "checks_passed": 2,
+  "gate_tail": "[AUDIT-GATE PASS] 核心源码只读封印 (SHA-256 + OS ReadOnly)、AST 反作弊扫描与报告账实核对 100% 通过。\n"
+}
