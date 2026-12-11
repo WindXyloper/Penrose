@@ -966,7 +966,7 @@ def _drift_axis_attribution(
     `top_k` 根轴及其所属尺度区（`micro` / `meso` / `macro` / `bus`），并给出各尺度区占全部
     漂移质量的份额。这是纯粹的几何归因，没有任何外壳解析、正则或标签剥离。
     """
-    if not shell_ids or not plain_ids or not deltas:
+    if not shell_ids or not plain_ids or deltas is None or len(deltas) == 0:
         return {}
     num_dims = int(deltas[0].numel())
     per_axis = torch.zeros(num_dims, dtype=torch.float64)

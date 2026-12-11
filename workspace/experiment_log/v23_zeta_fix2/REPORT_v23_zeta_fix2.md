@@ -37,3 +37,31 @@
 | 编译耗时 | 48.5 s |
 | 留出 Top-1(any-gold) / Top-3 | **0.1311** / 0.2213（122 键） |
 | 版本半格（大模块 / 小模块） | 反序 **0.000e+00** / 未触及 **0.000e+00** / 回滚 **0.000e+00**（两组全 0） |
+
+
+## 4. G6-2 / G6-3 实测（同一份归档的已完成阶段）
+
+| 判据 | 结果 | 数字 |
+| :--- | :--- | :--- |
+| `g6_2_multiscale_group_l1_apoptosis` | ✅ | 182 原子中 87 颗**精确归零**（`apoptosis_ratio 0.478`），存活 95 |
+| `g6_2_multiscale_beats_single_scale` | ✅ | 统一池 `0.5833` vs 单尺度 `micro 0.0833 / meso 0.3333 / macro 0.5` |
+| `g6_2_atlas_exact_on_multiscale_text` | ✅ | `atlas_max_abs_diff 1.14e-13`、1 分量 / 127 原子 |
+| `g6_3_zero_author_name_leakage` | ✅ | 训练 180 / 测试 60 / 陷阱 60、名字出现 **0**、作品互评冲突 **0** |
+| `g6_3_unseen_work_style_attribution` | ❌ | `accuracy 0.5833`、鲁迅召回 `0.50`（要求 ≥0.75） |
+| `g6_3_style_unbound_from_objects` | ❌ | 文风质量占比 `meso+macro 0.9939`、`micro 0.0061`；**物象陷阱 60 条（6 方向 × 10）准确率 0.5833**（要求 ≥0.70） |
+| `g6_3_bidirectional_gravitational_inversion` | ❌ | `accuracy 0.5833`（单起点同为 0.5833）、`energy_ratio 0.848`（要求 <0.5）、判别性白名单 **194** 条、5 起点 |
+
+> G6-3 三项已从「签名坍塌」（上轮 0.40）推进到 **0.5833**，但离 0.70/0.75 仍有距离；多起点与单起点
+> 完全相同 ⇒ 剩余瓶颈**不是起点选择**，而是观测签名与目标签名仍不同分布（原点阱与真作者阱的势能差
+> 只有 15%）。
+
+## 5. G6-4 状态与重跑
+
+* 首次完整运行在 `g6_4` 的 `_drift_axis_attribution` 抛
+  `RuntimeError: Boolean value of Tensor with more than one value is ambiguous`（`if not deltas:` 对张量取布尔），
+  该阶段 0/3、整轮 **6/12**。
+* 已修：`if ... or deltas is None or len(deltas) == 0`；并把 `AtlasBlockLedger` 的逐分量
+  `{atoms, constraints, path, rel_err}` 透传进 `compile` 汇总（F-2.3 的可核验字段 —— 首次运行里
+  `component_rel_errs` 为空正是缺这条透传）。
+* 修复后**单次全新完整运行**已重启（`spawn_detached`，输出到本归档目录）；G6-4 的四类格式识别率、
+  `PLAIN` 严格真空率、总线正交与 XML 漂移轴归因以该次 `report.json` 为准。
