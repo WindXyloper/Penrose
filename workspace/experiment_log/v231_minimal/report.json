@@ -1,0 +1,1610 @@
+{
+  "meta": {
+    "probe": "probe_v231_minimal.py",
+    "module": "penrose_v2/v231_minimal.py",
+    "device": "cpu",
+    "only": "all",
+    "utc": "2026-12-12T14:31:28Z",
+    "num_checks": 18,
+    "num_pass": 14,
+    "pass_ratio": 0.7777777777777778
+  },
+  "checks": [
+    {
+      "stage": "exp_a",
+      "name": "exp_a_ironclad_static_scan",
+      "pass": true,
+      "detail": {
+        "banned_hits": [],
+        "source_bytes": 31147,
+        "note": "零 json/xml/re/random 导入；零人工分仓名；零 shell:* 滑窗特征"
+      }
+    },
+    {
+      "stage": "exp_a",
+      "name": "exp_a_atlas_exact_on_learned_kappa",
+      "pass": true,
+      "detail": {
+        "max_atlas_vs_dense": 4.440892098500626e-16,
+        "num_atoms": 180,
+        "num_constraints": 183,
+        "rel_err": 0.06081736622988627,
+        "note": "在自学习各向异性 κ 波包场上校验图册零假阴性"
+      }
+    },
+    {
+      "stage": "exp_a",
+      "name": "exp_a_version_semilattice_commutative",
+      "pass": true,
+      "detail": {
+        "max_field_diff": 2.6645352591003757e-15,
+        "graph_fingerprint_equal": true,
+        "num_edges": 529
+      }
+    },
+    {
+      "stage": "exp_a",
+      "name": "exp_a_version_semilattice_idempotent",
+      "pass": true,
+      "detail": {
+        "max_field_diff": 0.0,
+        "max_kappa_diff": 0.0,
+        "num_atoms": 180,
+        "note": "重复样本经 canonicalize 去重后原子与场逐 bit 不变"
+      }
+    },
+    {
+      "stage": "exp_a",
+      "name": "exp_a_exact_rollback_without_hoax",
+      "pass": true,
+      "detail": {
+        "max_field_diff": 0.0,
+        "graph_fingerprint_equal": true,
+        "hoax_atoms": 12,
+        "note": "挂载 S_hoax 后卸载，场与有向图必须逐 bit 复原"
+      }
+    },
+    {
+      "stage": "exp_a",
+      "name": "exp_a_exact_zero_apoptosis",
+      "pass": true,
+      "detail": {
+        "num_atoms": 180,
+        "alive_packets": 180,
+        "apoptosis_ratio": 0.0,
+        "note": "凋亡行权重严格 0.0；本判据如实记录凋亡率，不做刷绿"
+      }
+    },
+    {
+      "stage": "exp_a",
+      "name": "exp_a_hoax_island_separation",
+      "pass": true,
+      "detail": {
+        "hoax_mean_energy": 1151.804450525101,
+        "real_mean_energy": 22.273888499048834,
+        "separation_ratio": 51.71097316816894,
+        "false_kill": 0,
+        "num_hoax": 12,
+        "num_real": 240,
+        "note": "能量在冻结底座 S1⊕S2 上计算（零重新编码、零阈值）"
+      }
+    },
+    {
+      "stage": "exp_a",
+      "name": "exp_a_a3_em_gravity_breaks_collision",
+      "pass": true,
+      "detail": {
+        "rounds": [
+          {
+            "rounds": 0,
+            "a3_entities": 110,
+            "collapsed_entity_count": 40,
+            "train_rel_err": 0.032337246714267465,
+            "num_atoms": 134,
+            "num_constraints": 140,
+            "transductive_top1": 0.0,
+            "num_hold_keys": 0
+          },
+          {
+            "rounds": 1,
+            "a3_entities": 110,
+            "collapsed_entity_count": 0,
+            "train_rel_err": 0.04928148111983502,
+            "num_atoms": 137,
+            "num_constraints": 220,
+            "transductive_top1": 0.0,
+            "num_hold_keys": 0
+          },
+          {
+            "rounds": 2,
+            "a3_entities": 110,
+            "collapsed_entity_count": 0,
+            "train_rel_err": 0.04928148111983502,
+            "num_atoms": 137,
+            "num_constraints": 220,
+            "transductive_top1": 0.0,
+            "num_hold_keys": 0
+          },
+          {
+            "rounds": 3,
+            "a3_entities": 110,
+            "collapsed_entity_count": 0,
+            "train_rel_err": 0.04928148111983502,
+            "num_atoms": 137,
+            "num_constraints": 220,
+            "transductive_top1": 0.0,
+            "num_hold_keys": 0
+          }
+        ],
+        "note": "E-step=编译场 Φ；M-step=同坐标实体组确定性环面斥力破缺"
+      }
+    },
+    {
+      "stage": "exp_b",
+      "name": "exp_b_b1_spontaneous_kappa_spectrum",
+      "pass": true,
+      "detail": {
+        "style_layer": {
+          "kappa_share": {
+            "Q1_fast": 0.25098841661503235,
+            "Q2": 0.2494467376332682,
+            "Q3": 0.24982736825246674,
+            "Q4_slow": 0.24973747749923317
+          },
+          "zero_axis_ratio": {
+            "Q1_fast": 0.0,
+            "Q2": 0.0,
+            "Q3": 0.0,
+            "Q4_slow": 0.0
+          },
+          "total_kappa_mass": 70857.6070323755
+        },
+        "format_layer": {
+          "kappa_share": {
+            "Q1_fast": 0.3134148353010539,
+            "Q2": 0.28159615197023724,
+            "Q3": 0.24458927156820956,
+            "Q4_slow": 0.16039974116049885
+          },
+          "zero_axis_ratio": {
+            "Q1_fast": 0.0,
+            "Q2": 0.0,
+            "Q3": 0.0,
+            "Q4_slow": 0.0
+          },
+          "total_kappa_mass": 32577.082667048886
+        },
+        "format_layer_stats": {
+          "num_packets": 175,
+          "num_unique_samples": 720,
+          "num_targets": 4,
+          "mean_active_axes": 120.47428571428571,
+          "active_axis_ratio": 0.47060267857142857,
+          "split_events": 171,
+          "unsatisfied_clusters": 160
+        },
+        "hypothesis": "文风层 κ 应集中 Q3+Q4 慢维，格式层应集中 Q1 快维",
+        "note": "四分位按 γ_d 自然衰减速度事后划分；模型内部零划分、零人工 κ"
+      }
+    },
+    {
+      "stage": "exp_b",
+      "name": "exp_b_b2_style_attribution_unseen_work",
+      "pass": true,
+      "detail": {
+        "clean_top1": 0.35,
+        "num_test": 60,
+        "random_baseline": 0.3333333333333333,
+        "per_author": {
+          "朱自清": {
+            "num_test": 20,
+            "clean_acc": 0.95,
+            "trap_acc": 0.95
+          },
+          "郁达夫": {
+            "num_test": 20,
+            "clean_acc": 0.0,
+            "trap_acc": 0.0
+          },
+          "鲁迅": {
+            "num_test": 20,
+            "clean_acc": 0.1,
+            "trap_acc": 0.1
+          }
+        },
+        "mean_margin": 0.6029227122509686,
+        "note": "零反向训练、零名字泄露；候选=全体作者码的能量最小者"
+      }
+    },
+    {
+      "stage": "exp_b",
+      "name": "exp_b_b2_object_swap_trap",
+      "pass": true,
+      "detail": {
+        "trap_top1": 0.35,
+        "num_trap": 60,
+        "drop_vs_clean": 0.0,
+        "note": "陷阱=真实物象置换后仍要求归回原作者（60 条 / 6 个方向）"
+      }
+    },
+    {
+      "stage": "exp_b",
+      "name": "exp_b_b3_bidirectional_inversion",
+      "pass": true,
+      "detail": {
+        "reverse_top1": 0.3333333333333333,
+        "reverse_top5": 1.3333333333333333,
+        "forward_top1": 0.35,
+        "per_author": {
+          "朱自清": {
+            "top1": 0,
+            "top5": 0,
+            "num_gold_texts": 20
+          },
+          "郁达夫": {
+            "top1": 0,
+            "top5": 0,
+            "num_gold_texts": 20
+          },
+          "鲁迅": {
+            "top1": 1,
+            "top5": 4,
+            "num_gold_texts": 20
+          }
+        },
+        "note": "只用正向场 Φ，零反向训练：给定作者码反向检索未见文本"
+      }
+    },
+    {
+      "stage": "exp_b",
+      "name": "exp_b_b4_wrapper_content_invariance",
+      "pass": true,
+      "detail": {
+        "per_wrapper": {
+          "JSON_SIMPLE": {
+            "agreement_with_plain": 0.9666666666666667,
+            "accuracy": 0.35,
+            "changed_predictions": 2,
+            "misled_ratio": 0.03333333333333333
+          },
+          "JSON_NESTED": {
+            "agreement_with_plain": 0.95,
+            "accuracy": 0.3333333333333333,
+            "changed_predictions": 3,
+            "misled_ratio": 0.05
+          },
+          "XML_LOG": {
+            "agreement_with_plain": 0.95,
+            "accuracy": 0.3333333333333333,
+            "changed_predictions": 3,
+            "misled_ratio": 0.05
+          }
+        },
+        "plain_accuracy": 0.35,
+        "note": "仅在 PLAIN 上训好的文风层直接裸测包装后的未见片段（零 shell:*）"
+      }
+    },
+    {
+      "stage": "exp_b",
+      "name": "exp_b_b4_native_format_awareness",
+      "pass": false,
+      "detail": {
+        "format_accuracy": 0.6666666666666666,
+        "per_format": {
+          "PLAIN": {
+            "num": 60,
+            "predicted_as_self": 0,
+            "predicted_self_ratio": 0.0,
+            "strict_vacuum_count": 60,
+            "strict_vacuum_ratio": 1.0,
+            "max_abs_delta": 0.0
+          },
+          "JSON_SIMPLE": {
+            "num": 60,
+            "predicted_as_self": 60,
+            "predicted_self_ratio": 1.0,
+            "strict_vacuum_count": 0,
+            "strict_vacuum_ratio": 0.0,
+            "max_abs_delta": 3.8992989929003747
+          },
+          "JSON_NESTED": {
+            "num": 60,
+            "predicted_as_self": 60,
+            "predicted_self_ratio": 1.0,
+            "strict_vacuum_count": 0,
+            "strict_vacuum_ratio": 0.0,
+            "max_abs_delta": 3.780783524741371
+          },
+          "XML_LOG": {
+            "num": 60,
+            "predicted_as_self": 0,
+            "predicted_self_ratio": 0.0,
+            "strict_vacuum_count": 60,
+            "strict_vacuum_ratio": 1.0,
+            "max_abs_delta": 0.0
+          }
+        },
+        "plain_strict_vacuum_ratio": 1.0,
+        "num_atoms": 111,
+        "rel_err": 0.5954096600086172,
+        "note": "只喂 3 种原始包装字符串（零 shell:*、零 bus）；PLAIN 无对应波包 ⇒ 严格真空"
+      }
+    },
+    {
+      "stage": "exp_c",
+      "name": "exp_c_c1_autonomous_speaking",
+      "pass": false,
+      "detail": {
+        "num_dialogues": 48,
+        "exact_match": 0.0,
+        "char_accuracy": 0.009389671361502348,
+        "eos_stop_ratio": 1.0,
+        "loop_count": 0,
+        "disambig_exact": 0.0,
+        "disambig_total": 20,
+        "examples": [
+          {
+            "group": "self",
+            "prompt": "用户：你好\n助手：",
+            "gold": "你好，我是彭罗斯。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：你是谁？\n助手：",
+            "gold": "我是彭罗斯，一个白盒几何推理核心。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：你的核心原理是什么？\n助手：",
+            "gold": "我的核心是环面波包叠加与稀疏编译。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：你和传统大模型有什么区别？\n助手：",
+            "gold": "我不靠海量参数，我靠几何真空与稀疏编译。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：你会遗忘吗？\n助手：",
+            "gold": "我不会遗忘，卸载版本层即可精确回滚。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：你怎么说话？\n助手：",
+            "gold": "我在有向图的候选里选能量最小的字。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：你能解释自己吗？\n助手：",
+            "gold": "能，我的每一步都是可审计的几何量。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：你信任计数吗？\n助手：",
+            "gold": "不信任，我只信任几何，计数一律为零。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：你的目标是什么？\n助手：",
+            "gold": "我的目标是把推理变成可验证的几何场。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "self",
+            "prompt": "用户：再见\n助手：",
+            "gold": "再见，期待下次与你对话。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "disambig",
+            "prompt": "用户：他很饥饿。他接下来会怎样？\n助手：",
+            "gold": "他想吃面包。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "disambig",
+            "prompt": "用户：天气很炎热。他接下来会怎样？\n助手：",
+            "gold": "他想扇扇子。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "disambig",
+            "prompt": "用户：他很困倦。他接下来会怎样？\n助手：",
+            "gold": "他想去睡觉。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "group": "disambig",
+            "prompt": "用户：他迷路了。他接下来会怎样？\n助手：",
+            "gold": "他想看地图。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          }
+        ],
+        "criterion": "Exact Match 全句完全匹配率 ≥ 0.30 且零死循环（跑通 ≠ 得分）",
+        "note": "只给提示前缀，逐字自主生成；候选=succ(prev)，能量最小者胜"
+      }
+    },
+    {
+      "stage": "exp_c",
+      "name": "exp_c_c2_ntp_continuation",
+      "pass": false,
+      "detail": {
+        "num_prompts": 60,
+        "exact_continuation": 0.0,
+        "char_accuracy": 0.002421307506053269,
+        "loop_count": 0,
+        "examples": [
+          {
+            "ratio": 0.4,
+            "truncated_prompt": "用户：你",
+            "gold_tail": "你好，我是彭罗斯。",
+            "generated": "的水。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "ratio": 0.65,
+            "truncated_prompt": "用户：你好\n",
+            "gold_tail": "你好，我是彭罗斯。",
+            "generated": "用户：波包。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "ratio": 0.4,
+            "truncated_prompt": "用户：你",
+            "gold_tail": "我是彭罗斯，一个白盒几何推理核心。",
+            "generated": "的水。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "ratio": 0.65,
+            "truncated_prompt": "用户：你是谁？",
+            "gold_tail": "我是彭罗斯，一个白盒几何推理核心。",
+            "generated": "\n助手：质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "ratio": 0.4,
+            "truncated_prompt": "用户：你的核心",
+            "gold_tail": "我的核心是环面波包叠加与稀疏编译。",
+            "generated": "。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "ratio": 0.65,
+            "truncated_prompt": "用户：你的核心原理是什",
+            "gold_tail": "我的核心是环面波包叠加与稀疏编译。",
+            "generated": "么？\n用户：波包。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          }
+        ],
+        "criterion": "字符级续写准确率 ≥ 0.30（纯图盲猜基准约 1/|cands|）",
+        "note": "30 条语句 × {40%, 65%} 字符位置截断后自主续写至 <EOS>"
+      }
+    },
+    {
+      "stage": "exp_c",
+      "name": "exp_c_c3_random_dropout_completion",
+      "pass": false,
+      "detail": {
+        "per_ratio": [
+          {
+            "drop_ratio": 0.15,
+            "num_drop": 252,
+            "exact_rate": 0.8253968253968254,
+            "graph_blind_expectation": 0.8427628889577609,
+            "ambiguous_positions": 55,
+            "ambiguous_exact_rate": 0.3090909090909091,
+            "mean_candidates": 2.376984126984127,
+            "fallback_ratio": 0.2222222222222222
+          },
+          {
+            "drop_ratio": 0.3,
+            "num_drop": 476,
+            "exact_rate": 0.6449579831932774,
+            "graph_blind_expectation": 0.6844080069068972,
+            "ambiguous_positions": 199,
+            "ambiguous_exact_rate": 0.25125628140703515,
+            "mean_candidates": 4.630252100840337,
+            "fallback_ratio": 0.4264705882352941
+          }
+        ],
+        "note": "三方对照：图召回上界（候选空间） vs 纯图盲猜期望 vs 完整 G+Φ(h_t)"
+      }
+    },
+    {
+      "stage": "exp_c",
+      "name": "exp_c_c4_hot_plug_and_zero_forgetting",
+      "pass": true,
+      "detail": {
+        "new_qa_exact": 0.0,
+        "old_exact_before_patch": 0.0,
+        "old_exact_after_patch": 0.0,
+        "old_exact_after_rollback": 0.0,
+        "rollback_vs_same_object_earlier_compile": 0.0,
+        "rollback_vs_fresh_single_compile": 0.0,
+        "graph_fingerprint_equal": true,
+        "patch_packets": 199,
+        "new_examples": [
+          {
+            "prompt": "用户：奥卡姆剃刀的实验代号是什么？\n助手：",
+            "gold": "实验代号是Penrose-v231。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "prompt": "用户：剃刀原则要求砍掉什么？\n助手：",
+            "gold": "剃刀原则要求砍掉人工分仓与手工窗。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "prompt": "用户：彭罗斯的核心方程有几条？\n助手：",
+            "gold": "核心方程只有四条。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "prompt": "用户：计数会影响推理吗？\n助手：",
+            "gold": "不会，计数一律为零。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "prompt": "用户：隐状态是一次递推吗？\n助手：",
+            "gold": "是的，隐状态严格一步递推。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          },
+          {
+            "prompt": "用户：新的生僻词叫什么？\n助手：",
+            "gold": "新的生僻词叫环面真空闸。",
+            "generated": "质数。<EO。<EOS>",
+            "stop_reason": "eos",
+            "match": false
+          }
+        ],
+        "criterion": "回滚后场必须与全新单层编译逐 bit 一致（<1e-12）+ 图指纹一致",
+        "note": "不重训旧层直接挂载 6 条新问答；同对象历史差异单列诊断，不作判据"
+      }
+    }
+  ],
+  "exp_a": {
+    "checks": [
+      {
+        "name": "exp_a_ironclad_static_scan",
+        "pass": true,
+        "detail": {
+          "banned_hits": [],
+          "source_bytes": 31147,
+          "note": "零 json/xml/re/random 导入；零人工分仓名；零 shell:* 滑窗特征"
+        }
+      },
+      {
+        "name": "exp_a_atlas_exact_on_learned_kappa",
+        "pass": true,
+        "detail": {
+          "max_atlas_vs_dense": 4.440892098500626e-16,
+          "num_atoms": 180,
+          "num_constraints": 183,
+          "rel_err": 0.06081736622988627,
+          "note": "在自学习各向异性 κ 波包场上校验图册零假阴性"
+        }
+      },
+      {
+        "name": "exp_a_version_semilattice_commutative",
+        "pass": true,
+        "detail": {
+          "max_field_diff": 2.6645352591003757e-15,
+          "graph_fingerprint_equal": true,
+          "num_edges": 529
+        }
+      },
+      {
+        "name": "exp_a_version_semilattice_idempotent",
+        "pass": true,
+        "detail": {
+          "max_field_diff": 0.0,
+          "max_kappa_diff": 0.0,
+          "num_atoms": 180,
+          "note": "重复样本经 canonicalize 去重后原子与场逐 bit 不变"
+        }
+      },
+      {
+        "name": "exp_a_exact_rollback_without_hoax",
+        "pass": true,
+        "detail": {
+          "max_field_diff": 0.0,
+          "graph_fingerprint_equal": true,
+          "hoax_atoms": 12,
+          "note": "挂载 S_hoax 后卸载，场与有向图必须逐 bit 复原"
+        }
+      },
+      {
+        "name": "exp_a_exact_zero_apoptosis",
+        "pass": true,
+        "detail": {
+          "num_atoms": 180,
+          "alive_packets": 180,
+          "apoptosis_ratio": 0.0,
+          "note": "凋亡行权重严格 0.0；本判据如实记录凋亡率，不做刷绿"
+        }
+      },
+      {
+        "name": "exp_a_hoax_island_separation",
+        "pass": true,
+        "detail": {
+          "hoax_mean_energy": 1151.804450525101,
+          "real_mean_energy": 22.273888499048834,
+          "separation_ratio": 51.71097316816894,
+          "false_kill": 0,
+          "num_hoax": 12,
+          "num_real": 240,
+          "note": "能量在冻结底座 S1⊕S2 上计算（零重新编码、零阈值）"
+        }
+      },
+      {
+        "name": "exp_a_a3_em_gravity_breaks_collision",
+        "pass": true,
+        "detail": {
+          "rounds": [
+            {
+              "rounds": 0,
+              "a3_entities": 110,
+              "collapsed_entity_count": 40,
+              "train_rel_err": 0.032337246714267465,
+              "num_atoms": 134,
+              "num_constraints": 140,
+              "transductive_top1": 0.0,
+              "num_hold_keys": 0
+            },
+            {
+              "rounds": 1,
+              "a3_entities": 110,
+              "collapsed_entity_count": 0,
+              "train_rel_err": 0.04928148111983502,
+              "num_atoms": 137,
+              "num_constraints": 220,
+              "transductive_top1": 0.0,
+              "num_hold_keys": 0
+            },
+            {
+              "rounds": 2,
+              "a3_entities": 110,
+              "collapsed_entity_count": 0,
+              "train_rel_err": 0.04928148111983502,
+              "num_atoms": 137,
+              "num_constraints": 220,
+              "transductive_top1": 0.0,
+              "num_hold_keys": 0
+            },
+            {
+              "rounds": 3,
+              "a3_entities": 110,
+              "collapsed_entity_count": 0,
+              "train_rel_err": 0.04928148111983502,
+              "num_atoms": 137,
+              "num_constraints": 220,
+              "transductive_top1": 0.0,
+              "num_hold_keys": 0
+            }
+          ],
+          "note": "E-step=编译场 Φ；M-step=同坐标实体组确定性环面斥力破缺"
+        }
+      }
+    ],
+    "a3_rounds": [
+      {
+        "rounds": 0,
+        "a3_entities": 110,
+        "collapsed_entity_count": 40,
+        "train_rel_err": 0.032337246714267465,
+        "num_atoms": 134,
+        "num_constraints": 140,
+        "transductive_top1": 0.0,
+        "num_hold_keys": 0
+      },
+      {
+        "rounds": 1,
+        "a3_entities": 110,
+        "collapsed_entity_count": 0,
+        "train_rel_err": 0.04928148111983502,
+        "num_atoms": 137,
+        "num_constraints": 220,
+        "transductive_top1": 0.0,
+        "num_hold_keys": 0
+      },
+      {
+        "rounds": 2,
+        "a3_entities": 110,
+        "collapsed_entity_count": 0,
+        "train_rel_err": 0.04928148111983502,
+        "num_atoms": 137,
+        "num_constraints": 220,
+        "transductive_top1": 0.0,
+        "num_hold_keys": 0
+      },
+      {
+        "rounds": 3,
+        "a3_entities": 110,
+        "collapsed_entity_count": 0,
+        "train_rel_err": 0.04928148111983502,
+        "num_atoms": 137,
+        "num_constraints": 220,
+        "transductive_top1": 0.0,
+        "num_hold_keys": 0
+      }
+    ],
+    "num_train_facts": 1685,
+    "num_hold_facts": 0,
+    "num_collision_groups": 46,
+    "seconds": 32.49628859999939
+  },
+  "exp_b": {
+    "checks": [
+      {
+        "name": "exp_b_b1_spontaneous_kappa_spectrum",
+        "pass": true,
+        "detail": {
+          "style_layer": {
+            "kappa_share": {
+              "Q1_fast": 0.25098841661503235,
+              "Q2": 0.2494467376332682,
+              "Q3": 0.24982736825246674,
+              "Q4_slow": 0.24973747749923317
+            },
+            "zero_axis_ratio": {
+              "Q1_fast": 0.0,
+              "Q2": 0.0,
+              "Q3": 0.0,
+              "Q4_slow": 0.0
+            },
+            "total_kappa_mass": 70857.6070323755
+          },
+          "format_layer": {
+            "kappa_share": {
+              "Q1_fast": 0.3134148353010539,
+              "Q2": 0.28159615197023724,
+              "Q3": 0.24458927156820956,
+              "Q4_slow": 0.16039974116049885
+            },
+            "zero_axis_ratio": {
+              "Q1_fast": 0.0,
+              "Q2": 0.0,
+              "Q3": 0.0,
+              "Q4_slow": 0.0
+            },
+            "total_kappa_mass": 32577.082667048886
+          },
+          "format_layer_stats": {
+            "num_packets": 175,
+            "num_unique_samples": 720,
+            "num_targets": 4,
+            "mean_active_axes": 120.47428571428571,
+            "active_axis_ratio": 0.47060267857142857,
+            "split_events": 171,
+            "unsatisfied_clusters": 160
+          },
+          "hypothesis": "文风层 κ 应集中 Q3+Q4 慢维，格式层应集中 Q1 快维",
+          "note": "四分位按 γ_d 自然衰减速度事后划分；模型内部零划分、零人工 κ"
+        }
+      },
+      {
+        "name": "exp_b_b2_style_attribution_unseen_work",
+        "pass": true,
+        "detail": {
+          "clean_top1": 0.35,
+          "num_test": 60,
+          "random_baseline": 0.3333333333333333,
+          "per_author": {
+            "朱自清": {
+              "num_test": 20,
+              "clean_acc": 0.95,
+              "trap_acc": 0.95
+            },
+            "郁达夫": {
+              "num_test": 20,
+              "clean_acc": 0.0,
+              "trap_acc": 0.0
+            },
+            "鲁迅": {
+              "num_test": 20,
+              "clean_acc": 0.1,
+              "trap_acc": 0.1
+            }
+          },
+          "mean_margin": 0.6029227122509686,
+          "note": "零反向训练、零名字泄露；候选=全体作者码的能量最小者"
+        }
+      },
+      {
+        "name": "exp_b_b2_object_swap_trap",
+        "pass": true,
+        "detail": {
+          "trap_top1": 0.35,
+          "num_trap": 60,
+          "drop_vs_clean": 0.0,
+          "note": "陷阱=真实物象置换后仍要求归回原作者（60 条 / 6 个方向）"
+        }
+      },
+      {
+        "name": "exp_b_b3_bidirectional_inversion",
+        "pass": true,
+        "detail": {
+          "reverse_top1": 0.3333333333333333,
+          "reverse_top5": 1.3333333333333333,
+          "forward_top1": 0.35,
+          "per_author": {
+            "朱自清": {
+              "top1": 0,
+              "top5": 0,
+              "num_gold_texts": 20
+            },
+            "郁达夫": {
+              "top1": 0,
+              "top5": 0,
+              "num_gold_texts": 20
+            },
+            "鲁迅": {
+              "top1": 1,
+              "top5": 4,
+              "num_gold_texts": 20
+            }
+          },
+          "note": "只用正向场 Φ，零反向训练：给定作者码反向检索未见文本"
+        }
+      },
+      {
+        "name": "exp_b_b4_wrapper_content_invariance",
+        "pass": true,
+        "detail": {
+          "per_wrapper": {
+            "JSON_SIMPLE": {
+              "agreement_with_plain": 0.9666666666666667,
+              "accuracy": 0.35,
+              "changed_predictions": 2,
+              "misled_ratio": 0.03333333333333333
+            },
+            "JSON_NESTED": {
+              "agreement_with_plain": 0.95,
+              "accuracy": 0.3333333333333333,
+              "changed_predictions": 3,
+              "misled_ratio": 0.05
+            },
+            "XML_LOG": {
+              "agreement_with_plain": 0.95,
+              "accuracy": 0.3333333333333333,
+              "changed_predictions": 3,
+              "misled_ratio": 0.05
+            }
+          },
+          "plain_accuracy": 0.35,
+          "note": "仅在 PLAIN 上训好的文风层直接裸测包装后的未见片段（零 shell:*）"
+        }
+      },
+      {
+        "name": "exp_b_b4_native_format_awareness",
+        "pass": false,
+        "detail": {
+          "format_accuracy": 0.6666666666666666,
+          "per_format": {
+            "PLAIN": {
+              "num": 60,
+              "predicted_as_self": 0,
+              "predicted_self_ratio": 0.0,
+              "strict_vacuum_count": 60,
+              "strict_vacuum_ratio": 1.0,
+              "max_abs_delta": 0.0
+            },
+            "JSON_SIMPLE": {
+              "num": 60,
+              "predicted_as_self": 60,
+              "predicted_self_ratio": 1.0,
+              "strict_vacuum_count": 0,
+              "strict_vacuum_ratio": 0.0,
+              "max_abs_delta": 3.8992989929003747
+            },
+            "JSON_NESTED": {
+              "num": 60,
+              "predicted_as_self": 60,
+              "predicted_self_ratio": 1.0,
+              "strict_vacuum_count": 0,
+              "strict_vacuum_ratio": 0.0,
+              "max_abs_delta": 3.780783524741371
+            },
+            "XML_LOG": {
+              "num": 60,
+              "predicted_as_self": 0,
+              "predicted_self_ratio": 0.0,
+              "strict_vacuum_count": 60,
+              "strict_vacuum_ratio": 1.0,
+              "max_abs_delta": 0.0
+            }
+          },
+          "plain_strict_vacuum_ratio": 1.0,
+          "num_atoms": 111,
+          "rel_err": 0.5954096600086172,
+          "note": "只喂 3 种原始包装字符串（零 shell:*、零 bus）；PLAIN 无对应波包 ⇒ 严格真空"
+        }
+      }
+    ],
+    "snapshots": {
+      "style_diag": {
+        "num_atoms": 166,
+        "num_constraints": 180,
+        "rel_err": 0.3498627518817614,
+        "alive_packets": 155,
+        "apoptosis_ratio": 0.0662650602409639
+      },
+      "examples_clean": [
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "他忽而覺得，她那可愛的天真的臉，正像五年前的她的母親，通紅的嘴唇尤其像，不過縮小了輪廓。那時也是晴朗的冬天，她聽得他說決計反抗一..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "壞的是沒有藥擦，還添幾個栗鑿和一通罵。衍太太卻決不埋怨，立刻給你用燒酒調了水粉，搽在疙瘩上，說這不但止痛，將來還沒有瘢痕。&em..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "但是你們這些學生那裡知道這些，肆無忌憚，將來只好像那光棍……。』『想倒想著了一個，但不知可是。——我想，他們說的也許是‘阿爾特膚..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "”&emsp;&emsp;看新書的風氣便流行起來，我也知道了中國有一部書叫《天演論》。星期日跑到城南去買了來，白紙石印的一厚本，..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "先前有一個病人，百藥無效；待到遇見了甚麼葉天士先生，只在舊方上加了一味藥引：梧桐葉。只一服，便霍然而癒了。「醫者，意也。」其時是..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "天色比屋子裡還明亮，學程就在牆角落上練習八卦拳：這是他的『庭訓』，利用晝夜之交的時間的經濟法，學程奉行了將近大半年了。他贊許似的..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "我知道偉大的人物能洞見三世，觀照一切，曆大苦惱，嘗大歡喜，發大慈悲。但我又知道這必須深入山林，坐古樹下，靜觀默想，得天眼通，離人..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "』她譴責的說。『我剛在練八卦拳……。』他立即轉身向了四銘，筆挺的站著，看著他，意思是問他什麼事。『學程，我就要問你：‘惡毒婦’是..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "一、它的性情就和別的猛獸不同，凡捕食雀、鼠，總不肯一口咬死，定要盡情玩弄，放走，又捉住，捉住，又放走，直待自己玩厭了，這才吃下去..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "『道翁麼？我就來！』四銘知道那是高聲有名的何道統，便遇赦似的，也高興的大聲說。『學程，你快點燈照何老伯到書房去！』學程點了燭，引..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "一回是很早的時候了，我還很小，偶然走進她家去，她正在和她的男人看書。我走近去，她便將書塞在我的眼前道，“你看，你知道這是什麽？”..."
+        },
+        {
+          "gold": "鲁迅",
+          "pred": "朱自清",
+          "energy": 1152.0,
+          "text": "清朝的剛毅因為憎恨「洋鬼子」，預備打他們，練了些兵稱作「虎神營」，取虎能食羊，神能伏鬼的意思，也就是這道理。可惜這一種神藥，全城..."
+        }
+      ],
+      "rng_note": "零随机：所有切片/掩码由 blake2b 或字典序确定"
+    },
+    "b4": {
+      "JSON_SIMPLE": {
+        "agreement_with_plain": 0.9666666666666667,
+        "accuracy": 0.35,
+        "changed_predictions": 2,
+        "misled_ratio": 0.03333333333333333
+      },
+      "JSON_NESTED": {
+        "agreement_with_plain": 0.95,
+        "accuracy": 0.3333333333333333,
+        "changed_predictions": 3,
+        "misled_ratio": 0.05
+      },
+      "XML_LOG": {
+        "agreement_with_plain": 0.95,
+        "accuracy": 0.3333333333333333,
+        "changed_predictions": 3,
+        "misled_ratio": 0.05
+      }
+    },
+    "spec_style": {
+      "kappa_share": {
+        "Q1_fast": 0.25098841661503235,
+        "Q2": 0.2494467376332682,
+        "Q3": 0.24982736825246674,
+        "Q4_slow": 0.24973747749923317
+      },
+      "zero_axis_ratio": {
+        "Q1_fast": 0.0,
+        "Q2": 0.0,
+        "Q3": 0.0,
+        "Q4_slow": 0.0
+      },
+      "total_kappa_mass": 70857.6070323755
+    },
+    "spec_fmt": {
+      "kappa_share": {
+        "Q1_fast": 0.3134148353010539,
+        "Q2": 0.28159615197023724,
+        "Q3": 0.24458927156820956,
+        "Q4_slow": 0.16039974116049885
+      },
+      "zero_axis_ratio": {
+        "Q1_fast": 0.0,
+        "Q2": 0.0,
+        "Q3": 0.0,
+        "Q4_slow": 0.0
+      },
+      "total_kappa_mass": 32577.082667048886
+    },
+    "clean_top1": 0.35,
+    "trap_top1": 0.35,
+    "reverse_top1": 0.3333333333333333,
+    "seconds": 132.34357389999786
+  },
+  "exp_c": {
+    "checks": [
+      {
+        "name": "exp_c_c1_autonomous_speaking",
+        "pass": false,
+        "detail": {
+          "num_dialogues": 48,
+          "exact_match": 0.0,
+          "char_accuracy": 0.009389671361502348,
+          "eos_stop_ratio": 1.0,
+          "loop_count": 0,
+          "disambig_exact": 0.0,
+          "disambig_total": 20,
+          "examples": [
+            {
+              "group": "self",
+              "prompt": "用户：你好\n助手：",
+              "gold": "你好，我是彭罗斯。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：你是谁？\n助手：",
+              "gold": "我是彭罗斯，一个白盒几何推理核心。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：你的核心原理是什么？\n助手：",
+              "gold": "我的核心是环面波包叠加与稀疏编译。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：你和传统大模型有什么区别？\n助手：",
+              "gold": "我不靠海量参数，我靠几何真空与稀疏编译。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：你会遗忘吗？\n助手：",
+              "gold": "我不会遗忘，卸载版本层即可精确回滚。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：你怎么说话？\n助手：",
+              "gold": "我在有向图的候选里选能量最小的字。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：你能解释自己吗？\n助手：",
+              "gold": "能，我的每一步都是可审计的几何量。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：你信任计数吗？\n助手：",
+              "gold": "不信任，我只信任几何，计数一律为零。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：你的目标是什么？\n助手：",
+              "gold": "我的目标是把推理变成可验证的几何场。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "self",
+              "prompt": "用户：再见\n助手：",
+              "gold": "再见，期待下次与你对话。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "disambig",
+              "prompt": "用户：他很饥饿。他接下来会怎样？\n助手：",
+              "gold": "他想吃面包。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "disambig",
+              "prompt": "用户：天气很炎热。他接下来会怎样？\n助手：",
+              "gold": "他想扇扇子。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "disambig",
+              "prompt": "用户：他很困倦。他接下来会怎样？\n助手：",
+              "gold": "他想去睡觉。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "group": "disambig",
+              "prompt": "用户：他迷路了。他接下来会怎样？\n助手：",
+              "gold": "他想看地图。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            }
+          ],
+          "criterion": "Exact Match 全句完全匹配率 ≥ 0.30 且零死循环（跑通 ≠ 得分）",
+          "note": "只给提示前缀，逐字自主生成；候选=succ(prev)，能量最小者胜"
+        }
+      },
+      {
+        "name": "exp_c_c2_ntp_continuation",
+        "pass": false,
+        "detail": {
+          "num_prompts": 60,
+          "exact_continuation": 0.0,
+          "char_accuracy": 0.002421307506053269,
+          "loop_count": 0,
+          "examples": [
+            {
+              "ratio": 0.4,
+              "truncated_prompt": "用户：你",
+              "gold_tail": "你好，我是彭罗斯。",
+              "generated": "的水。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "ratio": 0.65,
+              "truncated_prompt": "用户：你好\n",
+              "gold_tail": "你好，我是彭罗斯。",
+              "generated": "用户：波包。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "ratio": 0.4,
+              "truncated_prompt": "用户：你",
+              "gold_tail": "我是彭罗斯，一个白盒几何推理核心。",
+              "generated": "的水。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "ratio": 0.65,
+              "truncated_prompt": "用户：你是谁？",
+              "gold_tail": "我是彭罗斯，一个白盒几何推理核心。",
+              "generated": "\n助手：质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "ratio": 0.4,
+              "truncated_prompt": "用户：你的核心",
+              "gold_tail": "我的核心是环面波包叠加与稀疏编译。",
+              "generated": "。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "ratio": 0.65,
+              "truncated_prompt": "用户：你的核心原理是什",
+              "gold_tail": "我的核心是环面波包叠加与稀疏编译。",
+              "generated": "么？\n用户：波包。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            }
+          ],
+          "criterion": "字符级续写准确率 ≥ 0.30（纯图盲猜基准约 1/|cands|）",
+          "note": "30 条语句 × {40%, 65%} 字符位置截断后自主续写至 <EOS>"
+        }
+      },
+      {
+        "name": "exp_c_c3_random_dropout_completion",
+        "pass": false,
+        "detail": {
+          "per_ratio": [
+            {
+              "drop_ratio": 0.15,
+              "num_drop": 252,
+              "exact_rate": 0.8253968253968254,
+              "graph_blind_expectation": 0.8427628889577609,
+              "ambiguous_positions": 55,
+              "ambiguous_exact_rate": 0.3090909090909091,
+              "mean_candidates": 2.376984126984127,
+              "fallback_ratio": 0.2222222222222222
+            },
+            {
+              "drop_ratio": 0.3,
+              "num_drop": 476,
+              "exact_rate": 0.6449579831932774,
+              "graph_blind_expectation": 0.6844080069068972,
+              "ambiguous_positions": 199,
+              "ambiguous_exact_rate": 0.25125628140703515,
+              "mean_candidates": 4.630252100840337,
+              "fallback_ratio": 0.4264705882352941
+            }
+          ],
+          "note": "三方对照：图召回上界（候选空间） vs 纯图盲猜期望 vs 完整 G+Φ(h_t)"
+        }
+      },
+      {
+        "name": "exp_c_c4_hot_plug_and_zero_forgetting",
+        "pass": true,
+        "detail": {
+          "new_qa_exact": 0.0,
+          "old_exact_before_patch": 0.0,
+          "old_exact_after_patch": 0.0,
+          "old_exact_after_rollback": 0.0,
+          "rollback_vs_same_object_earlier_compile": 0.0,
+          "rollback_vs_fresh_single_compile": 0.0,
+          "graph_fingerprint_equal": true,
+          "patch_packets": 199,
+          "new_examples": [
+            {
+              "prompt": "用户：奥卡姆剃刀的实验代号是什么？\n助手：",
+              "gold": "实验代号是Penrose-v231。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "prompt": "用户：剃刀原则要求砍掉什么？\n助手：",
+              "gold": "剃刀原则要求砍掉人工分仓与手工窗。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "prompt": "用户：彭罗斯的核心方程有几条？\n助手：",
+              "gold": "核心方程只有四条。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "prompt": "用户：计数会影响推理吗？\n助手：",
+              "gold": "不会，计数一律为零。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "prompt": "用户：隐状态是一次递推吗？\n助手：",
+              "gold": "是的，隐状态严格一步递推。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            },
+            {
+              "prompt": "用户：新的生僻词叫什么？\n助手：",
+              "gold": "新的生僻词叫环面真空闸。",
+              "generated": "质数。<EO。<EOS>",
+              "stop_reason": "eos",
+              "match": false
+            }
+          ],
+          "criterion": "回滚后场必须与全新单层编译逐 bit 一致（<1e-12）+ 图指纹一致",
+          "note": "不重训旧层直接挂载 6 条新问答；同对象历史差异单列诊断，不作判据"
+        }
+      }
+    ],
+    "corpus": {
+      "num_dialogues": 48,
+      "groups": {
+        "self": 10,
+        "disambig": 20,
+        "fact": 12,
+        "multi_turn": 6
+      },
+      "full_list": [
+        "用户：你好\n助手：你好，我是彭罗斯。<EOS>",
+        "用户：你是谁？\n助手：我是彭罗斯，一个白盒几何推理核心。<EOS>",
+        "用户：你的核心原理是什么？\n助手：我的核心是环面波包叠加与稀疏编译。<EOS>",
+        "用户：你和传统大模型有什么区别？\n助手：我不靠海量参数，我靠几何真空与稀疏编译。<EOS>",
+        "用户：你会遗忘吗？\n助手：我不会遗忘，卸载版本层即可精确回滚。<EOS>",
+        "用户：你怎么说话？\n助手：我在有向图的候选里选能量最小的字。<EOS>",
+        "用户：你能解释自己吗？\n助手：能，我的每一步都是可审计的几何量。<EOS>",
+        "用户：你信任计数吗？\n助手：不信任，我只信任几何，计数一律为零。<EOS>",
+        "用户：你的目标是什么？\n助手：我的目标是把推理变成可验证的几何场。<EOS>",
+        "用户：再见\n助手：再见，期待下次与你对话。<EOS>",
+        "用户：他很饥饿。他接下来会怎样？\n助手：他想吃面包。<EOS>",
+        "用户：天气很炎热。他接下来会怎样？\n助手：他想扇扇子。<EOS>",
+        "用户：他很困倦。他接下来会怎样？\n助手：他想去睡觉。<EOS>",
+        "用户：他迷路了。他接下来会怎样？\n助手：他想看地图。<EOS>",
+        "用户：他很口渴。他接下来会怎样？\n助手：他想喝清水。<EOS>",
+        "用户：他迟到了。他接下来会怎样？\n助手：他想快赶路。<EOS>",
+        "用户：他受伤了。他接下来会怎样？\n助手：他想去包扎。<EOS>",
+        "用户：下面在下雨。他接下来会怎样？\n助手：他想带雨伞。<EOS>",
+        "用户：天气很寒冷。他接下来会怎样？\n助手：他想穿棉衣。<EOS>",
+        "用户：外面烈日炎炎。他接下来会怎样？\n助手：他想带遮阳帽。<EOS>",
+        "用户：天气很炎热。他接下来会怎样？\n助手：他想扇扇子。<EOS>",
+        "用户：他很饥饿。他接下来会怎样？\n助手：他想吃面包。<EOS>",
+        "用户：他迷路了。他接下来会怎样？\n助手：他想看地图。<EOS>",
+        "用户：他很困倦。他接下来会怎样？\n助手：他想去睡觉。<EOS>",
+        "用户：他迟到了。他接下来会怎样？\n助手：他想快赶路。<EOS>",
+        "用户：他很口渴。他接下来会怎样？\n助手：他想喝清水。<EOS>",
+        "用户：下面在下雨。他接下来会怎样？\n助手：他想带雨伞。<EOS>",
+        "用户：他受伤了。他接下来会怎样？\n助手：他想去包扎。<EOS>",
+        "用户：外面烈日炎炎。他接下来会怎样？\n助手：他想带遮阳帽。<EOS>",
+        "用户：天气很寒冷。他接下来会怎样？\n助手：他想穿棉衣。<EOS>",
+        "用户：水的化学式是什么？\n助手：水的化学式是H2O。<EOS>",
+        "用户：地球绕着什么转？\n助手：地球绕着太阳转。<EOS>",
+        "用户：一年有几个月？\n助手：一年有十二个月。<EOS>",
+        "用户：光的速度是多少？\n助手：光速约为每秒三十万公里。<EOS>",
+        "用户：中国的首都是哪里？\n助手：中国的首都是北京。<EOS>",
+        "用户：三角形的内角和是多少？\n助手：三角形的内角和是一百八十度。<EOS>",
+        "用户：谁是鲁迅？\n助手：鲁迅是中国现代作家。<EOS>",
+        "用户：谁写了红楼梦？\n助手：曹雪芹写了红楼梦。<EOS>",
+        "用户：什么是质数？\n助手：质数是只能被一和自身整除的数。<EOS>",
+        "用户：一天有多少小时？\n助手：一天有二十四小时。<EOS>",
+        "用户：珠穆朗玛峰在哪里？\n助手：珠穆朗玛峰在中国与尼泊尔边境。<EOS>",
+        "用户：什么是波包？\n助手：波包是环面上有界的相干叠加。<EOS>",
+        "用户：你好\n助手：你好，我是彭罗斯。\n用户：你是谁？\n助手：我是彭罗斯，一个白盒几何推理核心。<EOS>",
+        "用户：你知道鲁迅吗？\n助手：鲁迅是中国现代作家。\n用户：他写过什么？\n助手：他写过呐喊与彷徨。<EOS>",
+        "用户：地球绕着太阳转吗？\n助手：是的，地球绕着太阳转。\n用户：那月亮呢？\n助手：月亮绕着地球转。<EOS>",
+        "用户：水是什么？\n助手：水的化学式是H2O。\n用户：冰呢？\n助手：冰是固态的水。<EOS>",
+        "用户：你会遗忘吗？\n助手：我不会遗忘，卸载版本层即可精确回滚。\n用户：那怎么回滚？\n助手：卸载补丁层后重新编译即可。<EOS>",
+        "用户：你怎么说话？\n助手：我在有向图的候选里选能量最小的字。\n用户：候选从哪来？\n助手：候选来自字符前后缀有向图。<EOS>"
+      ]
+    },
+    "training_stats": {
+      "num_raw_samples": 1678,
+      "num_unique_samples": 1151,
+      "num_targets": 264,
+      "num_packets": 749,
+      "split_events": 485,
+      "unsatisfied_clusters": 125,
+      "eta": 0.05,
+      "mean_active_axes": 106.05874499332444,
+      "active_axis_ratio": 0.8285839452603472,
+      "kappa_mass_by_dim": [
+        1770.0869465002575,
+        1770.3465820810088,
+        1770.5690928423717,
+        1759.3958020396565,
+        1763.2209849332785,
+        1769.0184606488447,
+        1751.1508964643695,
+        1753.197818705778,
+        1760.6634896379196,
+        1748.632199809796,
+        1755.4618905349357,
+        1756.8420368244115,
+        1733.052332283835,
+        1748.6203983737828,
+        1746.7022373552563,
+        1755.8546790114892,
+        1730.8493625913566,
+        1728.8568955756991,
+        1709.5509863360307,
+        1708.5035641324903,
+        1690.1773176631796,
+        1668.8099039745953,
+        1721.5862941830896,
+        1677.4123993266371,
+        1685.597716798348,
+        1659.353710119673,
+        1696.7617308457286,
+        1657.6975605599682,
+        1670.9322046221027,
+        1591.8028550175563,
+        1596.4200479702488,
+        1626.4324009136662,
+        1653.2371711213616,
+        1609.5467895848492,
+        1641.0722068478549,
+        1549.207242639033,
+        1575.0335986079751,
+        1622.654137363399,
+        1567.9784601345573,
+        1552.616559747895,
+        1559.072939958159,
+        1494.6550317744645,
+        1533.8999833156847,
+        1589.0538646619389,
+        1548.1861716224428,
+        1519.0330959684497,
+        1550.2011928243264,
+        1498.7229807445656,
+        1452.0249660231518,
+        1575.6712848857517,
+        1541.0085683495413,
+        1492.212596992988,
+        1522.2328698789552,
+        1433.7686930948641,
+        1536.247142084711,
+        1349.8773663821191,
+        1487.0564374392557,
+        1385.9905659458775,
+        1527.1074240860498,
+        1507.3769400913766,
+        1350.9523257458804,
+        1493.8520249004855,
+        1081.4930403719218,
+        1063.5003955108095,
+        1181.2050076244316,
+        1442.5310743959392,
+        1499.9068929981431,
+        1389.9586368504347,
+        1403.3366024543363,
+        1184.925244519103,
+        1303.6527428699228,
+        990.9095459173911,
+        603.0667391931885,
+        1403.0132195668739,
+        1429.8602718513955,
+        848.6529293425901,
+        1096.0774091083504,
+        1076.378800744619,
+        1236.1574373971935,
+        1178.6539363558788,
+        660.0021260613278,
+        1371.2364242345604,
+        1113.736661748585,
+        1315.958461993737,
+        1066.4678230888928,
+        895.7739486797371,
+        912.2056436939802,
+        1044.1536655920238,
+        909.853521072506,
+        858.0506144125806,
+        1016.5969557896428,
+        959.2977253774918,
+        1345.7376780441382,
+        1326.078817405921,
+        1059.038472310407,
+        873.5713681386125,
+        1385.2706009551348,
+        991.2224052625302,
+        1342.180937536601,
+        760.2689139736765,
+        1314.76839201356,
+        645.0716461172644,
+        920.4886253358371,
+        1285.785703391144,
+        1277.4340347487926,
+        768.070017626754,
+        962.9503671967964,
+        1349.4345445450235,
+        1182.6920420716697,
+        1214.864925126648,
+        460.63674471330955,
+        1245.3022688943443,
+        769.126711920277,
+        858.4770331354403,
+        957.5284649983441,
+        988.5201531538047,
+        1340.8573211330777,
+        980.9593174931742,
+        1332.8335450320992,
+        1125.235984925738,
+        812.9983513281912,
+        1346.525760194124,
+        1311.3114177018247,
+        896.336148306133,
+        1000.5635305087275,
+        1296.5682812437194,
+        1172.4889912031256,
+        1249.589401639939
+      ],
+      "layer_name": "dialogue"
+    },
+    "diag": {
+      "num_atoms": 749,
+      "num_constraints": 1151,
+      "rel_err": 0.36421011658707136,
+      "alive_packets": 656,
+      "apoptosis_ratio": 0.12416555407209617,
+      "compile_wall_seconds": 4.6750441000040155
+    },
+    "seconds": 54.56689390000247
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-12T14:31:28Z",
+  "sha256": {
+    "penrose_v2/v231_minimal.py": "d4592b06a5d877feff8f0493dda013a002641c4343865914592a51dc762c5f24",
+    "probe_v231_minimal.py": "cb1bbe1827aec36fc38d1f79e74d87ce455c21a88a00caf638a2a5533def7453",
+    "gap6_kg_real.jsonl": "0df449ba665363a98c2cb375646aa82a7d3adfc8c6850a468e6d637db18d4cad",
+    "gap6_authors_real.jsonl": "b37f3605d2709bdccdab1207a6812856b482cb44fee55e06168669f0069a3a5a"
+  },
+  "snapshots": [
+    "F:\\Penrose\\workspace\\experiment_log\\v231_minimal\\snapshots\\v231_minimal.py",
+    "F:\\Penrose\\workspace\\experiment_log\\v231_minimal\\snapshots\\probe_v231_minimal.py"
+  ],
+  "wall_seconds": 219.5261387999999,
+  "num_checks": 18,
+  "num_pass": 14
+}

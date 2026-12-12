@@ -1,0 +1,8 @@
+[v231] exp_a 开始
+[v231] exp_a 结束 累计 32.53s
+[v231] exp_b 开始
+[v231] exp_b 结束 累计 164.94s
+[v231] exp_c 开始
+[v231] exp_c 结束 累计 219.51s
+[v231] 判据 14/18 通过 · gate_rc=0
+[v231] report: F:\Penrose\workspace\experiment_log\v231_minimal\report.json
